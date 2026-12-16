@@ -1,0 +1,424 @@
+import crypto from "node:crypto";
+import path from "node:path";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import env from "../config/env.js";
+import prisma from "../config/prisma.js";
+import { getR2Client, isR2Configured } from "../config/r2.js";
+import ApiError from "../utils/ApiError.js";
+import asyncHandler from "../utils/asyncHandler.js";
+import { logActivity } from "../utils/activityLog.js";
+import { slugify } from "../utils/ownership.js";
+
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+
+// Public: only published & active templates
+export const listTemplates = asyncHandler(async (req, res) => {
+  const { category, featured, search, pricing } = req.query;
+
+  const where = {
+    isActive: true,
+    isPublished: true,
+    ...(category && category !== "all"
+      ? {
+          OR: [
+            { category: String(category) },
+            { templateCategory: { slug: String(category) } },
+          ],
+        }
+      : {}),
+    ...(featured === "true" ? { isFeatured: true } : {}),
+    ...(pricing === "free" ? { isPremium: false } : {}),
+    ...(pricing === "premium" ? { isPremium: true } : {}),
+    ...(search
+      ? {
+          OR: [
+            { name: { contains: String(search), mode: "insensitive" } },
+            { description: { contains: String(search), mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+
+  const templates = await prisma.template.findMany({
+    where,
+    include: {
+      templateCategory: { select: { id: true, name: true, slug: true } },
+      images: { orderBy: { sortOrder: "asc" } },
+    },
+    orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
+  });
+
+  res.json({ success: true, data: templates });
+});
+
+export const listPublicCategories = asyncHandler(async (req, res) => {
+  const categories = await prisma.templateCategory.findMany({
+    where: { isActive: true },
+    include: {
+      _count: {
+        select: {
+          templates: {
+            where: { isActive: true, isPublished: true },
+          },
+        },
+      },
+    },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+
+  res.json({ success: true, data: categories });
+});
+
+export const getTemplate = asyncHandler(async (req, res) => {
+  const { idOrSlug } = req.params;
+  const template = await prisma.template.findFirst({
+    where: {
+      OR: [{ id: idOrSlug }, { slug: idOrSlug }],
+      isActive: true,
+      isPublished: true,
+    },
+    include: {
+      templateCategory: true,
+      images: { orderBy: { sortOrder: "asc" } },
+    },
+  });
+
+  if (!template) {
+    throw new ApiError(404, "Template not found");
+  }
+
+  res.json({ success: true, data: template });
+});
+
+// Admin: all templates + stats
+export const listAdminTemplates = asyncHandler(async (req, res) => {
+  const templates = await prisma.template.findMany({
+    where: { isActive: true },
+    include: {
+      templateCategory: { select: { id: true, name: true, slug: true } },
+      images: { orderBy: { sortOrder: "asc" } },
+      _count: { select: { invitations: true } },
+    },
+    orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
+  });
+
+  const stats = {
+    total: templates.length,
+    published: templates.filter((t) => t.isPublished).length,
+    draft: templates.filter((t) => !t.isPublished).length,
+    free: templates.filter((t) => !t.isPremium).length,
+    premium: templates.filter((t) => t.isPremium).length,
+  };
+
+  res.json({ success: true, data: { templates, stats } });
+});
+
+export const createTemplate = asyncHandler(async (req, res) => {
+  const {
+    name,
+    slug,
+    category,
+    categoryId,
+    description,
+    coverImageUrl,
+    previewImages,
+    price,
+    previewColor,
+    accentColor,
+    fontFamily,
+    defaultConfigJson,
+    isPremium,
+    isFeatured,
+    isPublished,
+    displayOrder,
+  } = req.body;
+
+  if (!name || String(name).trim().length < 2) {
+    throw new ApiError(400, "Template name is required");
+  }
+
+  let resolvedCategoryName = category || "Modern";
+  if (categoryId) {
+    const catRecord = await prisma.templateCategory.findUnique({ where: { id: categoryId } });
+    if (!catRecord) throw new ApiError(400, "Selected category not found");
+    resolvedCategoryName = catRecord.name;
+  }
+
+  const baseSlug = slugify(slug || name) || `template-${Date.now()}`;
+  const existingSlug = await prisma.template.findUnique({ where: { slug: baseSlug } });
+  const finalSlug = existingSlug ? `${baseSlug}-${crypto.randomBytes(2).toString("hex")}` : baseSlug;
+
+  const parsedPrice = isPremium ? Number(price || 0) : 0;
+
+  const template = await prisma.template.create({
+    data: {
+      name: String(name).trim(),
+      slug: finalSlug,
+      category: resolvedCategoryName,
+      categoryId: categoryId || null,
+      description: description || null,
+      coverImageUrl: coverImageUrl || null,
+      price: parsedPrice,
+      previewColor: previewColor || "#8F78A8",
+      accentColor: accentColor || "#C5A66B",
+      fontFamily: fontFamily || "Playfair Display",
+      defaultConfigJson: defaultConfigJson || null,
+      isPremium: Boolean(isPremium),
+      isFeatured: Boolean(isFeatured),
+      isPublished: isPublished !== undefined ? Boolean(isPublished) : false,
+      displayOrder: Number(displayOrder) || 0,
+      ...(Array.isArray(previewImages) && previewImages.length > 0
+        ? {
+            images: {
+              create: previewImages
+                .filter((img) => img?.url)
+                .map((img, idx) => ({
+                  url: img.url,
+                  caption: img.caption || null,
+                  sortOrder: idx,
+                })),
+            },
+          }
+        : {}),
+    },
+    include: { templateCategory: true, images: true },
+  });
+
+  await logActivity({
+    userId: req.user.id,
+    action: "TEMPLATE_CREATED",
+    entityType: "Template",
+    entityId: template.id,
+    ipAddress: req.ip,
+  });
+
+  res.status(201).json({ success: true, data: template });
+});
+
+export const updateTemplate = asyncHandler(async (req, res) => {
+  const existing = await prisma.template.findUnique({ where: { id: req.params.id } });
+  if (!existing) throw new ApiError(404, "Template not found");
+
+  const {
+    name,
+    category,
+    categoryId,
+    description,
+    coverImageUrl,
+    previewImages,
+    price,
+    previewColor,
+    accentColor,
+    fontFamily,
+    defaultConfigJson,
+    isPremium,
+    isFeatured,
+    isPublished,
+    displayOrder,
+  } = req.body;
+
+  let resolvedCategoryName = category;
+  if (categoryId) {
+    const catRecord = await prisma.templateCategory.findUnique({ where: { id: categoryId } });
+    if (!catRecord) throw new ApiError(400, "Selected category not found");
+    resolvedCategoryName = catRecord.name;
+  }
+
+  const nextIsPremium = isPremium !== undefined ? Boolean(isPremium) : existing.isPremium;
+  const nextPrice = !nextIsPremium ? 0 : price !== undefined ? Number(price) : existing.price;
+
+  const updated = await prisma.$transaction(async (tx) => {
+    if (Array.isArray(previewImages)) {
+      await tx.templateImage.deleteMany({ where: { templateId: existing.id } });
+      const validImgs = previewImages.filter((img) => img?.url);
+      if (validImgs.length > 0) {
+        await tx.templateImage.createMany({
+          data: validImgs.map((img, idx) => ({
+            templateId: existing.id,
+            url: img.url,
+            caption: img.caption || null,
+            sortOrder: idx,
+          })),
+        });
+      }
+    }
+
+    return tx.template.update({
+      where: { id: existing.id },
+      data: {
+        ...(name !== undefined ? { name: String(name).trim() } : {}),
+        ...(resolvedCategoryName !== undefined ? { category: resolvedCategoryName } : {}),
+        ...(categoryId !== undefined ? { categoryId: categoryId || null } : {}),
+        ...(description !== undefined ? { description: description || null } : {}),
+        ...(coverImageUrl !== undefined ? { coverImageUrl: coverImageUrl || null } : {}),
+        ...(previewColor !== undefined ? { previewColor } : {}),
+        ...(accentColor !== undefined ? { accentColor } : {}),
+        ...(fontFamily !== undefined ? { fontFamily } : {}),
+        ...(defaultConfigJson !== undefined ? { defaultConfigJson } : {}),
+        isPremium: nextIsPremium,
+        price: nextPrice,
+        ...(isFeatured !== undefined ? { isFeatured: Boolean(isFeatured) } : {}),
+        ...(isPublished !== undefined ? { isPublished: Boolean(isPublished) } : {}),
+        ...(displayOrder !== undefined ? { displayOrder: Number(displayOrder) || 0 } : {}),
+      },
+      include: { templateCategory: true, images: { orderBy: { sortOrder: "asc" } } },
+    });
+  });
+
+  await logActivity({
+    userId: req.user.id,
+    action: "TEMPLATE_UPDATED",
+    entityType: "Template",
+    entityId: updated.id,
+    ipAddress: req.ip,
+  });
+
+  res.json({ success: true, data: updated });
+});
+
+export const publishTemplate = asyncHandler(async (req, res) => {
+  const updated = await prisma.template.update({
+    where: { id: req.params.id },
+    data: { isPublished: true },
+    include: { templateCategory: true, images: true },
+  });
+
+  await logActivity({
+    userId: req.user.id,
+    action: "TEMPLATE_PUBLISHED",
+    entityType: "Template",
+    entityId: updated.id,
+    ipAddress: req.ip,
+  });
+
+  res.json({ success: true, data: updated });
+});
+
+export const unpublishTemplate = asyncHandler(async (req, res) => {
+  const updated = await prisma.template.update({
+    where: { id: req.params.id },
+    data: { isPublished: false },
+    include: { templateCategory: true, images: true },
+  });
+
+  await logActivity({
+    userId: req.user.id,
+    action: "TEMPLATE_UNPUBLISHED",
+    entityType: "Template",
+    entityId: updated.id,
+    ipAddress: req.ip,
+  });
+
+  res.json({ success: true, data: updated });
+});
+
+export const deleteTemplate = asyncHandler(async (req, res) => {
+  const existing = await prisma.template.findUnique({
+    where: { id: req.params.id },
+    include: { _count: { select: { invitations: true } } },
+  });
+  if (!existing) throw new ApiError(404, "Template not found");
+
+  if (existing._count.invitations > 0) {
+    await prisma.template.update({
+      where: { id: existing.id },
+      data: { isActive: false, isPublished: false },
+    });
+  } else {
+    await prisma.template.delete({ where: { id: existing.id } });
+  }
+
+  await logActivity({
+    userId: req.user.id,
+    action: "TEMPLATE_DELETED",
+    entityType: "Template",
+    entityId: existing.id,
+    ipAddress: req.ip,
+  });
+
+  res.json({ success: true, message: "Template removed" });
+});
+
+// Admin: Category CRUD
+export const listAdminCategories = asyncHandler(async (req, res) => {
+  const categories = await prisma.templateCategory.findMany({
+    include: { _count: { select: { templates: true } } },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+  res.json({ success: true, data: categories });
+});
+
+export const createCategory = asyncHandler(async (req, res) => {
+  const { name, description, sortOrder } = req.body;
+  if (!name || String(name).trim().length < 2) {
+    throw new ApiError(400, "Category name is required");
+  }
+
+  const slug = slugify(name);
+  const category = await prisma.templateCategory.create({
+    data: {
+      name: String(name).trim(),
+      slug,
+      description: description || null,
+      sortOrder: Number(sortOrder) || 0,
+    },
+  });
+
+  res.status(201).json({ success: true, data: category });
+});
+
+export const updateCategory = asyncHandler(async (req, res) => {
+  const { name, description, sortOrder, isActive } = req.body;
+  const updated = await prisma.templateCategory.update({
+    where: { id: req.params.id },
+    data: {
+      ...(name !== undefined ? { name: String(name).trim(), slug: slugify(name) } : {}),
+      ...(description !== undefined ? { description: description || null } : {}),
+      ...(sortOrder !== undefined ? { sortOrder: Number(sortOrder) || 0 } : {}),
+      ...(isActive !== undefined ? { isActive: Boolean(isActive) } : {}),
+    },
+  });
+
+  res.json({ success: true, data: updated });
+});
+
+export const deleteCategory = asyncHandler(async (req, res) => {
+  await prisma.templateCategory.delete({ where: { id: req.params.id } });
+  res.json({ success: true, message: "Category deleted" });
+});
+
+// Admin: Template Image Upload to Cloudflare R2
+export const uploadTemplateImage = asyncHandler(async (req, res) => {
+  if (!req.file) throw new ApiError(400, "No image uploaded");
+  if (!ALLOWED_IMAGE_TYPES.has(req.file.mimetype)) {
+    throw new ApiError(400, "Invalid image format. Allowed: JPEG, PNG, WEBP, GIF");
+  }
+  if (!isR2Configured()) {
+    throw new ApiError(
+      503,
+      "Cloudflare R2 is not configured. Add R2 credentials in backend/.env or paste an image URL."
+    );
+  }
+
+  const ext = path.extname(req.file.originalname) || ".jpg";
+  const objectKey = `templates/${crypto.randomUUID()}${ext}`;
+  const r2 = getR2Client();
+
+  await r2.send(
+    new PutObjectCommand({
+      Bucket: env.r2.bucketName,
+      Key: objectKey,
+      Body: req.file.buffer,
+      ContentType: req.file.mimetype,
+    })
+  );
+
+  const baseUrl = env.r2.publicUrl
+    ? env.r2.publicUrl.replace(/\/+$/, "")
+    : `https://${env.r2.accountId}.r2.cloudflarestorage.com/${env.r2.bucketName}`;
+
+  res.status(201).json({
+    success: true,
+    data: { url: `${baseUrl}/${objectKey}`, objectKey },
+  });
+});

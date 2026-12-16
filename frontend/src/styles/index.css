@@ -1,0 +1,190 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Kantumruy Pro", "Noto Sans Khmer", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Kantumruy Pro", "Noto Sans Khmer", sans-serif;
+  --font-serif: "Cormorant Garamond", "Kantumruy Pro", Georgia, serif;
+  --font-khmer: "Kantumruy Pro", "Noto Sans Khmer", sans-serif;
+  --font-khmer-serif: "Kantumruy Pro", "Noto Sans Khmer", serif;
+
+  --color-primary: #76539a;
+  --color-primary-dark: #5f4080;
+  --color-secondary: #a889c5;
+  --color-soft-lavender: #f5eff8;
+  --color-background: #fffdf9;
+  --color-surface: #ffffff;
+  --color-accent: #e8ddec;
+  --color-lavender-accent: #a889c5;
+  --color-gold: #c8a879;
+  --color-gold-dark: #a68555;
+
+  --color-text: #30243a;
+  --color-text-secondary: #5a4b66;
+  --color-text-body: #6f627a;
+  --color-text-muted: #93869e;
+  --color-border: #e8ddec;
+}
+
+:root {
+  --text-hero: 40px;
+  --text-section: 32px;
+  --text-subheading: 20px;
+  --text-card: 18px;
+  --text-body: 15px;
+  --text-nav: 14px;
+  --text-label: 12px;
+
+  --leading-heading: 1.12;
+  --leading-body: 1.65;
+  --tracking-heading: -0.02em;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --text-hero: 64px;
+    --text-section: 44px;
+    --text-subheading: 24px;
+    --text-card: 20px;
+    --text-body: 16px;
+    --text-nav: 14px;
+    --text-label: 12px;
+  }
+}
+
+/* Khmer Typography System */
+html[data-lang="km"],
+:lang(km) {
+  --font-sans: "Kantumruy Pro", "Noto Sans Khmer", sans-serif;
+  --font-display: "Kantumruy Pro", "Noto Sans Khmer", sans-serif;
+  --font-serif: "Kantumruy Pro", "Noto Sans Khmer", sans-serif;
+  --leading-heading: 1.4;
+  --leading-body: 1.85;
+  --tracking-heading: 0em;
+}
+
+html[data-lang="km"] {
+  --text-hero: 36px;
+  --text-section: 28px;
+  --text-subheading: 19px;
+  --text-card: 17px;
+  --text-body: 15px;
+}
+
+@media (min-width: 768px) {
+  html[data-lang="km"] {
+    --text-hero: 54px;
+    --text-section: 38px;
+    --text-subheading: 22px;
+    --text-card: 19px;
+    --text-body: 16px;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Reusable Global Typography Classes */
+.type-hero {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.type-section {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+}
+
+.type-subheading {
+  font-family: var(--font-display);
+  font-size: var(--text-subheading);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.type-card {
+  font-family: var(--font-display);
+  font-size: var(--text-card);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.font-editorial-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.type-body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.type-nav {
+  font-family: var(--font-sans);
+  font-size: var(--text-nav);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.type-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+::selection {
+  background: var(--color-secondary);
+  color: var(--color-text);
+}
+
+button,
+a {
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 140ms ease;
+}
+
+button:active:not(:disabled),
+a:active {
+  transform: scale(0.985);
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgba(197, 166, 107, 0.4);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
