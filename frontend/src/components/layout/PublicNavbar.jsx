@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
+﻿import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -113,7 +113,7 @@ function PublicNavbar() {
             E
           </span>
           <span className="block text-sm font-bold tracking-[0.16em] text-[var(--color-text)]">
-            EVORA INVITE
+            LIKHiT DIGITAL
           </span>
         </a>
 

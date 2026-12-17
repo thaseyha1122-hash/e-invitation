@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+﻿import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "../../contexts/LanguageContext";
@@ -12,7 +12,7 @@ const copy = {
     faqs: [
       {
         q: "Can I create invitations in Khmer and English?",
-        a: "Yes. Every EVORA INVITE template supports Khmer, English, or both languages with an easy language switcher.",
+        a: "Yes. Every LIKHiT DIGITAL template supports Khmer, English, or both languages with an easy language switcher.",
       },
       {
         q: "Do guests need to download an app?",
@@ -43,11 +43,11 @@ const copy = {
   km: {
     eyebrow: "សំណួរញឹកញាប់",
     title: "សំណួរដែលសួរញឹកញាប់",
-    description: "ព័ត៌មានបន្ថែមអំពីការបង្កើតសំបុត្រអញ្ជើញឌីជីថលជាមួយ EVORA INVITE។",
+    description: "ព័ត៌មានបន្ថែមអំពីការបង្កើតសំបុត្រអញ្ជើញឌីជីថលជាមួយ LIKHiT DIGITAL។",
     faqs: [
       {
         q: "តើខ្ញុំអាចបង្កើតលិខិតអញ្ជើញជាភាសាខ្មែរ និងអង់គ្លេសបានទេ?",
-        a: "បាន។ គំរូ EVORA INVITE ទាំងអស់គាំទ្រភាសាខ្មែរ អង់គ្លេស ឬទាំងពីរភាសារួមគ្នា ជាមួយប៊ូតុងប្តូរភាសាងាយស្រួល។",
+        a: "បាន។ គំរូ LIKHiT DIGITAL ទាំងអស់គាំទ្រភាសាខ្មែរ អង់គ្លេស ឬទាំងពីរភាសារួមគ្នា ជាមួយប៊ូតុងប្តូរភាសាងាយស្រួល។",
       },
       {
         q: "តើភ្ញៀវត្រូវទាញយកកម្មវិធីឬទេ?",

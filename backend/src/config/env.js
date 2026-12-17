@@ -44,8 +44,8 @@ const env = {
   },
 };
 
-if (!process.env.DB_PASSWORD && env.nodeEnv === "production") {
-  console.warn("[env] Warning: DB_PASSWORD is not set in production.");
+if (!process.env.DATABASE_URL && !process.env.DB_PASSWORD && env.nodeEnv === "production") {
+  console.warn("[env] Warning: DATABASE_URL (or DB_PASSWORD) is not set in production.");
 }
 
 if (env.nodeEnv === "production" && env.jwtSecret === "dev-only-evora-secret-change-in-production") {

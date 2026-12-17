@@ -1,4 +1,4 @@
-import {
+﻿import {
   AnimatePresence,
   motion,
   useInView,
@@ -1123,7 +1123,7 @@ function EmeraldPalaceTemplate({
             <div className="mt-6">
               <DiamondOrnament draw />
             </div>
-            <p className="mt-5 text-xs tracking-[0.22em] text-[#C5A45B]">EVORA INVITE</p>
+            <p className="mt-5 text-xs tracking-[0.22em] text-[#C5A45B]">LIKHiT DIGITAL</p>
           </Reveal>
         </footer>
       </main>

@@ -1,4 +1,4 @@
-import {
+﻿import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -871,7 +871,7 @@ function InvitationRenderer({
           <footer className="mt-8 border-t border-black/5 bg-white/70 px-5 py-6 text-center">
             <p className="text-sm font-semibold text-[#302544]">{eventTitle}</p>
             <p className="mt-1 text-[11px] text-[#8C7FA0]">
-              Crafted with <span style={{ color: primary }}>EVORA INVITE</span>
+              Crafted with <span style={{ color: primary }}>LIKHiT DIGITAL</span>
             </p>
           </footer>
         );

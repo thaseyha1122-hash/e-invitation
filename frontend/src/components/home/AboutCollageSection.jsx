@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+﻿import { motion } from "framer-motion";
 import { ArrowRight, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import heroEditorial from "../../assets/hero-editorial.jpg";
@@ -11,7 +11,7 @@ const copy = {
     headingTop: "Made for real",
     headingAccent: "celebrations",
     body: "Planning a wedding or family party is busy enough. EVORA helps you share event details, Google Maps directions, and RSVP forms in one clean link—no design skills needed.",
-    author: "EVORA INVITE · Phnom Penh, Cambodia",
+    author: "LIKHiT DIGITAL · Phnom Penh, Cambodia",
     cta: "Browse Templates",
     quote:
       "\"Our guests loved how easy it was to open the invitation on Telegram, check the map, and confirm their seats.\"",

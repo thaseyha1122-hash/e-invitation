@@ -1,4 +1,4 @@
-import {
+﻿import {
   AnimatePresence,
   motion,
   useInView,
@@ -411,13 +411,13 @@ function RoyalLavenderTemplate({
     const ics = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//EVORA INVITE//Royal Lavender//EN",
+      "PRODID:-//LIKHiT DIGITAL//Royal Lavender//EN",
       "BEGIN:VEVENT",
       `DTSTART:${toIcs(dt)}`,
       `DTEND:${toIcs(endDt)}`,
       `SUMMARY:${coupleEn} Wedding`,
       `LOCATION:${[venueName, venueAddress].filter(Boolean).join(", ")}`,
-      "DESCRIPTION:Cordially invited via EVORA INVITE",
+      "DESCRIPTION:Cordially invited via LIKHiT DIGITAL",
       "END:VEVENT",
       "END:VCALENDAR",
     ].join("\r\n");
@@ -1122,7 +1122,7 @@ function RoyalLavenderTemplate({
               {labels.closingDefault}
             </p>
             <p className="mt-6 text-xs font-semibold uppercase tracking-[3px] text-[#BA9C68]">
-              EVORA INVITE
+              LIKHiT DIGITAL
             </p>
           </Reveal>
         </footer>

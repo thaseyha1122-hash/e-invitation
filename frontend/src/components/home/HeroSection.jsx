@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+﻿import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Globe, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import heroEditorial from "../../assets/hero-editorial.jpg";
@@ -156,7 +156,7 @@ function HeroSection() {
               <div className="relative h-[320px] w-[225px] overflow-hidden rounded-full bg-white p-1.5 shadow-[0_24px_55px_rgba(64,55,71,0.12)] sm:h-[390px] sm:w-[275px]">
                 <img
                   src={mainImage}
-                  alt="Evora Invite luxury wedding stationery"
+                  alt="LIKHiT DIGITAL luxury wedding stationery"
                   className="h-full w-full rounded-full object-cover"
                 />
               </div>

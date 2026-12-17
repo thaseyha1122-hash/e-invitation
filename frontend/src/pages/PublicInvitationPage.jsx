@@ -1,4 +1,4 @@
-import { CheckCircle2, QrCode } from "lucide-react";
+﻿import { CheckCircle2, QrCode } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -91,7 +91,7 @@ function PublicInvitationPage() {
             to="/"
             className="mt-6 inline-block rounded-full bg-[#40364A] px-6 py-2.5 text-sm font-semibold text-white"
           >
-            Go to EVORA INVITE
+            Go to LIKHiT DIGITAL
           </Link>
         </div>
       </div>

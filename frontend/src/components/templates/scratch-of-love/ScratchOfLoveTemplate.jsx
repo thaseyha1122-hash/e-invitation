@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+﻿import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   CalendarDays,
   Check,
@@ -781,7 +781,7 @@ function ScratchOfLoveTemplate({
             {t.closingBody}
           </p>
           <p className="mt-5 text-xs tracking-[0.22em]" style={{ color: gold }}>
-            EVORA INVITE
+            LIKHiT DIGITAL
           </p>
         </footer>
       </main>

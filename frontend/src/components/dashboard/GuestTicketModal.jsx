@@ -1,4 +1,4 @@
-import { Download, QrCode, Share2, X } from "lucide-react";
+﻿import { Download, QrCode, Share2, X } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { useMemo, useRef, useState } from "react";
 import { getTemplateSampleMedia } from "../../utils/templateSampleMedia";
@@ -64,7 +64,7 @@ function GuestTicketModal({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: event?.title || "EVORA INVITE",
+          title: event?.title || "LIKHiT DIGITAL",
           text: shareText,
           url: shareUrl,
         });
@@ -200,7 +200,7 @@ function GuestTicketModal({
       ctx.font = '18px "Battambang", sans-serif';
       ctx.fillText("ស្កេន ដើម្បីបើកធៀប និងកាត់ចំណងដៃ", width / 2, 1005);
       ctx.font = '15px "Inter", sans-serif';
-      ctx.fillText("EVORA INVITE", width / 2, 1040);
+      ctx.fillText("LIKHiT DIGITAL", width / 2, 1040);
 
       const link = document.createElement("a");
       link.href = canvas.toDataURL("image/png");

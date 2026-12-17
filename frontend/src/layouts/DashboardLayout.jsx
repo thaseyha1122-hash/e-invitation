@@ -1,4 +1,4 @@
-import {
+﻿import {
   Bell,
   CalendarDays,
   CreditCard,
@@ -105,7 +105,7 @@ function DashboardLayout() {
             {!sidebarCollapsed && (
               <div className="min-w-0">
                 <span className="block truncate text-xs font-bold tracking-[0.18em] text-[#302544]">
-                  EVORA INVITE
+                  LIKHiT DIGITAL
                 </span>
                 <span className="block truncate text-[10px] font-medium tracking-[0.1em] text-[#9589A8]">
                   CUSTOMER STUDIO
@@ -228,7 +228,7 @@ function DashboardLayout() {
                 </span>
                 <div>
                   <span className="block text-xs font-bold tracking-[0.16em] text-[#302544]">
-                    EVORA INVITE
+                    LIKHiT DIGITAL
                   </span>
                   <span className="block text-[10px] font-medium text-[#9589A8]">
                     CUSTOMER STUDIO

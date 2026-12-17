@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+﻿import { AnimatePresence, motion } from "framer-motion";
 import { CalendarCheck, Eye, Palette, Send, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import showcaseCelebration from "../../assets/showcase-celebration.jpg";
@@ -123,7 +123,7 @@ function HowItWorks() {
           <div className="relative overflow-hidden rounded-3xl border border-[var(--color-border)] bg-white p-2.5 shadow-[0_20px_55px_rgba(48,36,58,0.08)]">
             <img
               src={siteContent.howItWorksImage || showcaseCelebration}
-              alt="Celebration planning with Evora Invite"
+              alt="Celebration planning with LIKHiT DIGITAL"
               className="aspect-[16/10] w-full rounded-2xl object-cover"
             />
 

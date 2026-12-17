@@ -1,4 +1,4 @@
-import {
+﻿import {
   AnimatePresence,
   motion,
   useInView,
@@ -668,7 +668,7 @@ function RoyalAngkorTemplate({
                 color: champagne,
               }}
             >
-              © {new Date().getFullYear()} EVORA INVITE • រក្សាសិទ្ធិគ្រប់យ៉ាង • DigitX Technology
+              © {new Date().getFullYear()} LIKHiT DIGITAL • រក្សាសិទ្ធិគ្រប់យ៉ាង • DigitX Technology
             </footer>
           </motion.div>
         )}
@@ -1279,7 +1279,7 @@ function RoyalAngkorTemplate({
             {t.closingBody}
           </p>
           <p className="mt-5 text-xs tracking-[0.22em]" style={{ color: gold }}>
-            EVORA INVITE
+            LIKHiT DIGITAL
           </p>
         </footer>
       </main>

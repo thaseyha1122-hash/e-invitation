@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+﻿import { motion } from "framer-motion";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import authIllustration from "../../assets/auth-illustration.jpg";
@@ -53,7 +53,7 @@ function AuthShell({
             {/* Desktop Illustration Backdrop */}
             <img
               src={authIllustration}
-              alt="EVORA INVITE workspace illustration"
+              alt="LIKHiT DIGITAL workspace illustration"
               className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[82%] w-full object-cover object-bottom lg:block"
             />
             <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-56 bg-gradient-to-b from-[#FAF6F2] via-[#FAF6F2]/90 to-transparent lg:block" />
@@ -66,7 +66,7 @@ function AuthShell({
                 </span>
                 <div>
                   <span className="block text-sm font-bold tracking-[0.08em] text-[var(--color-text)]">
-                    EVORA INVITE
+                    LIKHiT DIGITAL
                   </span>
                 </div>
               </Link>

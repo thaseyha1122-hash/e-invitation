@@ -1,4 +1,4 @@
-import {
+﻿import {
   Activity,
   CalendarDays,
   CheckCircle2,
@@ -122,7 +122,7 @@ function AdminPage() {
   const [payments, setPayments] = useState([]);
   const [logs, setLogs] = useState([]);
   const [generalSettings, setGeneralSettings] = useState({
-    siteName: "EVORA INVITE",
+    siteName: "LIKHiT DIGITAL",
     supportEmail: "hello@evorainvite.com",
     defaultCurrency: "USD",
     allowPublicRegistration: true,
@@ -356,7 +356,7 @@ function AdminPage() {
             {!sidebarCollapsed && (
               <div className="min-w-0">
                 <span className="block truncate text-xs font-bold tracking-[0.18em] text-[#302544]">
-                  EVORA INVITE
+                  LIKHiT DIGITAL
                 </span>
                 <span className="block truncate text-[10px] font-medium tracking-[0.1em] text-[#9589A8]">
                   {t.subtitle}
@@ -422,7 +422,7 @@ function AdminPage() {
                 </span>
                 <div>
                   <span className="block text-xs font-bold tracking-[0.16em] text-[#302544]">
-                    EVORA INVITE
+                    LIKHiT DIGITAL
                   </span>
                   <span className="block text-[10px] font-medium text-[#9589A8]">
                     ADMIN CONTROL

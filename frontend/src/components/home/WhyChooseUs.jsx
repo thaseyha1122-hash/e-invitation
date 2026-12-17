@@ -1,11 +1,11 @@
-import { motion } from "framer-motion";
+﻿import { motion } from "framer-motion";
 import { CheckCircle2, Languages, Smartphone, Users } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext";
 import SectionHeading from "./SectionHeading";
 
 const copy = {
   en: {
-    eyebrow: "Why EVORA INVITE",
+    eyebrow: "Why LIKHiT DIGITAL",
     title: "More Than Just an Invitation",
     benefits: [
       {
@@ -31,7 +31,7 @@ const copy = {
     ],
   },
   km: {
-    eyebrow: "ហេតុអ្វី EVORA INVITE",
+    eyebrow: "ហេតុអ្វី LIKHiT DIGITAL",
     title: "លើសពីលិខិតអញ្ជើញធម្មតា",
     benefits: [
       {

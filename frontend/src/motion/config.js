@@ -1,5 +1,5 @@
-/**
- * Global Motion configuration for EVORA INVITE (Creative Edition).
+﻿/**
+ * Global Motion configuration for LIKHiT DIGITAL (Creative Edition).
  * Animates only transform and opacity for 60fps mobile performance.
  */
 

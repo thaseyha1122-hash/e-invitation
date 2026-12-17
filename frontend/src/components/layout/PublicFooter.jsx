@@ -1,4 +1,4 @@
-import { ArrowUpRight, Mail, MapPin } from "lucide-react";
+﻿import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { usePublicSiteContent } from "../../hooks/usePublicSiteContent";
@@ -20,7 +20,7 @@ const copy = {
     createAccount: "Create Account",
     contactHeading: "Contact",
     location: "Phnom Penh, Cambodia",
-    copyright: "© 2026 EVORA INVITE. All rights reserved.",
+    copyright: "© 2026 LIKHiT DIGITAL. All rights reserved.",
     crafted: "Crafted with care in Cambodia",
   },
   km: {
@@ -39,7 +39,7 @@ const copy = {
     createAccount: "បង្កើតគណនី",
     contactHeading: "ទំនាក់ទំនង",
     location: "រាជធានីភ្នំពេញ ប្រទេសកម្ពុជា",
-    copyright: "© 2026 EVORA INVITE រក្សាសិទ្ធិគ្រប់យ៉ាង។",
+    copyright: "© 2026 LIKHiT DIGITAL រក្សាសិទ្ធិគ្រប់យ៉ាង។",
     crafted: "បង្កើតឡើងដោយយកចិត្តទុកដាក់នៅកម្ពុជា",
   },
 };
@@ -79,7 +79,7 @@ function PublicFooter() {
               <span className="grid size-10 place-items-center rounded-xl bg-white/10 font-serif text-lg font-semibold text-[var(--color-gold)]">
                 E
               </span>
-              <p className="text-sm font-bold tracking-[0.16em]">EVORA INVITE</p>
+              <p className="text-sm font-bold tracking-[0.16em]">LIKHiT DIGITAL</p>
             </Link>
             <p className="type-body mt-4 max-w-xs text-sm text-white/70">{t.brandDesc}</p>
           </div>

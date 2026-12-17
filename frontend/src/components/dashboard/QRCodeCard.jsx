@@ -1,4 +1,4 @@
-import { Check, Copy, Download, Printer, QrCode } from "lucide-react";
+﻿import { Check, Copy, Download, Printer, QrCode } from "lucide-react";
 import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
 import { useRef } from "react";
 
@@ -38,9 +38,9 @@ function QRCodeCard({ publicUrl, slug, isPublished, onCopy, copied }) {
     if (!win) return;
     win.document.write(`
       <html>
-        <head><title>QR Code — ${slug || "EVORA INVITE"}</title></head>
+        <head><title>QR Code — ${slug || "LIKHiT DIGITAL"}</title></head>
         <body style="font-family:sans-serif;text-align:center;padding:40px;color:#302544;">
-          <h2 style="margin-bottom:8px;">EVORA INVITE</h2>
+          <h2 style="margin-bottom:8px;">LIKHiT DIGITAL</h2>
           <p style="font-size:13px;color:#6f627a;margin-bottom:24px;">Scan to view digital invitation</p>
           <img src="${imgData}" style="width:240px;height:240px;" />
           <p style="font-size:12px;color:#76539a;margin-top:20px;word-break:break-all;">${publicUrl}</p>
