@@ -26,7 +26,7 @@ const app = express();
 app.use(helmet());
 const allowedOrigins = String(env.frontendUrl || "")
   .split(",")
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
 app.use(
