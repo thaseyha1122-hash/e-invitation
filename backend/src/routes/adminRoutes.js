@@ -1,16 +1,20 @@
 import { Router } from "express";
 import {
+  createAdminEventCategory,
   createUser,
+  deleteAdminEventCategory,
   deleteCustomer,
   getCustomerDetails,
   getPlatformStats,
   getSettings,
   listActivityLogs,
+  listAdminEventCategories,
   listAllEvents,
   listAllPayments,
   listAllUsers,
   listCustomers,
   toggleCustomerStatus,
+  updateAdminEventCategory,
   updatePaymentStatus,
   updateUserRole,
   upsertSetting,
@@ -34,5 +38,9 @@ router.patch("/payments/:id/status", updatePaymentStatus);
 router.get("/settings", getSettings);
 router.put("/settings", upsertSetting);
 router.get("/activity-logs", listActivityLogs);
+router.get("/event-types", listAdminEventCategories);
+router.post("/event-types", createAdminEventCategory);
+router.patch("/event-types/:id", updateAdminEventCategory);
+router.delete("/event-types/:id", deleteAdminEventCategory);
 
 export default router;

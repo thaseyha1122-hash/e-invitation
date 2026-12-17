@@ -93,7 +93,7 @@ export const getPublicInvitationByToken = asyncHandler(async (req, res) => {
       event: {
         include: {
           eventType: true,
-          media: { orderBy: { sortOrder: "asc" } },
+          media: { orderBy: { createdAt: "asc" } },
         },
       },
     },

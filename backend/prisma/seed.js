@@ -1,6 +1,7 @@
 import "../src/config/env.js";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
+import { EVENT_CATEGORY_DEFINITIONS } from "../src/constants/eventCategoryPresets.js";
 
 const prisma = new PrismaClient();
 
@@ -32,20 +33,12 @@ async function main() {
     },
   });
 
-  const eventTypes = [
-    { slug: "wedding", nameEn: "Wedding", nameKm: "មង្គលការ", description: "Timeless ceremonies", icon: "Heart", sortOrder: 1 },
-    { slug: "engagement", nameEn: "Engagement", nameKm: "ភ្ជាប់ពាក្យ", description: "Intimate promises", icon: "Gem", sortOrder: 2 },
-    { slug: "birthday", nameEn: "Birthday", nameKm: "ខួបកំណើត", description: "Milestone parties", icon: "CakeSlice", sortOrder: 3 },
-    { slug: "anniversary", nameEn: "Anniversary", nameKm: "ខួបអាពាហ៍ពិពាហ៍", description: "Years together", icon: "Sparkles", sortOrder: 4 },
-    { slug: "graduation", nameEn: "Graduation", nameKm: "ទទួលសញ្ញាបត្រ", description: "Academic achievements", icon: "GraduationCap", sortOrder: 5 },
-    { slug: "other", nameEn: "Other Events", nameKm: "កម្មវិធីផ្សេងៗ", description: "Gatherings & galas", icon: "PartyPopper", sortOrder: 6 },
-  ];
-
-  for (const type of eventTypes) {
+  for (const type of EVENT_CATEGORY_DEFINITIONS) {
+    const { recommendedTemplateSlugs, ...typeData } = type;
     await prisma.eventType.upsert({
-      where: { slug: type.slug },
-      update: type,
-      create: type,
+      where: { slug: typeData.slug },
+      update: typeData,
+      create: typeData,
     });
   }
 
@@ -151,6 +144,78 @@ async function main() {
         greetingKm: "សូមអញ្ជើញចូលរួមពិធីជប់លៀងអបអរសាទរ។",
       },
     },
+    {
+      slug: "emerald-palace",
+      name: "Emerald Palace",
+      category: "Traditional Khmer",
+      categoryId: categoryMap["Traditional Khmer"],
+      description:
+        "Royal Cambodian emerald and antique gold wedding invitation with Kbach ornamentation, couple portraits, ceremony schedule, and gallery lightbox.",
+      price: 18,
+      previewColor: "#063F32",
+      accentColor: "#C5A45B",
+      fontFamily: "Playfair Display",
+      isPremium: true,
+      isFeatured: true,
+      isPublished: true,
+      displayOrder: 2,
+      defaultConfigJson: {
+        subtitleEn: "Royal Wedding Invitation",
+        subtitleKm: "សិរីមង្គលអាពាហ៍ពិពាហ៍",
+        greetingEn:
+          "With hearts full of gratitude and joy, our families warmly invite you to grace our traditional Khmer wedding ceremony.",
+        greetingKm:
+          "យើងខ្ញុំមានកិត្តិយសសូមគោរពអញ្ជើញចូលរួមក្នុងពិធីមង្គលការរបស់បុត្រាយើងខ្ញុំ។",
+      },
+    },
+    {
+      slug: "royal-angkor",
+      name: "Royal Angkor",
+      category: "Traditional Khmer",
+      categoryId: categoryMap["Traditional Khmer"],
+      description:
+        "Interactive 3D Khmer royal palace door reveal in deep burgundy and royal gold with traditional Kbach carvings and golden particles.",
+      price: 18,
+      previewColor: "#641C32",
+      accentColor: "#D4AF37",
+      fontFamily: "Cormorant Garamond",
+      isPremium: true,
+      isFeatured: true,
+      isPublished: true,
+      displayOrder: 3,
+      defaultConfigJson: {
+        subtitleEn: "Royal Khmer Wedding",
+        subtitleKm: "សិរីមង្គលអាពាហ៍ពិពាហ៍",
+        greetingEn:
+          "With joyful hearts and the blessings of our parents, we warmly invite you to witness our traditional Khmer wedding ceremony.",
+        greetingKm:
+          "យើងខ្ញុំមានកិត្តិយសសូមគោរពអញ្ជើញចូលរួមក្នុងពិធីមង្គលអាពាហ៍ពិពាហ៍របស់បុត្រាយើងខ្ញុំ។",
+      },
+    },
+    {
+      slug: "scratch-of-love",
+      name: "Scratch of Love",
+      category: "Luxury Floral",
+      categoryId: categoryMap["Luxury Floral"],
+      description:
+        "Interactive gold-foil scratch-to-reveal wedding invitation in soft blush rose and champagne gold with full Khmer & English experience.",
+      price: 18,
+      previewColor: "#B86B77",
+      accentColor: "#C9A46A",
+      fontFamily: "Cormorant Garamond",
+      isPremium: true,
+      isFeatured: true,
+      isPublished: true,
+      displayOrder: 4,
+      defaultConfigJson: {
+        subtitleEn: "Wedding Invitation",
+        subtitleKm: "សិរីមង្គលអាពាហ៍ពិពាហ៍",
+        greetingEn:
+          "With joyful hearts and our parents' blessings, we invite you to share in our love story and celebrate our wedding day.",
+        greetingKm:
+          "ដោយសេចក្តីរីករាយ និងការគោរពដ៏ជ្រាលជ្រៅ យើងខ្ញុំសូមគោរពអញ្ជើញភ្ញៀវកិត្តិយសទាំងអស់ចូលរួមក្នុងពិធីមង្គលការរបស់យើងខ្ញុំ។",
+      },
+    },
   ];
 
   for (const tpl of templates) {
@@ -158,6 +223,21 @@ async function main() {
       where: { slug: tpl.slug },
       update: tpl,
       create: tpl,
+    });
+  }
+
+  for (const type of EVENT_CATEGORY_DEFINITIONS) {
+    const matchedTemplates = await prisma.template.findMany({
+      where: { slug: { in: type.recommendedTemplateSlugs } },
+      select: { id: true },
+    });
+    await prisma.eventType.update({
+      where: { slug: type.slug },
+      data: {
+        recommendedTemplates: {
+          set: matchedTemplates.map((t) => ({ id: t.id })),
+        },
+      },
     });
   }
 

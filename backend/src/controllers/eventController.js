@@ -7,6 +7,21 @@ import { assertEventAccess } from "../utils/ownership.js";
 export const listEventTypes = asyncHandler(async (req, res) => {
   const eventTypes = await prisma.eventType.findMany({
     where: { isActive: true },
+    include: {
+      recommendedTemplates: {
+        where: { isActive: true, isPublished: true },
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          category: true,
+          previewColor: true,
+          accentColor: true,
+          fontFamily: true,
+          coverImageUrl: true,
+        },
+      },
+    },
     orderBy: { sortOrder: "asc" },
   });
 

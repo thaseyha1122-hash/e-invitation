@@ -42,7 +42,9 @@ export const uploadMedia = asyncHandler(async (req, res) => {
     await assertEventAccess(eventId, req.user);
   }
 
-  const purpose = ["COVER", "GALLERY", "AVATAR", "MUSIC", "TEMPLATE"].includes(req.body.purpose)
+  const purpose = ["COVER", "GALLERY", "AVATAR", "MUSIC", "TEMPLATE", "KHQR"].includes(
+    req.body.purpose
+  )
     ? req.body.purpose
     : "GALLERY";
 

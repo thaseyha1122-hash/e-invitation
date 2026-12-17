@@ -194,15 +194,51 @@ export const updateGuest = asyncHandler(async (req, res) => {
 
   await assertEventAccess(existing.eventId, req.user);
 
+  const { rsvpStatus, ...guestFields } = req.body;
+
   const updated = await prisma.guest.update({
     where: { id: existing.id },
     data: {
-      ...req.body,
-      ...(req.body.email === "" ? { email: null } : {}),
+      ...guestFields,
+      ...(guestFields.email === "" ? { email: null } : {}),
     },
   });
 
-  res.json({ success: true, data: updated });
+  if (rsvpStatus) {
+    const latestRsvp = await prisma.rSVP.findFirst({
+      where: { guestId: existing.id },
+      orderBy: { submittedAt: "desc" },
+    });
+
+    if (latestRsvp) {
+      await prisma.rSVP.update({
+        where: { id: latestRsvp.id },
+        data: {
+          status: rsvpStatus,
+          guestName: updated.fullName,
+          phone: updated.phone,
+        },
+      });
+    } else {
+      await prisma.rSVP.create({
+        data: {
+          eventId: existing.eventId,
+          guestId: existing.id,
+          guestName: updated.fullName,
+          phone: updated.phone,
+          status: rsvpStatus,
+          guestCount: updated.maxSeats || 1,
+        },
+      });
+    }
+  }
+
+  const fullGuest = await prisma.guest.findUnique({
+    where: { id: existing.id },
+    include: { rsvps: { take: 1, orderBy: { submittedAt: "desc" } } },
+  });
+
+  res.json({ success: true, data: fullGuest });
 });
 
 export const deleteGuest = asyncHandler(async (req, res) => {

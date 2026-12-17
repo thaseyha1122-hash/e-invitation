@@ -8,6 +8,7 @@ import {
   FileEdit,
   Globe,
   KeyRound,
+  Layers,
   LayoutDashboard,
   LayoutTemplate,
   LogOut,
@@ -15,18 +16,22 @@ import {
   Search,
   Settings,
   Sparkles,
+  User,
   UserCheck,
   UserCog,
   Users,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import ToastNotification from "../components/layout/ToastNotification";
 import AdminAnalytics from "../components/admin/AdminAnalytics";
 import CustomerTable from "../components/admin/CustomerTable";
+import EventCategoryManager from "../components/admin/EventCategoryManager";
 import PublicSiteEditor from "../components/admin/PublicSiteEditor";
 import TemplateManager from "../components/admin/TemplateManager";
 import UserRoleManager from "../components/admin/UserRoleManager";
+import CustomerAccountViews from "../components/dashboard/CustomerAccountViews";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { apiRequest } from "../services/api";
@@ -43,11 +48,13 @@ const adminCopy = {
       roles: "Roles & Permissions",
       customers: "Customers",
       events: "Events",
+      categories: "Event Categories",
       templates: "Templates",
       payments: "Payments",
       "public-site": "Public Site",
       settings: "Settings",
       logs: "Audit Logs",
+      profile: "My Profile",
     },
   },
   km: {
@@ -61,11 +68,13 @@ const adminCopy = {
       roles: "តួនាទី និងសិទ្ធិ",
       customers: "អតិថិជន",
       events: "កម្មវិធី",
+      categories: "ប្រភេទកម្មវិធី",
       templates: "គំរូ",
       payments: "ការទូទាត់",
       "public-site": "គេហទំព័រសាធារណៈ",
       settings: "ការកំណត់",
       logs: "កំណត់ត្រាសកម្មភាព",
+      profile: "គណនីរបស់ខ្ញុំ",
     },
   },
 };
@@ -76,11 +85,13 @@ const navItems = [
   { id: "roles", label: "Roles & Permissions", icon: KeyRound },
   { id: "customers", label: "Customers", icon: Users },
   { id: "events", label: "Events", icon: CalendarDays },
+  { id: "categories", label: "Event Categories", icon: Layers },
   { id: "templates", label: "Templates", icon: LayoutTemplate },
   { id: "payments", label: "Payments", icon: CreditCard },
   { id: "public-site", label: "Public Site", icon: Globe },
   { id: "settings", label: "Settings", icon: Settings },
   { id: "logs", label: "Audit Logs", icon: Activity },
+  { id: "profile", label: "My Profile", icon: User },
 ];
 
 function AdminPage() {
@@ -133,9 +144,12 @@ function AdminPage() {
   const [eventSearch, setEventSearch] = useState("");
   const [eventStatusFilter, setEventStatusFilter] = useState("ALL");
 
+  const toastTimerRef = useRef(null);
+
   const showToast = useCallback((message, type = "success") => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ message, type });
-    setTimeout(() => setToast(null), 3500);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
   }, []);
 
   const loadAdminData = useCallback(async () => {
@@ -510,14 +524,19 @@ function AdminPage() {
                 {t.publicSiteLink}
               </Link>
 
-              <div className="flex items-center gap-2 rounded-full border border-[#EAE4F1] bg-[#F7F4FA] py-1 pl-1.5 pr-3">
+              <button
+                type="button"
+                onClick={() => setActiveTab("profile")}
+                title="My Profile"
+                className="flex items-center gap-2 rounded-full border border-[#EAE4F1] bg-[#F7F4FA] py-1 pl-1.5 pr-3 transition hover:border-[#8F78A8] hover:bg-[#F3EDF8]"
+              >
                 <span className="grid size-7 place-items-center rounded-full bg-gradient-to-br from-[#8F78A8] to-[#76539A] text-xs font-semibold text-white">
                   {userInitial}
                 </span>
                 <span className="hidden text-xs font-semibold text-[#302544] sm:inline">
                   {user?.fullName}
                 </span>
-              </div>
+              </button>
 
               <button
                 type="button"
@@ -814,6 +833,13 @@ function AdminPage() {
                 </div>
               )}
 
+              {/* Event Categories */}
+              {activeTab === "categories" && (
+                <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
+                  <EventCategoryManager onSuccess={showToast} onError={setError} />
+                </div>
+              )}
+
               {/* 7. Templates */}
               {activeTab === "templates" && (
                 <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
@@ -973,18 +999,22 @@ function AdminPage() {
                   </div>
                 </div>
               )}
+
+              {/* Admin Profile */}
+              {activeTab === "profile" && (
+                <CustomerAccountViews
+                  mode="profile"
+                  onToast={showToast}
+                  onError={setError}
+                />
+              )}
             </>
           )}
         </main>
       </div>
 
       {/* Toast Notification */}
-      {toast && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border border-[#EAE4F1] bg-[#302544] px-4 py-3 text-xs font-semibold text-white shadow-xl">
-          <CheckCircle2 size={16} className="text-emerald-400" />
-          <span>{toast.message}</span>
-        </div>
-      )}
+      <ToastNotification toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

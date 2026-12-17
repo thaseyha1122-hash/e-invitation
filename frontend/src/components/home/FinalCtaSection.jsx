@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Quote } from "lucide-react";
+import { ArrowRight, Quote, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import showcaseCelebration from "../../assets/showcase-celebration.jpg";
 import { useAuth } from "../../contexts/AuthContext";
@@ -76,17 +76,19 @@ function FinalCtaSection() {
     <section className="bg-white pt-16 md:pt-24">
       {/* Testimonials Row */}
       <div className="mx-auto max-w-7xl px-5 pb-20 lg:px-8">
-        <div className="flex items-start gap-4">
-          <span className="grid size-10 shrink-0 place-items-center bg-[var(--color-gold)] text-[var(--color-text)]">
+        <div className="flex flex-col items-center text-center">
+          <span className="grid size-11 place-items-center rounded-2xl bg-[var(--color-soft-lavender)] text-[var(--color-primary)]">
             <Quote size={18} />
           </span>
-          <h2 className="type-subheading text-[var(--color-text)]">
+          <h2 className="type-section mt-4 text-[var(--color-text)]">
             {t.testimonialsHeading}{" "}
-            <span className="text-[var(--color-primary)]">{t.testimonialsAccent}</span>
+            <span className="font-editorial-accent font-normal text-[var(--color-primary)]">
+              {t.testimonialsAccent}
+            </span>
           </h2>
         </div>
 
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
           {t.quotes.map((item, idx) => (
             <motion.article
               key={item.author}
@@ -94,12 +96,32 @@ function FinalCtaSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.45, delay: idx * 0.08 }}
-              className="flex flex-col justify-between border border-[var(--color-border)] bg-[#FAF7F2] p-6"
+              className="flex flex-col justify-between rounded-3xl border border-[var(--color-border)] bg-white p-7 shadow-[0_10px_30px_rgba(48,36,58,0.04)] transition duration-300 hover:-translate-y-1 hover:border-[var(--color-secondary)] hover:shadow-[0_18px_45px_rgba(48,36,58,0.08)]"
             >
-              <p className="type-body text-[var(--color-text-body)]">"{item.text}"</p>
-              <div className="mt-5 border-t border-[var(--color-border)] pt-3">
-                <p className="text-xs font-bold text-[var(--color-text)]">{item.author}</p>
-                <p className="text-[11px] text-[var(--color-text-muted)]">{item.role}</p>
+              <div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1 text-[var(--color-gold)]">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star key={n} size={13} className="fill-current" />
+                    ))}
+                  </div>
+                  <span className="grid size-8 place-items-center rounded-full bg-[var(--color-soft-lavender)] text-[var(--color-primary)]">
+                    <Quote size={13} />
+                  </span>
+                </div>
+                <p className="type-body mt-5 leading-relaxed text-[var(--color-text-body)]">
+                  &ldquo;{item.text}&rdquo;
+                </p>
+              </div>
+
+              <div className="mt-6 flex items-center gap-3 border-t border-[var(--color-border)] pt-4">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#8F78A8] to-[#76539A] text-xs font-bold text-white">
+                  {item.author.charAt(0)}
+                </span>
+                <div>
+                  <p className="text-xs font-bold text-[var(--color-text)]">{item.author}</p>
+                  <p className="text-[11px] text-[var(--color-text-muted)]">{item.role}</p>
+                </div>
               </div>
             </motion.article>
           ))}

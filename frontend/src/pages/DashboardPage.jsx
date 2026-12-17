@@ -18,6 +18,7 @@ import {
   MapPin,
   Menu,
   Plus,
+  Receipt,
   Search,
   Send,
   Settings,
@@ -48,7 +49,8 @@ const dashboardCopy = {
     studio: "Invitation Studio",
     guestsRsvp: "Guests & RSVP",
     guestInvitations: "Guest Invitations",
-    giftsBudget: "Gifts & Budget",
+    gifts: "Gifts",
+    expenses: "Expenses",
     myPayments: "My Payments",
     myProfile: "My Profile",
     settings: "Settings",
@@ -88,7 +90,8 @@ const dashboardCopy = {
     studio: "ស្ទូឌីយ៉ូសំបុត្រអញ្ជើញ",
     guestsRsvp: "ភ្ញៀវ និង RSVP",
     guestInvitations: "សំបុត្រអញ្ជើញភ្ញៀវ",
-    giftsBudget: "ចំណងដៃ និងថវិកា",
+    gifts: "ចំណងដៃ",
+    expenses: "ការចំណាយ",
     myPayments: "ការទូទាត់របស់ខ្ញុំ",
     myProfile: "គណនីរបស់ខ្ញុំ",
     settings: "ការកំណត់",
@@ -480,6 +483,26 @@ function DashboardPage() {
     }
   };
 
+  const handleUpdateGift = async (giftId, giftPayload) => {
+    try {
+      await apiRequest(`/gifts/${giftId}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          giverName: giftPayload.giverName,
+          amount: giftPayload.amount,
+          currency: giftPayload.currency,
+          notes: giftPayload.notes || null,
+        }),
+      });
+      loadEventDetails(selectedEventId);
+      showToast("Gift updated.");
+      return true;
+    } catch (err) {
+      setError(err.message);
+      return false;
+    }
+  };
+
   const handleDeleteGift = async (giftId) => {
     try {
       await apiRequest(`/gifts/${giftId}`, { method: "DELETE" });
@@ -498,6 +521,27 @@ function DashboardPage() {
       });
       loadEventDetails(selectedEventId);
       showToast("Expense added.");
+      return true;
+    } catch (err) {
+      setError(err.message);
+      return false;
+    }
+  };
+
+  const handleUpdateExpense = async (expenseId, expensePayload) => {
+    try {
+      await apiRequest(`/expenses/${expenseId}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          title: expensePayload.title,
+          category: expensePayload.category,
+          amount: expensePayload.amount,
+          paidAmount: expensePayload.paidAmount === "" ? 0 : expensePayload.paidAmount,
+          notes: expensePayload.notes || null,
+        }),
+      });
+      loadEventDetails(selectedEventId);
+      showToast("Expense updated.");
       return true;
     } catch (err) {
       setError(err.message);
@@ -580,7 +624,8 @@ function DashboardPage() {
     if (
       section === "studio" ||
       section === "guests" ||
-      section === "finance" ||
+      section === "gifts" ||
+      section === "expenses" ||
       section === "guest-invitations"
     ) {
       const targetId = selectedEventId || events[0]?.id || null;
@@ -607,7 +652,8 @@ function DashboardPage() {
     { id: "studio", label: t.studio, icon: Sparkles },
     { id: "guests", label: t.guestsRsvp, icon: Users },
     { id: "guest-invitations", label: t.guestInvitations, icon: Send },
-    { id: "finance", label: t.giftsBudget, icon: Gift },
+    { id: "gifts", label: t.gifts, icon: Gift },
+    { id: "expenses", label: t.expenses, icon: Receipt },
   ];
 
   const accountNavItems = [
@@ -825,12 +871,7 @@ function DashboardPage() {
               >
                 <Menu size={18} />
               </button>
-              <div>
-                <p className="hidden text-[10px] font-medium uppercase tracking-[0.12em] text-[#9589A8] sm:block">
-                  {t.workspaceGroup} / {currentSectionLabel}
-                </p>
-                <span className="text-sm font-semibold text-[#302544]">{currentSectionLabel}</span>
-              </div>
+              <span className="text-sm font-semibold text-[#302544]">{currentSectionLabel}</span>
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-3">
@@ -960,7 +1001,7 @@ function DashboardPage() {
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 p-5 lg:p-8">
+        <main className="min-w-0 flex-1 p-4 lg:p-5">
           {error && (
             <div className="mb-6 flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               <span>{error}</span>
@@ -991,7 +1032,8 @@ function DashboardPage() {
           ) : selectedEvent &&
             (activeSection === "studio" ||
               activeSection === "guests" ||
-              activeSection === "finance") ? (
+              activeSection === "gifts" ||
+              activeSection === "expenses") ? (
             <EventWorkspace
               event={selectedEvent}
               templates={templates}
@@ -1015,14 +1057,17 @@ function DashboardPage() {
               onDeleteGuest={handleDeleteGuest}
               onExportCsv={handleExportCsv}
               onAddGift={handleAddGift}
+              onUpdateGift={handleUpdateGift}
               onDeleteGift={handleDeleteGift}
               onAddExpense={handleAddExpense}
+              onUpdateExpense={handleUpdateExpense}
               onDeleteExpense={handleDeleteExpense}
               onBack={() => {
                 setSelectedEventId(null);
                 setActiveSection("overview");
               }}
               onCopyLink={(url) => handleCopyUrl(url, "active")}
+              onOpenGuestInvitations={() => openSectionOrWorkspace("guest-invitations")}
               copied={copiedSlug === "active"}
             />
           ) : activeSection === "events" ? (
@@ -1235,7 +1280,8 @@ function DashboardPage() {
           ) : !selectedEvent &&
             (activeSection === "studio" ||
               activeSection === "guests" ||
-              activeSection === "finance" ||
+              activeSection === "gifts" ||
+              activeSection === "expenses" ||
               activeSection === "guest-invitations") ? (
             <div className="mx-auto max-w-lg rounded-3xl border border-dashed border-[#EAE4F1] bg-white p-12 text-center">
               <Sparkles size={28} className="mx-auto text-[#8B79B9]" />
@@ -1362,21 +1408,48 @@ function DashboardPage() {
               {/* 4 Overview Stat Cards */}
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {[
-                  { label: t.stats.totalEvents, value: events.length, icon: CalendarDays },
-                  { label: t.stats.liveInvitations, value: publishedCount, icon: Globe },
-                  { label: t.stats.eventGuests, value: totalGuestsAcrossEvents, icon: Users },
-                  { label: t.stats.rsvpResponses, value: totalRsvpsAcrossEvents, icon: Heart },
-                ].map(({ label, value, icon: Icon }) => (
+                  {
+                    label: t.stats.totalEvents,
+                    value: events.length,
+                    icon: CalendarDays,
+                    badge: "bg-[#F3EDF8] text-[#76539A]",
+                    hint: language === "km" ? "កម្មវិធីទាំងអស់" : "All celebrations",
+                  },
+                  {
+                    label: t.stats.liveInvitations,
+                    value: publishedCount,
+                    icon: Globe,
+                    badge: "bg-emerald-50 text-emerald-700",
+                    hint: language === "km" ? "កំពុងបើកដំណើរការ" : "Active links",
+                  },
+                  {
+                    label: t.stats.eventGuests,
+                    value: totalGuestsAcrossEvents,
+                    icon: Users,
+                    badge: "bg-sky-50 text-sky-700",
+                    hint: language === "km" ? "ភ្ញៀវក្នុងបញ្ជី" : "Invited people",
+                  },
+                  {
+                    label: t.stats.rsvpResponses,
+                    value: totalRsvpsAcrossEvents,
+                    icon: Heart,
+                    badge: "bg-amber-50 text-amber-700",
+                    hint: language === "km" ? "ការឆ្លើយតបសរុប" : "Guest replies",
+                  },
+                ].map(({ label, value, icon: Icon, badge, hint }) => (
                   <div
                     key={label}
-                    className="flex items-center justify-between rounded-3xl border border-[#EAE4F1] bg-white p-5 shadow-[0_6px_20px_rgba(48,36,58,0.03)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(48,36,58,0.06)]"
+                    className="group flex items-center justify-between rounded-3xl border border-[#EAE4F1] bg-white p-5 shadow-[0_6px_20px_rgba(48,36,58,0.03)] transition duration-200 hover:-translate-y-0.5 hover:border-[#C8B5D8] hover:shadow-[0_14px_30px_rgba(48,36,58,0.06)]"
                   >
                     <div>
-                      <p className="text-xs font-medium text-[#8C7FA0]">{label}</p>
-                      <p className="mt-1.5 font-display text-2xl font-bold text-[#302544]">{value}</p>
+                      <p className="text-xs font-semibold text-[#8C7FA0]">{label}</p>
+                      <p className="mt-1 font-display text-3xl font-bold tracking-tight text-[#302544]">
+                        {value}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#9589A8]">{hint}</p>
                     </div>
-                    <span className="grid size-10 place-items-center rounded-2xl bg-[#F3EDF8] text-[#76539A]">
-                      <Icon size={18} />
+                    <span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${badge}`}>
+                      <Icon size={20} />
                     </span>
                   </div>
                 ))}

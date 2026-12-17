@@ -1,9 +1,11 @@
 import { CheckCircle2, QrCode } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import RoyalLavenderTemplate from "../components/templates/royal-lavender/RoyalLavenderTemplate";
-import { sampleRoyalLavenderData } from "../components/templates/royal-lavender/royalLavenderCopy";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import InvitationRenderer, { DEFAULT_SECTION_ORDER } from "../components/invitation/InvitationRenderer";
+import EmeraldPalaceTemplate from "../components/templates/emerald-palace/EmeraldPalaceTemplate";
+import RoyalAngkorTemplate from "../components/templates/royal-angkor/RoyalAngkorTemplate";
+import ScratchOfLoveTemplate from "../components/templates/scratch-of-love/ScratchOfLoveTemplate";
 import { apiRequest } from "../services/api";
 
 function mapInvitationToTemplateData(invitation) {
@@ -35,6 +37,8 @@ function mapInvitationToTemplateData(invitation) {
 
 function PublicInvitationPage() {
   const { slug, token } = useParams();
+  const [searchParams] = useSearchParams();
+  const queryGuestName = searchParams.get("guest") || "";
   const [invitation, setInvitation] = useState(null);
   const [guestInfo, setGuestInfo] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -94,7 +98,12 @@ function PublicInvitationPage() {
     );
   }
 
-  const templateData = mapInvitationToTemplateData(invitation);
+  const custom = invitation.customDataJson || {};
+  const theme = invitation.themeOverridesJson || {};
+  const event = invitation.event || {};
+  const galleryMedia = (event.media || []).filter(
+    (m) => m.purpose === "GALLERY" || m.purpose === "COVER"
+  );
   const defaultLanguage = invitation.language === "EN" ? "en" : "km";
   const targetSlug = invitation.slug || slug;
 
@@ -152,14 +161,156 @@ function PublicInvitationPage() {
         </div>
       )}
 
-      <RoyalLavenderTemplate
-        data={templateData}
-        defaultLanguage={defaultLanguage}
-        showCountdown={invitation.showCountdown}
-        showGallery={invitation.showGallery}
-        showRsvp={invitation.showRsvp}
-        onSubmitRsvp={handleSubmitRsvp}
-      />
+      {invitation.template?.slug === "emerald-palace" ? (
+        <EmeraldPalaceTemplate
+          data={{
+            coupleEn: custom.coupleEn || event.hostNames || event.title,
+            coupleKm: custom.coupleKm || event.titleKm || custom.coupleEn || event.title,
+            groomNameEn: custom.groomNameEn || "",
+            groomNameKm: custom.groomNameKm || "",
+            brideNameEn: custom.brideNameEn || "",
+            brideNameKm: custom.brideNameKm || "",
+            groomParentsEn: custom.groomParentsEn || "",
+            groomParentsKm: custom.groomParentsKm || "",
+            brideParentsEn: custom.brideParentsEn || "",
+            brideParentsKm: custom.brideParentsKm || "",
+            eventDate: event.eventDate,
+            messageEn: custom.greetingEn || event.description || "",
+            messageKm: custom.greetingKm || event.descriptionKm || "",
+            venueNameEn: event.venueName || "",
+            venueNameKm: custom.venueNameKm || event.venueName || "",
+            venueAddressEn: event.venueAddress || "",
+            venueAddressKm: custom.venueAddressKm || event.venueAddress || "",
+            mapUrl: event.mapUrl || "",
+            coverImageUrl: custom.coverImageUrl || "",
+            schedule: Array.isArray(custom.agenda)
+              ? custom.agenda.map((item) => ({
+                  time: item.time,
+                  titleEn: item.title,
+                  titleKm: item.title,
+                }))
+              : [],
+            gallery: galleryMedia.map((m) => ({ id: m.id, url: m.url, caption: m.fileName })),
+          }}
+          defaultLanguage={defaultLanguage}
+          showCountdown={invitation.showCountdown}
+          showGallery={invitation.showGallery}
+          showRsvp={invitation.showRsvp}
+          musicUrl={invitation.musicUrl || ""}
+          autoplayMusic={Boolean(custom.autoplayMusic)}
+          guestName={guestInfo?.fullName || queryGuestName}
+          wishes={invitation.wishes || []}
+          onSubmitRsvp={handleSubmitRsvp}
+        />
+      ) : invitation.template?.slug === "royal-angkor" ? (
+        <RoyalAngkorTemplate
+          data={{
+            coupleEn: custom.coupleEn || event.hostNames || event.title,
+            coupleKm: custom.coupleKm || event.titleKm || custom.coupleEn || event.title,
+            groomNameEn: custom.groomNameEn || "",
+            groomNameKm: custom.groomNameKm || "",
+            brideNameEn: custom.brideNameEn || "",
+            brideNameKm: custom.brideNameKm || "",
+            groomParentsEn: custom.groomParentsEn || "",
+            groomParentsKm: custom.groomParentsKm || "",
+            brideParentsEn: custom.brideParentsEn || "",
+            brideParentsKm: custom.brideParentsKm || "",
+            eventDate: event.eventDate,
+            startTime: event.startTime || "",
+            messageEn: custom.greetingEn || event.description || "",
+            messageKm: custom.greetingKm || event.descriptionKm || "",
+            venueNameEn: event.venueName || "",
+            venueNameKm: custom.venueNameKm || event.venueName || "",
+            venueAddressEn: event.venueAddress || "",
+            venueAddressKm: custom.venueAddressKm || event.venueAddress || "",
+            mapUrl: event.mapUrl || "",
+            coverImageUrl: custom.coverImageUrl || "",
+            schedule: Array.isArray(custom.agenda)
+              ? custom.agenda.map((item) => ({
+                  time: item.time,
+                  titleEn: item.title,
+                  titleKm: item.title,
+                }))
+              : [],
+            gallery: galleryMedia.map((m) => ({ id: m.id, url: m.url, caption: m.fileName })),
+          }}
+          defaultLanguage={defaultLanguage}
+          showGallery={invitation.showGallery}
+          showRsvp={invitation.showRsvp}
+          musicUrl={invitation.musicUrl || ""}
+          autoplayMusic={Boolean(custom.autoplayMusic)}
+          guestName={guestInfo?.fullName || queryGuestName}
+          onSubmitRsvp={handleSubmitRsvp}
+        />
+      ) : invitation.template?.slug === "scratch-of-love" ? (
+        <ScratchOfLoveTemplate
+          data={{
+            coupleEn: custom.coupleEn || event.hostNames || event.title,
+            coupleKm: custom.coupleKm || event.titleKm || custom.coupleEn || event.title,
+            groomNameEn: custom.groomNameEn || "",
+            groomNameKm: custom.groomNameKm || "",
+            brideNameEn: custom.brideNameEn || "",
+            brideNameKm: custom.brideNameKm || "",
+            groomParentsEn: custom.groomParentsEn || "",
+            groomParentsKm: custom.groomParentsKm || "",
+            brideParentsEn: custom.brideParentsEn || "",
+            brideParentsKm: custom.brideParentsKm || "",
+            eventDate: event.eventDate,
+            startTime: event.startTime || "",
+            messageEn: custom.greetingEn || event.description || "",
+            messageKm: custom.greetingKm || event.descriptionKm || "",
+            venueNameEn: event.venueName || "",
+            venueNameKm: custom.venueNameKm || event.venueName || "",
+            venueAddressEn: event.venueAddress || "",
+            venueAddressKm: custom.venueAddressKm || event.venueAddress || "",
+            mapUrl: event.mapUrl || "",
+            coverImageUrl: custom.coverImageUrl || "",
+            schedule: Array.isArray(custom.agenda)
+              ? custom.agenda.map((item) => ({
+                  time: item.time,
+                  titleEn: item.title,
+                  titleKm: item.title,
+                }))
+              : [],
+            gallery: galleryMedia.map((m) => ({ id: m.id, url: m.url, caption: m.fileName })),
+          }}
+          defaultLanguage={defaultLanguage}
+          showCountdown={invitation.showCountdown}
+          showGallery={invitation.showGallery}
+          showRsvp={invitation.showRsvp}
+          musicUrl={invitation.musicUrl || ""}
+          autoplayMusic={Boolean(custom.autoplayMusic)}
+          guestName={guestInfo?.fullName || queryGuestName}
+          onSubmitRsvp={handleSubmitRsvp}
+        />
+      ) : (
+        <InvitationRenderer
+          event={event}
+          category={event.eventType}
+          template={invitation.template}
+          theme={theme}
+          customData={custom}
+          enabledSections={
+            custom.enabledSections || {
+              countdown: invitation.showCountdown,
+              gallery: invitation.showGallery,
+              rsvp: invitation.showRsvp,
+              agenda: true,
+              dressCode: Boolean(custom.dressCode),
+              map: true,
+              khqr: Boolean(custom.khqrUsdUrl || custom.khqrKhrUrl || custom.khqrImageUrl),
+            }
+          }
+          sectionOrder={
+            Array.isArray(custom.sectionOrder) ? custom.sectionOrder : DEFAULT_SECTION_ORDER
+          }
+          galleryMedia={galleryMedia}
+          musicUrl={invitation.musicUrl || ""}
+          language={defaultLanguage}
+          guestName={guestInfo?.fullName || queryGuestName}
+          onSubmitRsvp={handleSubmitRsvp}
+        />
+      )}
     </div>
   );
 }

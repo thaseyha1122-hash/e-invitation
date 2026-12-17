@@ -11,7 +11,12 @@ export const createGuestSchema = z.object({
   notes: z.string().max(500).trim().optional().nullable(),
 });
 
-export const updateGuestSchema = createGuestSchema.omit({ eventId: true }).partial();
+export const updateGuestSchema = createGuestSchema
+  .omit({ eventId: true })
+  .extend({
+    rsvpStatus: z.enum(["ATTENDING", "DECLINED", "PENDING"]).optional(),
+  })
+  .partial();
 
 export const publicRsvpSchema = z.object({
   guestName: z.string().min(1, "Your name is required").max(120).trim(),

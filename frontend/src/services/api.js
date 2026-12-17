@@ -1,4 +1,17 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const isLocalhost =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+const rawApiUrls = String(import.meta.env.VITE_API_URL || "")
+  .split(",")
+  .map((u) => u.trim())
+  .filter(Boolean);
+const primaryApiUrl = rawApiUrls[0] || "";
+const isConfiguredLocal =
+  primaryApiUrl && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(primaryApiUrl);
+const API_BASE_URL =
+  !isLocalhost && (!primaryApiUrl || isConfiguredLocal)
+    ? "/api"
+    : primaryApiUrl || "http://localhost:5000/api";
 const TOKEN_KEY = "evora_auth_token";
 
 export function getStoredToken() {

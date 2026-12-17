@@ -311,3 +311,138 @@ export const listActivityLogs = asyncHandler(async (req, res) => {
 
   res.json({ success: true, data: logs });
 });
+
+export const listAdminEventCategories = asyncHandler(async (req, res) => {
+  const categories = await prisma.eventType.findMany({
+    include: {
+      recommendedTemplates: {
+        select: { id: true, slug: true, name: true, category: true },
+      },
+      _count: { select: { events: true } },
+    },
+    orderBy: { sortOrder: "asc" },
+  });
+
+  res.json({ success: true, data: categories });
+});
+
+export const createAdminEventCategory = asyncHandler(async (req, res) => {
+  const {
+    slug,
+    nameEn,
+    nameKm,
+    description,
+    icon,
+    coverImageUrl,
+    presetJson,
+    sortOrder,
+    isActive,
+    recommendedTemplateIds,
+  } = req.body;
+
+  if (!nameEn?.trim() || !slug?.trim()) {
+    throw new ApiError(400, "Category English name and slug are required");
+  }
+
+  const normalizedSlug = slug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+  const existing = await prisma.eventType.findUnique({ where: { slug: normalizedSlug } });
+  if (existing) {
+    throw new ApiError(409, "A category with this slug already exists");
+  }
+
+  const category = await prisma.eventType.create({
+    data: {
+      slug: normalizedSlug,
+      nameEn: nameEn.trim(),
+      nameKm: nameKm?.trim() || null,
+      description: description?.trim() || null,
+      icon: icon?.trim() || "Sparkles",
+      coverImageUrl: coverImageUrl?.trim() || null,
+      presetJson: presetJson || null,
+      sortOrder: Number(sortOrder) || 0,
+      isActive: isActive ?? true,
+      ...(Array.isArray(recommendedTemplateIds)
+        ? {
+            recommendedTemplates: {
+              connect: recommendedTemplateIds.map((id) => ({ id })),
+            },
+          }
+        : {}),
+    },
+    include: {
+      recommendedTemplates: { select: { id: true, slug: true, name: true } },
+      _count: { select: { events: true } },
+    },
+  });
+
+  res.status(201).json({ success: true, data: category });
+});
+
+export const updateAdminEventCategory = asyncHandler(async (req, res) => {
+  const existing = await prisma.eventType.findUnique({ where: { id: req.params.id } });
+  if (!existing) {
+    throw new ApiError(404, "Event category not found");
+  }
+
+  const {
+    slug,
+    nameEn,
+    nameKm,
+    description,
+    icon,
+    coverImageUrl,
+    presetJson,
+    sortOrder,
+    isActive,
+    recommendedTemplateIds,
+  } = req.body;
+
+  const updated = await prisma.eventType.update({
+    where: { id: existing.id },
+    data: {
+      ...(slug !== undefined
+        ? { slug: slug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-") }
+        : {}),
+      ...(nameEn !== undefined ? { nameEn: nameEn.trim() } : {}),
+      ...(nameKm !== undefined ? { nameKm: nameKm?.trim() || null } : {}),
+      ...(description !== undefined ? { description: description?.trim() || null } : {}),
+      ...(icon !== undefined ? { icon: icon?.trim() || null } : {}),
+      ...(coverImageUrl !== undefined ? { coverImageUrl: coverImageUrl?.trim() || null } : {}),
+      ...(presetJson !== undefined ? { presetJson } : {}),
+      ...(sortOrder !== undefined ? { sortOrder: Number(sortOrder) || 0 } : {}),
+      ...(isActive !== undefined ? { isActive: Boolean(isActive) } : {}),
+      ...(Array.isArray(recommendedTemplateIds)
+        ? {
+            recommendedTemplates: {
+              set: recommendedTemplateIds.map((id) => ({ id })),
+            },
+          }
+        : {}),
+    },
+    include: {
+      recommendedTemplates: { select: { id: true, slug: true, name: true } },
+      _count: { select: { events: true } },
+    },
+  });
+
+  res.json({ success: true, data: updated });
+});
+
+export const deleteAdminEventCategory = asyncHandler(async (req, res) => {
+  const existing = await prisma.eventType.findUnique({
+    where: { id: req.params.id },
+    include: { _count: { select: { events: true } } },
+  });
+  if (!existing) {
+    throw new ApiError(404, "Event category not found");
+  }
+  if (existing._count.events > 0) {
+    throw new ApiError(
+      409,
+      "Cannot delete a category that already has events. Disable it instead."
+    );
+  }
+
+  await prisma.eventType.delete({ where: { id: existing.id } });
+  res.json({ success: true, message: "Event category deleted" });
+});

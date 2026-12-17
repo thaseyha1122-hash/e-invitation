@@ -20,11 +20,13 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import QRCodeCard from "./QRCodeCard";
+import InvitationStudioPanel from "./InvitationStudioPanel";
 
 function EventWorkspace({
   event,
   templates,
+  eventTypes = [],
+  eventMedia = [],
   invitationForm,
   setInvitationForm,
   eventEditForm,
@@ -33,6 +35,8 @@ function EventWorkspace({
   onTabChange,
   onSaveStudio,
   onTogglePublish,
+  onUploadMedia,
+  onDeleteMedia,
   guests,
   rsvpData,
   giftsData,
@@ -42,11 +46,14 @@ function EventWorkspace({
   onDeleteGuest,
   onExportCsv,
   onAddGift,
+  onUpdateGift,
   onDeleteGift,
   onAddExpense,
+  onUpdateExpense,
   onDeleteExpense,
   onBack,
   onCopyLink,
+  onOpenGuestInvitations,
   copied,
 }) {
   const [internalTab, setInternalTab] = useState("invitation");
@@ -59,12 +66,23 @@ function EventWorkspace({
   const [previewLang, setPreviewLang] = useState("en");
 
   const [newGuest, setNewGuest] = useState({ fullName: "", phone: "", groupName: "", maxSeats: 1 });
+  const [showAddGuestModal, setShowAddGuestModal] = useState(false);
   const [editingGuest, setEditingGuest] = useState(null);
   const [guestSearch, setGuestSearch] = useState("");
   const [guestGroupFilter, setGuestGroupFilter] = useState("ALL");
 
-  const [newGift, setNewGift] = useState({ giverName: "", amount: "", currency: "USD" });
-  const [newExpense, setNewExpense] = useState({ title: "", category: "Venue", amount: "", paidAmount: "" });
+  const [newGift, setNewGift] = useState({ giverName: "", amount: "", currency: "USD", notes: "" });
+  const [showAddGiftModal, setShowAddGiftModal] = useState(false);
+  const [editingGift, setEditingGift] = useState(null);
+  const [newExpense, setNewExpense] = useState({
+    title: "",
+    category: "Venue",
+    amount: "",
+    paidAmount: "",
+    notes: "",
+  });
+  const [showAddExpenseModal, setShowAddExpenseModal] = useState(false);
+  const [editingExpense, setEditingExpense] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [savingStudio, setSavingStudio] = useState(false);
 
@@ -98,7 +116,10 @@ function EventWorkspace({
   const handleGuestCreate = async (e) => {
     e.preventDefault();
     const ok = await onAddGuest(newGuest);
-    if (ok) setNewGuest({ fullName: "", phone: "", groupName: "", maxSeats: 1 });
+    if (ok) {
+      setNewGuest({ fullName: "", phone: "", groupName: "", maxSeats: 1 });
+      setShowAddGuestModal(false);
+    }
   };
 
   const handleGuestSaveEdit = async (e) => {
@@ -111,13 +132,33 @@ function EventWorkspace({
   const handleGiftCreate = async (e) => {
     e.preventDefault();
     const ok = await onAddGift(newGift);
-    if (ok) setNewGift({ giverName: "", amount: "", currency: "USD" });
+    if (ok) {
+      setNewGift({ giverName: "", amount: "", currency: "USD", notes: "" });
+      setShowAddGiftModal(false);
+    }
+  };
+
+  const handleGiftSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingGift) return;
+    const ok = await onUpdateGift(editingGift.id, editingGift);
+    if (ok) setEditingGift(null);
   };
 
   const handleExpenseCreate = async (e) => {
     e.preventDefault();
     const ok = await onAddExpense(newExpense);
-    if (ok) setNewExpense({ title: "", category: "Venue", amount: "", paidAmount: "" });
+    if (ok) {
+      setNewExpense({ title: "", category: "Venue", amount: "", paidAmount: "", notes: "" });
+      setShowAddExpenseModal(false);
+    }
+  };
+
+  const handleExpenseSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingExpense) return;
+    const ok = await onUpdateExpense(editingExpense.id, editingExpense);
+    if (ok) setEditingExpense(null);
   };
 
   const handleConfirmDeleteAction = async () => {
@@ -139,445 +180,104 @@ function EventWorkspace({
       : invitationForm.coupleEn || eventEditForm.hostNames || event.title;
 
   return (
-    <div className="space-y-6">
-      {/* Workspace Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAE4F1] bg-white p-5">
-        <div className="flex items-center gap-3.5">
-          <button
-            type="button"
-            onClick={onBack}
-            className="grid size-9 place-items-center rounded-xl border border-[#EAE4F1] bg-[#F7F4FA] text-[#302544] hover:border-[#8B79B9]"
-            aria-label="Back to all celebrations"
-          >
-            <ArrowLeft size={16} />
-          </button>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-lg font-semibold text-[#302544]">{event.title}</h2>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
-                  invitationForm.isPublished
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-[#F7F4FA] text-[#9589A8]"
+    <div className="space-y-3">
+      {/* Compact Single-Row Tabs + Quick Link Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[#E4D9EE] bg-white p-1 shadow-[0_4px_14px_rgba(48,36,58,0.04)]">
+          {[
+            { id: "invitation", label: "Invitation Studio", icon: Sparkles },
+            { id: "gifts", label: "Gifts", icon: Gift },
+            { id: "expenses", label: "Expenses", icon: Receipt },
+          ].map(({ id, label, icon: Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? "bg-gradient-to-r from-[#8F78A8] to-[#76539A] text-white shadow-[0_4px_12px_rgba(118,83,154,0.25)]"
+                    : "text-[#6F627A] hover:bg-[#F3EDF8] hover:text-[#302544]"
                 }`}
               >
-                {invitationForm.isPublished ? "Published" : "Draft"}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-[#9589A8]">
-              {event.eventType?.nameEn} · {eventEditForm.venueName || "Venue not set"} ·{" "}
-              {eventEditForm.eventDate ? new Date(eventEditForm.eventDate).toLocaleDateString() : ""}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {publicUrl && (
-            <button
-              type="button"
-              onClick={() => onCopyLink(publicUrl)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E4D9EE] bg-[#FAF7FD] px-3.5 py-2 text-xs font-semibold text-[#302544] transition hover:border-[#8F78A8] hover:bg-[#F3EDF8]"
-            >
-              {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-              {copied ? "Copied" : "Copy Link"}
-            </button>
-          )}
-          {invitationForm.isPublished && invitationForm.slug && (
-            <Link
-              to={`/i/${invitationForm.slug}`}
-              target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
-            >
-              Open Invitation <ExternalLink size={13} />
-            </Link>
-          )}
-        </div>
-      </div>
-
-      {/* 3 Main Tabs */}
-      <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-[#E4D9EE] bg-white p-1.5 shadow-[0_6px_18px_rgba(48,36,58,0.04)]">
-        {[
-          { id: "invitation", label: "Invitation Studio", icon: Sparkles },
-          { id: "guests", label: `Guests & RSVP (${guests.length})`, icon: Users },
-          { id: "finance", label: "Gifts & Budget", icon: Gift },
-        ].map(({ id, label, icon: Icon }) => {
-          const active = activeTab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setActiveTab(id)}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
-                active
-                  ? "bg-gradient-to-r from-[#8F78A8] to-[#76539A] text-white shadow-[0_4px_12px_rgba(118,83,154,0.25)]"
-                  : "text-[#6F627A] hover:bg-[#F3EDF8] hover:text-[#302544]"
-              }`}
-            >
-              <Icon size={14} /> {label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* A. INVITATION STUDIO */}
-      {activeTab === "invitation" && (
-        <div className="grid items-start gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-          <form
-            onSubmit={handleStudioSubmit}
-            className="space-y-5 rounded-2xl border border-[#EAE4F1] bg-white p-6"
-          >
-            <h3 className="text-base font-semibold text-[#302544]">Customize Invitation &amp; Event</h3>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
-                  Template
-                </label>
-                <select
-                  value={invitationForm.templateId}
-                  onChange={(e) => setInvitationForm((f) => ({ ...f, templateId: e.target.value }))}
-                  className="mt-1.5 w-full rounded-xl border border-[#EAE4F1] bg-white px-3.5 py-2.5 text-sm text-[#302544] outline-none focus:border-[#8B79B9]"
-                >
-                  {templates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.category})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
-                  Default Language
-                </label>
-                <select
-                  value={invitationForm.language}
-                  onChange={(e) => setInvitationForm((f) => ({ ...f, language: e.target.value }))}
-                  className="mt-1.5 w-full rounded-xl border border-[#EAE4F1] bg-white px-3.5 py-2.5 text-sm text-[#302544] outline-none focus:border-[#8B79B9]"
-                >
-                  <option value="BILINGUAL">Khmer &amp; English</option>
-                  <option value="KM">Khmer Only</option>
-                  <option value="EN">English Only</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
-                  Display Names (English)
-                </label>
-                <input
-                  type="text"
-                  value={invitationForm.coupleEn}
-                  onChange={(e) => setInvitationForm((f) => ({ ...f, coupleEn: e.target.value }))}
-                  placeholder="Sokha & Dara"
-                  className="mt-1.5 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8B79B9]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
-                  Display Names (Khmer)
-                </label>
-                <input
-                  type="text"
-                  value={invitationForm.coupleKm}
-                  onChange={(e) => setInvitationForm((f) => ({ ...f, coupleKm: e.target.value }))}
-                  placeholder="សុខា និង តារា"
-                  className="mt-1.5 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8B79B9]"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
-                  Event Date
-                </label>
-                <input
-                  type="date"
-                  value={eventEditForm.eventDate}
-                  onChange={(e) => setEventEditForm((f) => ({ ...f, eventDate: e.target.value }))}
-                  className="mt-1.5 w-full rounded-xl border border-[#EAE4F1] px-3 py-2.5 text-sm outline-none focus:border-[#8B79B9]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
-                  Start Time
-                </label>
-                <input
-                  type="text"
-                  value={eventEditForm.startTime}
-                  onChange={(e) => setEventEditForm((f) => ({ ...f, startTime: e.target.value }))}
-                  placeholder="05:00 PM"
-                  className="mt-1.5 w-full rounded-xl border border-[#EAE4F1] px-3 py-2.5 text-sm outline-none focus:border-[#8B79B9]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
-                  End Time
-                </label>
-                <input
-                  type="text"
-                  value={eventEditForm.endTime}
-                  onChange={(e) => setEventEditForm((f) => ({ ...f, endTime: e.target.value }))}
-                  placeholder="09:30 PM"
-                  className="mt-1.5 w-full rounded-xl border border-[#EAE4F1] px-3 py-2.5 text-sm outline-none focus:border-[#8B79B9]"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
-                  Venue Name
-                </label>
-                <input
-                  type="text"
-                  value={eventEditForm.venueName}
-                  onChange={(e) => setEventEditForm((f) => ({ ...f, venueName: e.target.value }))}
-                  placeholder="Koh Pich Grand Ballroom"
-                  className="mt-1.5 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8B79B9]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
-                  Venue Address / Location
-                </label>
-                <input
-                  type="text"
-                  value={eventEditForm.venueAddress}
-                  onChange={(e) => setEventEditForm((f) => ({ ...f, venueAddress: e.target.value }))}
-                  placeholder="Phnom Penh, Cambodia"
-                  className="mt-1.5 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8B79B9]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
-                Public Invitation URL
-              </label>
-              <div className="mt-1.5 flex items-center rounded-xl border border-[#EAE4F1] bg-[#F7F4FA]/50 px-3.5 py-2.5 text-sm focus-within:border-[#8B79B9] focus-within:bg-white">
-                <span className="text-[#9589A8]">/i/</span>
-                <input
-                  type="text"
-                  value={invitationForm.slug}
-                  onChange={(e) => setInvitationForm((f) => ({ ...f, slug: e.target.value }))}
-                  placeholder="auto-generated-slug"
-                  className="ml-1 w-full bg-transparent outline-none"
-                />
-              </div>
-            </div>
-
-            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#EAE4F1] bg-[#F7F4FA]/50 px-4 py-3 text-sm text-[#302544]">
-              <input
-                type="checkbox"
-                checked={invitationForm.showRsvp}
-                onChange={(e) => setInvitationForm((f) => ({ ...f, showRsvp: e.target.checked }))}
-                className="size-4 accent-[#8B79B9]"
-              />
-              Enable Guest RSVP form on public invitation
-            </label>
-
-            <div className="flex flex-wrap gap-3 border-t border-[#EAE4F1] pt-5">
-              <button
-                type="submit"
-                disabled={savingStudio}
-                className="rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105 disabled:opacity-60"
-              >
-                {savingStudio ? "Saving..." : "Save Changes"}
+                <Icon size={13} /> {label}
               </button>
+            );
+          })}
+        </div>
+
+        {(publicUrl || (invitationForm.isPublished && invitationForm.slug)) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {publicUrl && (
               <button
                 type="button"
-                onClick={onTogglePublish}
-                className={`inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-semibold ${
-                  invitationForm.isPublished
-                    ? "border-[#EAE4F1] bg-white text-[#302544] hover:bg-[#F7F4FA]"
-                    : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                }`}
+                onClick={() => onCopyLink(publicUrl)}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E4D9EE] bg-white px-3.5 py-2 text-xs font-semibold text-[#302544] transition hover:border-[#8F78A8] hover:bg-[#FAF7FD]"
               >
-                <Globe size={15} />
-                {invitationForm.isPublished ? "Unpublish" : "Publish Invitation"}
+                {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                {copied ? "Copied" : "Copy Link"}
               </button>
-            </div>
-          </form>
-
-          {/* 6. INVITATION PREVIEW (Mobile & Desktop + EN/KM) + QR CODE */}
-          <div className="space-y-6">
-            <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-[#302544]">Live Preview</h3>
-              <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-xl border border-[#EAE4F1] bg-[#F7F4FA] p-0.5 text-xs font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDevice("mobile")}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 ${
-                      previewDevice === "mobile" ? "bg-white text-[#302544] shadow-xs" : "text-[#9589A8]"
-                    }`}
-                  >
-                    <Smartphone size={13} /> Mobile
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewDevice("desktop")}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 ${
-                      previewDevice === "desktop" ? "bg-white text-[#302544] shadow-xs" : "text-[#9589A8]"
-                    }`}
-                  >
-                    <Monitor size={13} /> Desktop
-                  </button>
-                </div>
-
-                <div className="inline-flex rounded-xl border border-[#EAE4F1] bg-[#F7F4FA] p-0.5 text-xs font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewLang("en")}
-                    className={`rounded-lg px-2.5 py-1 ${
-                      previewLang === "en" ? "bg-white text-[#302544] shadow-xs" : "text-[#9589A8]"
-                    }`}
-                  >
-                    EN
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewLang("km")}
-                    className={`rounded-lg px-2.5 py-1 ${
-                      previewLang === "km" ? "bg-white text-[#302544] shadow-xs" : "text-[#9589A8]"
-                    }`}
-                  >
-                    ខ្មែរ
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div
-              className={`mx-auto transition-all duration-300 ${
-                previewDevice === "mobile" ? "max-w-[270px]" : "w-full"
-              }`}
-            >
-              <div
-                className={`border-[#302544] bg-white p-2.5 shadow-lg ${
-                  previewDevice === "mobile"
-                    ? "rounded-[2.25rem] border-[6px]"
-                    : "rounded-2xl border-2"
-                }`}
-              >
-                <div
-                  className={`flex flex-col items-center justify-between rounded-2xl p-6 text-center text-white ${
-                    previewDevice === "mobile" ? "aspect-[9/14]" : "aspect-[16/10]"
-                  }`}
-                  style={{ backgroundColor: selectedTemplate?.previewColor || "#8B79B9" }}
-                >
-                  <p className="text-[10px] uppercase tracking-[0.24em] text-white/85">
-                    {previewLang === "km" ? "សិរីមង្គលអាពាហ៍ពិពាហ៍" : "Together with our families"}
-                  </p>
-
-                  <div className="w-full border-y border-white/25 py-5">
-                    <p className="font-serif text-3xl font-semibold">{previewCouple}</p>
-                    <p className="mt-1.5 text-xs text-white/80">
-                      {selectedTemplate?.name || "Royal Lavender"}
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5 text-xs text-white/90">
-                    <p className="flex items-center justify-center gap-1.5">
-                      <CalendarDays size={13} />
-                      {eventEditForm.eventDate
-                        ? new Date(eventEditForm.eventDate).toLocaleDateString()
-                        : "Date TBD"}
-                      {eventEditForm.startTime ? ` · ${eventEditForm.startTime}` : ""}
-                    </p>
-                    <p className="flex items-center justify-center gap-1.5">
-                      <MapPin size={13} />
-                      {eventEditForm.venueName || "Venue TBD"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
+            )}
             {invitationForm.isPublished && invitationForm.slug && (
               <Link
                 to={`/i/${invitationForm.slug}`}
                 target="_blank"
-                className="mt-5 block rounded-xl bg-[#F7F4FA] py-2.5 text-center text-xs font-semibold text-[#6F5A9B] hover:bg-[#EAE4F1]"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
               >
-                Open Invitation Page →
+                Open Invitation <ExternalLink size={13} />
               </Link>
             )}
-            </div>
-
-            <QRCodeCard
-              publicUrl={publicUrl}
-              slug={invitationForm.slug}
-              isPublished={invitationForm.isPublished}
-              onCopy={onCopyLink}
-              copied={copied}
-            />
           </div>
-        </div>
+        )}
+      </div>
+
+      {/* A. INVITATION STUDIO */}
+      {activeTab === "invitation" && (
+        <InvitationStudioPanel
+          event={event}
+          templates={templates}
+          eventTypes={eventTypes}
+          invitationForm={invitationForm}
+          setInvitationForm={setInvitationForm}
+          eventEditForm={eventEditForm}
+          setEventEditForm={setEventEditForm}
+          eventMedia={eventMedia}
+          rsvpData={rsvpData}
+          onSaveStudio={handleStudioSubmit}
+          onTogglePublish={onTogglePublish}
+          onUploadMedia={onUploadMedia}
+          onDeleteMedia={onDeleteMedia}
+          savingStudio={savingStudio}
+          publicUrl={publicUrl}
+          onCopy={onCopyLink}
+          copied={copied}
+        />
       )}
 
       {/* B. GUESTS & RSVP */}
       {activeTab === "guests" && (
-        <div className="space-y-6 rounded-3xl border border-[#EAE4F1] bg-white p-6 shadow-[0_6px_24px_rgba(48,36,58,0.03)]">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-4">
-              <p className="text-xs font-medium text-[#8C7FA0]">Attending RSVPs</p>
-              <p className="mt-1 font-display text-2xl font-bold text-emerald-700">
+        <div className="space-y-3.5 rounded-3xl border border-[#EAE4F1] bg-white p-4 shadow-[0_6px_24px_rgba(48,36,58,0.03)] sm:p-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-3.5">
+              <p className="text-xs font-medium text-[#8C7FA0]">Going</p>
+              <p className="mt-0.5 font-display text-2xl font-bold text-emerald-700">
                 {rsvpData.stats?.attendingCount || 0}
               </p>
             </div>
-            <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-4">
-              <p className="text-xs font-medium text-[#8C7FA0]">Attending Seats</p>
-              <p className="mt-1 font-display text-2xl font-bold text-[#302544]">
+            <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-3.5">
+              <p className="text-xs font-medium text-[#8C7FA0]">Total Seats</p>
+              <p className="mt-0.5 font-display text-2xl font-bold text-[#302544]">
                 {rsvpData.stats?.totalAttendingGuests || 0}
               </p>
             </div>
-            <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-4">
-              <p className="text-xs font-medium text-[#8C7FA0]">Declined</p>
-              <p className="mt-1 font-display text-2xl font-bold text-rose-600">
+            <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-3.5">
+              <p className="text-xs font-medium text-[#8C7FA0]">Not Going</p>
+              <p className="mt-0.5 font-display text-2xl font-bold text-rose-600">
                 {rsvpData.stats?.declinedCount || 0}
               </p>
             </div>
           </div>
-
-          <form
-            onSubmit={handleGuestCreate}
-            className="grid gap-3 rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD]/80 p-4 sm:grid-cols-4"
-          >
-            <input
-              type="text"
-              required
-              placeholder="Guest full name"
-              value={newGuest.fullName}
-              onChange={(e) => setNewGuest((g) => ({ ...g, fullName: e.target.value }))}
-              className="rounded-full border border-[#E4D9EE] bg-white px-4 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
-            />
-            <input
-              type="tel"
-              placeholder="Phone number"
-              value={newGuest.phone}
-              onChange={(e) => setNewGuest((g) => ({ ...g, phone: e.target.value }))}
-              className="rounded-full border border-[#E4D9EE] bg-white px-4 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
-            />
-            <input
-              type="text"
-              placeholder="Group (e.g. Family)"
-              value={newGuest.groupName}
-              onChange={(e) => setNewGuest((g) => ({ ...g, groupName: e.target.value }))}
-              className="rounded-full border border-[#E4D9EE] bg-white px-4 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
-            />
-            <button
-              type="submit"
-              className="rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_4px_14px_rgba(118,83,154,0.25)] transition hover:brightness-105"
-            >
-              + Add Guest
-            </button>
-          </form>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -608,260 +308,636 @@ function EventWorkspace({
               </select>
             </div>
 
-            <button
-              type="button"
-              onClick={onExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E4D9EE] bg-[#FAF7FD] px-4 py-2 text-xs font-semibold text-[#302544] transition hover:border-[#8F78A8] hover:bg-[#F3EDF8]"
-            >
-              <Download size={13} /> Export CSV
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E4D9EE] bg-[#FAF7FD] px-4 py-2 text-xs font-semibold text-[#302544] transition hover:border-[#8F78A8] hover:bg-[#F3EDF8]"
+              >
+                <Download size={13} /> Export CSV
+              </button>
+              {onOpenGuestInvitations && (
+                <button
+                  type="button"
+                  onClick={onOpenGuestInvitations}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-4 py-2 text-xs font-semibold text-white shadow-[0_4px_14px_rgba(118,83,154,0.25)] transition hover:brightness-105"
+                >
+                  Manage Invitations →
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="divide-y divide-[#EAE4F1] overflow-hidden rounded-2xl border border-[#EAE4F1]">
-            {filteredGuests.length === 0 ? (
-              <p className="p-8 text-center text-sm text-[#9589A8]">No guests found.</p>
-            ) : (
-              filteredGuests.map((guest) => (
-                <div
-                  key={guest.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 text-sm transition hover:bg-[#FAF7FD]"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#F3EDF8] text-xs font-bold text-[#76539A]">
-                      {(guest.fullName || "G").charAt(0).toUpperCase()}
-                    </span>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="font-semibold text-[#302544]">{guest.fullName}</p>
-                        <span className="rounded-full bg-[#F3EDF8] px-2.5 py-0.5 text-[10px] font-semibold text-[#76539A]">
-                          {guest.groupName || "General"}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#8C7FA0]">{guest.phone || "No phone"}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {publicUrl && (
-                      <button
-                        type="button"
-                        onClick={() => onCopyLink(publicUrl)}
-                        className="rounded-full border border-[#E4D9EE] bg-[#FAF7FD] px-3 py-1.5 text-xs font-semibold text-[#76539A] transition hover:border-[#8F78A8] hover:bg-[#F3EDF8]"
-                      >
-                        Copy Invite
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setEditingGuest({ ...guest })}
-                      className="rounded-full p-2 text-[#8C7FA0] transition hover:bg-[#F3EDF8] hover:text-[#302544]"
-                      aria-label={`Edit ${guest.fullName}`}
-                    >
-                      <Edit3 size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete({ type: "guest", id: guest.id, label: guest.fullName })}
-                      className="rounded-full p-2 text-[#8C7FA0] transition hover:bg-rose-50 hover:text-rose-600"
-                      aria-label={`Remove ${guest.fullName}`}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
+          <div className="overflow-x-auto rounded-2xl border border-[#EAE4F1]">
+            <table className="w-full min-w-[600px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#EAE4F1] bg-[#FAF7FD] text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8C7FA0]">
+                  <th className="w-12 px-4 py-3">No</th>
+                  <th className="px-4 py-3">Guest</th>
+                  <th className="px-4 py-3">Phone</th>
+                  <th className="px-4 py-3">Group</th>
+                  <th className="px-4 py-3">Reply</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EAE4F1]">
+                {filteredGuests.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-6 text-center text-sm text-[#9589A8]">
+                      No guests yet. Click + Add Guest to start.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredGuests.map((guest, idx) => {
+                    const rsvpStatus = guest.rsvps?.[0]?.status || "PENDING";
+                    return (
+                      <tr key={guest.id} className="transition hover:bg-[#FAF7FD]">
+                        <td className="px-4 py-3 text-xs font-semibold text-[#8C7FA0]">{idx + 1}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2.5">
+                            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#F3EDF8] text-xs font-bold text-[#76539A]">
+                              {(guest.fullName || "G").charAt(0).toUpperCase()}
+                            </span>
+                            <span className="font-semibold text-[#302544]">{guest.fullName}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[#6F627A]">
+                          {guest.phone || "—"}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="rounded-full bg-[#F3EDF8] px-2.5 py-0.5 text-[11px] font-semibold text-[#76539A]">
+                            {guest.groupName || "General"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                              rsvpStatus === "ATTENDING"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : rsvpStatus === "DECLINED"
+                                  ? "bg-rose-50 text-rose-700"
+                                  : "bg-amber-50 text-amber-700"
+                            }`}
+                          >
+                            {rsvpStatus}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {publicUrl && (
+                              <button
+                                type="button"
+                                onClick={() => onCopyLink(publicUrl)}
+                                className="rounded-full border border-[#E4D9EE] bg-[#FAF7FD] px-3 py-1 text-xs font-semibold text-[#76539A] transition hover:border-[#8F78A8] hover:bg-[#F3EDF8]"
+                              >
+                                Copy Invite
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setEditingGuest({ ...guest })}
+                              className="rounded-full p-1.5 text-[#8C7FA0] transition hover:bg-[#F3EDF8] hover:text-[#302544]"
+                              aria-label={`Edit ${guest.fullName}`}
+                            >
+                              <Edit3 size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmDelete({ type: "guest", id: guest.id, label: guest.fullName })
+                              }
+                              className="rounded-full p-1.5 text-[#8C7FA0] transition hover:bg-rose-50 hover:text-rose-600"
+                              aria-label={`Remove ${guest.fullName}`}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
 
           <div>
-            <h3 className="mb-3 text-sm font-semibold text-[#302544]">RSVP Responses</h3>
-            <div className="divide-y divide-[#EAE4F1] rounded-2xl border border-[#EAE4F1]">
-              {(rsvpData.rsvps || []).length === 0 ? (
-                <p className="p-6 text-center text-sm text-[#9589A8]">No RSVP submissions yet.</p>
-              ) : (
-                rsvpData.rsvps.map((rsvp) => (
-                  <div key={rsvp.id} className="flex items-center justify-between px-4 py-3 text-sm">
-                    <div>
-                      <p className="font-semibold text-[#302544]">
-                        {rsvp.guestName} · {rsvp.guestCount} {rsvp.guestCount === 1 ? "seat" : "seats"}
-                      </p>
-                      {rsvp.message && <p className="text-xs italic text-[#9589A8]">"{rsvp.message}"</p>}
-                    </div>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                        rsvp.status === "ATTENDING"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-rose-50 text-rose-700"
-                      }`}
-                    >
-                      {rsvp.status}
-                    </span>
-                  </div>
-                ))
-              )}
+            <h3 className="mb-2 text-sm font-semibold text-[#302544]">Guest Replies</h3>
+            <div className="overflow-x-auto rounded-2xl border border-[#EAE4F1]">
+              <table className="w-full min-w-[520px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#EAE4F1] bg-[#FAF7FD] text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8C7FA0]">
+                    <th className="w-12 px-4 py-2.5">No</th>
+                    <th className="px-4 py-2.5">Guest Name</th>
+                    <th className="px-4 py-2.5">Seats</th>
+                    <th className="px-4 py-2.5">Status</th>
+                    <th className="px-4 py-2.5">Message</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAE4F1]">
+                  {(rsvpData.rsvps || []).length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-5 text-center text-sm text-[#9589A8]">
+                        No replies yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    rsvpData.rsvps.map((rsvp, idx) => (
+                      <tr key={rsvp.id} className="hover:bg-[#FAF7FD]">
+                        <td className="px-4 py-3 text-xs font-semibold text-[#8C7FA0]">{idx + 1}</td>
+                        <td className="px-4 py-3 font-semibold text-[#302544]">{rsvp.guestName}</td>
+                        <td className="px-4 py-3 text-xs font-medium text-[#6F627A]">
+                          {rsvp.guestCount} {rsvp.guestCount === 1 ? "seat" : "seats"}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                              rsvp.status === "ATTENDING"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-rose-50 text-rose-700"
+                            }`}
+                          >
+                            {rsvp.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs italic text-[#8C7FA0]">
+                          {rsvp.message || "—"}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
       )}
 
-      {/* C. GIFTS & BUDGET */}
-      {activeTab === "finance" && (
-        <div className="space-y-6 rounded-2xl border border-[#EAE4F1] bg-white p-6">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div className="rounded-xl border border-[#EAE4F1] bg-[#F7F4FA]/60 p-4">
-              <p className="text-xs font-medium text-[#9589A8]">Total Gifts</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-700">${totalGiftsUsd.toLocaleString()}</p>
+      {/* C. GIFTS */}
+      {activeTab === "gifts" && (
+        <div className="space-y-4 rounded-3xl border border-[#EAE4F1] bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="grid flex-1 grid-cols-2 gap-3 sm:max-w-md">
+              <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-3.5">
+                <p className="text-xs font-medium text-[#8C7FA0]">Total Gifts (USD)</p>
+                <p className="mt-0.5 font-display text-2xl font-bold text-emerald-700">
+                  ${totalGiftsUsd.toLocaleString()}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-3.5">
+                <p className="text-xs font-medium text-[#8C7FA0]">Entries</p>
+                <p className="mt-0.5 font-display text-2xl font-bold text-[#302544]">
+                  {(giftsData.gifts || []).length}
+                </p>
+              </div>
             </div>
-            <div className="rounded-xl border border-[#EAE4F1] bg-[#F7F4FA]/60 p-4">
-              <p className="text-xs font-medium text-[#9589A8]">Total Budget</p>
-              <p className="mt-1 text-2xl font-bold text-[#302544]">${totalBudget.toLocaleString()}</p>
-            </div>
-            <div className="rounded-xl border border-[#EAE4F1] bg-[#F7F4FA]/60 p-4">
-              <p className="text-xs font-medium text-[#9589A8]">Paid So Far</p>
-              <p className="mt-1 text-2xl font-bold text-[#6F5A9B]">${totalPaid.toLocaleString()}</p>
-            </div>
-            <div className="rounded-xl border border-[#EAE4F1] bg-[#F7F4FA]/60 p-4">
-              <p className="text-xs font-medium text-[#9589A8]">Remaining</p>
-              <p className="mt-1 text-2xl font-bold text-[#302544]">${remainingBudget.toLocaleString()}</p>
-            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAddGiftModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_4px_14px_rgba(118,83,154,0.25)] transition hover:brightness-105"
+            >
+              + Add Gift
+            </button>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="space-y-4">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-[#302544]">
-                <Gift size={16} className="text-[#8B79B9]" /> Gift Contributors
-              </h3>
-              <form
-                onSubmit={handleGiftCreate}
-                className="space-y-2.5 rounded-2xl border border-[#EAE4F1] bg-[#F7F4FA]/60 p-4"
-              >
-                <input
-                  type="text"
-                  required
-                  placeholder="Contributor name"
-                  value={newGift.giverName}
-                  onChange={(e) => setNewGift((g) => ({ ...g, giverName: e.target.value }))}
-                  className="w-full rounded-xl border border-[#EAE4F1] bg-white px-3.5 py-2 text-sm outline-none focus:border-[#8B79B9]"
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    required
-                    min="0"
-                    step="0.01"
-                    placeholder="Amount"
-                    value={newGift.amount}
-                    onChange={(e) => setNewGift((g) => ({ ...g, amount: e.target.value }))}
-                    className="rounded-xl border border-[#EAE4F1] bg-white px-3.5 py-2 text-sm outline-none focus:border-[#8B79B9]"
-                  />
-                  <select
-                    value={newGift.currency}
-                    onChange={(e) => setNewGift((g) => ({ ...g, currency: e.target.value }))}
-                    className="rounded-xl border border-[#EAE4F1] bg-white px-3.5 py-2 text-sm outline-none focus:border-[#8B79B9]"
-                  >
-                    <option value="USD">USD</option>
-                    <option value="KHR">KHR</option>
-                  </select>
-                </div>
-                <button
-                  type="submit"
-                  className="w-full rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] py-2.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
-                >
-                  Record Gift
-                </button>
-              </form>
-
-              <div className="divide-y divide-[#EAE4F1] rounded-2xl border border-[#EAE4F1]">
+          <div className="overflow-x-auto rounded-2xl border border-[#EAE4F1]">
+            <table className="w-full min-w-[540px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#EAE4F1] bg-[#FAF7FD] text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8C7FA0]">
+                  <th className="w-12 px-4 py-3">No</th>
+                  <th className="px-4 py-3">Guest Name</th>
+                  <th className="px-4 py-3">Amount</th>
+                  <th className="px-4 py-3">Remark</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EAE4F1]">
                 {(giftsData.gifts || []).length === 0 ? (
-                  <p className="p-5 text-center text-sm text-[#9589A8]">No gifts recorded yet.</p>
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-sm text-[#9589A8]">
+                      No gifts recorded yet. Click + Add Gift to start.
+                    </td>
+                  </tr>
                 ) : (
-                  giftsData.gifts.map((gift) => (
-                    <div key={gift.id} className="flex items-center justify-between px-4 py-3 text-sm">
-                      <span className="font-medium text-[#302544]">{gift.giverName}</span>
-                      <div className="flex items-center gap-3">
-                        <span className="font-semibold">
-                          {Number(gift.amount).toLocaleString()} {gift.currency}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete({ type: "gift", id: gift.id, label: gift.giverName })}
-                          className="text-[#9589A8] hover:text-rose-600"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </div>
+                  giftsData.gifts.map((gift, idx) => (
+                    <tr key={gift.id} className="hover:bg-[#FAF7FD]">
+                      <td className="px-4 py-3 text-xs font-semibold text-[#8C7FA0]">{idx + 1}</td>
+                      <td className="px-4 py-3 font-medium text-[#302544]">{gift.giverName}</td>
+                      <td className="px-4 py-3 font-semibold text-emerald-700">
+                        {Number(gift.amount).toLocaleString()} {gift.currency}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[#6F627A]">{gift.notes || "—"}</td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingGift({
+                                id: gift.id,
+                                giverName: gift.giverName || "",
+                                amount: gift.amount ?? "",
+                                currency: gift.currency || "USD",
+                                notes: gift.notes || "",
+                              })
+                            }
+                            className="rounded-full p-1.5 text-[#8C7FA0] transition hover:bg-[#F3EDF8] hover:text-[#302544]"
+                            aria-label={`Edit ${gift.giverName}`}
+                          >
+                            <Edit3 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmDelete({ type: "gift", id: gift.id, label: gift.giverName })
+                            }
+                            className="rounded-full p-1.5 text-[#9589A8] hover:bg-rose-50 hover:text-rose-600"
+                            aria-label={`Delete ${gift.giverName}`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   ))
                 )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* D. EXPENSES */}
+      {activeTab === "expenses" && (
+        <div className="space-y-4 rounded-3xl border border-[#EAE4F1] bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="grid flex-1 grid-cols-3 gap-3 sm:max-w-xl">
+              <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-3.5">
+                <p className="text-xs font-medium text-[#8C7FA0]">Budget</p>
+                <p className="mt-0.5 font-display text-2xl font-bold text-[#302544]">
+                  ${totalBudget.toLocaleString()}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-3.5">
+                <p className="text-xs font-medium text-[#8C7FA0]">Paid</p>
+                <p className="mt-0.5 font-display text-2xl font-bold text-[#6F5A9B]">
+                  ${totalPaid.toLocaleString()}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-3.5">
+                <p className="text-xs font-medium text-[#8C7FA0]">Balance</p>
+                <p className="mt-0.5 font-display text-2xl font-bold text-[#302544]">
+                  ${remainingBudget.toLocaleString()}
+                </p>
               </div>
             </div>
 
-            <div className="space-y-4">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-[#302544]">
-                <Receipt size={16} className="text-[#8B79B9]" /> Event Expenses
-              </h3>
+            <button
+              type="button"
+              onClick={() => setShowAddExpenseModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_4px_14px_rgba(118,83,154,0.25)] transition hover:brightness-105"
+            >
+              + Add Expense
+            </button>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-[#EAE4F1]">
+            <table className="w-full min-w-[620px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#EAE4F1] bg-[#FAF7FD] text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8C7FA0]">
+                  <th className="w-12 px-4 py-3">No</th>
+                  <th className="px-4 py-3">Item</th>
+                  <th className="px-4 py-3">Category</th>
+                  <th className="px-4 py-3">Budget</th>
+                  <th className="px-4 py-3">Paid</th>
+                  <th className="px-4 py-3">Remark</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EAE4F1]">
+                {(expensesData.expenses || []).length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-6 text-center text-sm text-[#9589A8]">
+                      No expenses added yet. Click + Add Expense to start.
+                    </td>
+                  </tr>
+                ) : (
+                  expensesData.expenses.map((ex, idx) => (
+                    <tr key={ex.id} className="hover:bg-[#FAF7FD]">
+                      <td className="px-4 py-3 text-xs font-semibold text-[#8C7FA0]">{idx + 1}</td>
+                      <td className="px-4 py-3 font-medium text-[#302544]">{ex.title}</td>
+                      <td className="px-4 py-3 text-xs text-[#6F627A]">{ex.category || "—"}</td>
+                      <td className="px-4 py-3 font-semibold text-[#302544]">
+                        ${Number(ex.amount).toLocaleString()}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-semibold text-[#76539A]">
+                        ${Number(ex.paidAmount || 0).toLocaleString()}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[#6F627A]">{ex.notes || "—"}</td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingExpense({
+                                id: ex.id,
+                                title: ex.title || "",
+                                category: ex.category || "",
+                                amount: ex.amount ?? "",
+                                paidAmount: ex.paidAmount ?? "",
+                                notes: ex.notes || "",
+                              })
+                            }
+                            className="rounded-full p-1.5 text-[#8C7FA0] transition hover:bg-[#F3EDF8] hover:text-[#302544]"
+                            aria-label={`Edit ${ex.title}`}
+                          >
+                            <Edit3 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmDelete({ type: "expense", id: ex.id, label: ex.title })
+                            }
+                            className="rounded-full p-1.5 text-[#9589A8] hover:bg-rose-50 hover:text-rose-600"
+                            aria-label={`Delete ${ex.title}`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Gift Popup Card */}
+      {(showAddGiftModal || editingGift) && (() => {
+        const isEdit = Boolean(editingGift);
+        const giftForm = isEdit ? editingGift : newGift;
+        const setGiftForm = isEdit ? setEditingGift : setNewGift;
+        const closeGiftModal = () => (isEdit ? setEditingGift(null) : setShowAddGiftModal(false));
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#302544]/50 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            onClick={closeGiftModal}
+          >
+            <div
+              className="w-full max-w-md rounded-3xl border border-[#EAE4F1] bg-white p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-4">
+                <h3 className="text-base font-semibold text-[#302544]">
+                  {isEdit ? "Edit Gift" : "Add Gift"}
+                </h3>
+                <button
+                  type="button"
+                  onClick={closeGiftModal}
+                  className="grid size-8 place-items-center rounded-full border border-[#EAE4F1] text-[#9589A8]"
+                >
+                  <X size={15} />
+                </button>
+              </div>
               <form
-                onSubmit={handleExpenseCreate}
-                className="space-y-2.5 rounded-2xl border border-[#EAE4F1] bg-[#F7F4FA]/60 p-4"
+                onSubmit={isEdit ? handleGiftSaveEdit : handleGiftCreate}
+                className="space-y-3.5"
               >
-                <input
-                  type="text"
-                  required
-                  placeholder="Expense item (e.g. Catering)"
-                  value={newExpense.title}
-                  onChange={(e) => setNewExpense((ex) => ({ ...ex, title: e.target.value }))}
-                  className="w-full rounded-xl border border-[#EAE4F1] bg-white px-3.5 py-2 text-sm outline-none focus:border-[#8B79B9]"
-                />
-                <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-xs font-semibold text-[#5A4B66]">Guest Name *</label>
                   <input
-                    type="number"
+                    type="text"
                     required
-                    min="0"
-                    step="0.01"
-                    placeholder="Budget ($)"
-                    value={newExpense.amount}
-                    onChange={(e) => setNewExpense((ex) => ({ ...ex, amount: e.target.value }))}
-                    className="rounded-xl border border-[#EAE4F1] bg-white px-3.5 py-2 text-sm outline-none focus:border-[#8B79B9]"
+                    placeholder="Sokha & Dara"
+                    value={giftForm.giverName}
+                    onChange={(e) => setGiftForm((g) => ({ ...g, giverName: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-[#FAF7FD]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8] focus:bg-white"
                   />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-semibold text-[#5A4B66]">Amount *</label>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      step="0.01"
+                      placeholder="50"
+                      value={giftForm.amount}
+                      onChange={(e) => setGiftForm((g) => ({ ...g, amount: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-[#FAF7FD]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8] focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-[#5A4B66]">Currency</label>
+                    <select
+                      value={giftForm.currency}
+                      onChange={(e) => setGiftForm((g) => ({ ...g, currency: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                    >
+                      <option value="USD">USD</option>
+                      <option value="KHR">KHR</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#5A4B66]">Remark (optional)</label>
                   <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="Paid ($)"
-                    value={newExpense.paidAmount}
-                    onChange={(e) => setNewExpense((ex) => ({ ...ex, paidAmount: e.target.value }))}
-                    className="rounded-xl border border-[#EAE4F1] bg-white px-3.5 py-2 text-sm outline-none focus:border-[#8B79B9]"
+                    type="text"
+                    placeholder="e.g. ABA transfer, Wedding envelope"
+                    value={giftForm.notes}
+                    onChange={(e) => setGiftForm((g) => ({ ...g, notes: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-[#FAF7FD]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8] focus:bg-white"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] py-2.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
+                  className="w-full rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
                 >
-                  Add Expense
+                  {isEdit ? "Save Gift" : "+ Add Gift"}
                 </button>
               </form>
-
-              <div className="divide-y divide-[#EAE4F1] rounded-2xl border border-[#EAE4F1]">
-                {(expensesData.expenses || []).length === 0 ? (
-                  <p className="p-5 text-center text-sm text-[#9589A8]">No expenses added yet.</p>
-                ) : (
-                  expensesData.expenses.map((ex) => (
-                    <div key={ex.id} className="flex items-center justify-between px-4 py-3 text-sm">
-                      <span className="font-medium text-[#302544]">{ex.title}</span>
-                      <div className="flex items-center gap-3">
-                        <span className="font-semibold">${Number(ex.amount).toLocaleString()}</span>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete({ type: "expense", id: ex.id, label: ex.title })}
-                          className="text-[#9589A8] hover:text-rose-600"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
             </div>
+          </div>
+        );
+      })()}
+
+      {/* Add / Edit Expense Popup Card */}
+      {(showAddExpenseModal || editingExpense) && (() => {
+        const isEdit = Boolean(editingExpense);
+        const expenseForm = isEdit ? editingExpense : newExpense;
+        const setExpenseForm = isEdit ? setEditingExpense : setNewExpense;
+        const closeExpenseModal = () =>
+          isEdit ? setEditingExpense(null) : setShowAddExpenseModal(false);
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#302544]/50 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            onClick={closeExpenseModal}
+          >
+            <div
+              className="w-full max-w-md rounded-3xl border border-[#EAE4F1] bg-white p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-4">
+                <h3 className="text-base font-semibold text-[#302544]">
+                  {isEdit ? "Edit Expense" : "Add Expense"}
+                </h3>
+                <button
+                  type="button"
+                  onClick={closeExpenseModal}
+                  className="grid size-8 place-items-center rounded-full border border-[#EAE4F1] text-[#9589A8]"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <form
+                onSubmit={isEdit ? handleExpenseSaveEdit : handleExpenseCreate}
+                className="space-y-3.5"
+              >
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-semibold text-[#5A4B66]">Item *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Catering"
+                      value={expenseForm.title}
+                      onChange={(e) => setExpenseForm((ex) => ({ ...ex, title: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-[#FAF7FD]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8] focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-[#5A4B66]">Category *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Venue, Food..."
+                      value={expenseForm.category}
+                      onChange={(e) => setExpenseForm((ex) => ({ ...ex, category: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-[#FAF7FD]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8] focus:bg-white"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-semibold text-[#5A4B66]">Budget ($) *</label>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      step="0.01"
+                      placeholder="500"
+                      value={expenseForm.amount}
+                      onChange={(e) => setExpenseForm((ex) => ({ ...ex, amount: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-[#FAF7FD]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8] focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-[#5A4B66]">Paid ($)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="200"
+                      value={expenseForm.paidAmount}
+                      onChange={(e) =>
+                        setExpenseForm((ex) => ({ ...ex, paidAmount: e.target.value }))
+                      }
+                      className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-[#FAF7FD]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8] focus:bg-white"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#5A4B66]">Remark (optional)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Deposit paid to vendor"
+                    value={expenseForm.notes}
+                    onChange={(e) => setExpenseForm((ex) => ({ ...ex, notes: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-[#FAF7FD]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8] focus:bg-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
+                >
+                  {isEdit ? "Save Expense" : "+ Add Expense"}
+                </button>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Add Guest Popup Card */}
+      {showAddGuestModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#302544]/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowAddGuestModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-[#EAE4F1] bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-4">
+              <h3 className="text-base font-semibold text-[#302544]">Add Guest</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddGuestModal(false)}
+                className="grid size-8 place-items-center rounded-full border border-[#EAE4F1] text-[#9589A8]"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <form onSubmit={handleGuestCreate} className="space-y-3.5">
+              <div>
+                <label className="text-xs font-semibold text-[#5A4B66]">Guest Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Dara Sok"
+                  value={newGuest.fullName}
+                  onChange={(e) => setNewGuest((g) => ({ ...g, fullName: e.target.value }))}
+                  className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-[#FAF7FD]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-[#5A4B66]">Phone Number</label>
+                <input
+                  type="tel"
+                  placeholder="012 345 678"
+                  value={newGuest.phone}
+                  onChange={(e) => setNewGuest((g) => ({ ...g, phone: e.target.value }))}
+                  className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-[#FAF7FD]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-[#5A4B66]">Group</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Family, Friends, VIP"
+                  value={newGuest.groupName}
+                  onChange={(e) => setNewGuest((g) => ({ ...g, groupName: e.target.value }))}
+                  className="mt-1 w-full rounded-xl border border-[#E4D9EE] bg-[#FAF7FD]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8] focus:bg-white"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
+              >
+                + Add Guest
+              </button>
+            </form>
           </div>
         </div>
       )}
