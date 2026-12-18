@@ -4,16 +4,27 @@ import env from "./env.js";
 const { Pool } = pg;
 
 export function buildPgConfig(dbEnv = env.db) {
+  if (process.env.DATABASE_URL) {
+    const requiresSsl = dbEnv.ssl || /sslmode=require/i.test(process.env.DATABASE_URL);
+    return {
+      connectionString: process.env.DATABASE_URL,
+      ssl: requiresSsl ? { rejectUnauthorized: false } : false,
+      max: 10,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
+    };
+  }
+
   return {
     host: dbEnv.host,
     port: dbEnv.port,
     database: dbEnv.name,
     user: dbEnv.user,
     password: dbEnv.password,
-    ssl: dbEnv.ssl ? { rejectUnauthorized: true } : false,
+    ssl: dbEnv.ssl ? { rejectUnauthorized: false } : false,
     max: 10,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 10000,
   };
 }
 
