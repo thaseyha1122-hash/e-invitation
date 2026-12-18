@@ -17,6 +17,8 @@ import RoyalLavenderTemplate from "../components/templates/royal-lavender/RoyalL
 import { sampleRoyalLavenderData } from "../components/templates/royal-lavender/royalLavenderCopy";
 import ScratchOfLoveTemplate from "../components/templates/scratch-of-love/ScratchOfLoveTemplate";
 import { sampleScratchOfLoveData } from "../components/templates/scratch-of-love/scratchOfLoveCopy";
+import TrifoldCardTemplate from "../components/templates/wedding-trifold-card/TrifoldCardTemplate";
+import { sampleTrifoldCardData } from "../components/templates/wedding-trifold-card/trifoldCardCopy";
 import { getTemplateSampleMedia } from "../utils/templateSampleMedia";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -26,6 +28,7 @@ const fallbackCoverBySlug = {
   "emerald-palace": templateEmeraldPalace,
   "royal-angkor": templateKhmerHeritage,
   "scratch-of-love": heroEditorial,
+  "wedding-trifold-card": templateKhmerHeritage,
   "royal-lavender": templateRoyalLavender,
   "lavender-promise": templateRoyalLavender,
   "khmer-heritage": templateKhmerHeritage,
@@ -81,6 +84,20 @@ const FALLBACK_TEMPLATES = [
     previewColor: "#B86B77",
     accentColor: "#C9A46A",
     coverImageUrl: heroEditorial,
+  },
+  {
+    id: "wedding-trifold-card",
+    slug: "wedding-trifold-card",
+    name: "Tri-fold Card",
+    category: "Traditional Khmer",
+    isPremium: false,
+    price: 0,
+    popular: true,
+    description:
+      "Pale sage paper, cream card stock, gold foil lettering, and a wax-sealed envelope that unfolds into three traditional panels with scalloped portraits, flip countdown, and gold-thread programme.",
+    previewColor: "#E4EAE1",
+    accentColor: "#C6A66B",
+    coverImageUrl: templateKhmerHeritage,
   },
   {
     id: "royal-lavender",
@@ -155,7 +172,7 @@ const pageCopy = {
     clearFilters: "Show all templates",
     preview: "Preview",
     useTemplate: "Use Template",
-    interactiveDemo: "Interactive Demo",
+    interactiveDemo: "Demo",
     countLabel: (n) => `${n} ${n === 1 ? "template" : "templates"}`,
   },
   km: {
@@ -172,9 +189,18 @@ const pageCopy = {
     clearFilters: "បង្ហាញគំរូទាំងអស់",
     preview: "Preview",
     useTemplate: "Use Template",
-    interactiveDemo: "មើលគំរូផ្ទាល់",
+    interactiveDemo: "Demo",
     countLabel: (n) => `${n} ${n === 1 ? "template" : "templates"}`,
   },
+};
+
+const INTERACTIVE_DEMO_ROUTES = {
+  "emerald-palace": "/templates/emerald-palace",
+  "royal-angkor": "/templates/royal-angkor",
+  "scratch-of-love": "/templates/scratch-of-love",
+  "wedding-trifold-card": "/templates/wedding-trifold-card",
+  "royal-lavender": "/templates/royal-lavender",
+  "lavender-promise": "/templates/royal-lavender",
 };
 
 function TemplatesPage() {
@@ -185,26 +211,30 @@ function TemplatesPage() {
 
   const [searchParams] = useSearchParams();
   const initialCategory = searchParams.get("category") || "all";
-  const [rawTemplates, setRawTemplates] = useState([]);
+  const [rawTemplates, setRawTemplates] = useState(FALLBACK_TEMPLATES);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [previewTemplate, setPreviewTemplate] = useState(null);
 
   useEffect(() => {
     let active = true;
     async function load() {
-      setLoading(true);
       try {
         const [tplRes, catRes] = await Promise.all([
           apiRequest("/templates"),
           apiRequest("/templates/categories"),
         ]);
         if (!active) return;
-        const apiTemplates =
+        const apiList =
           Array.isArray(tplRes.data) && tplRes.data.length > 0
             ? tplRes.data
             : FALLBACK_TEMPLATES;
+        const existingSlugs = new Set(apiList.map((item) => item.slug));
+        const missingLocal = FALLBACK_TEMPLATES.filter(
+          (item) => item.slug === "wedding-trifold-card" && !existingSlugs.has(item.slug)
+        );
+        const apiTemplates = [...missingLocal, ...apiList];
         const apiCategories =
           Array.isArray(catRes.data) && catRes.data.length > 0
             ? catRes.data
@@ -384,84 +414,159 @@ function TemplatesPage() {
                     : "duration-300 hover:-translate-y-1 hover:border-[#6F4E9C]/45 hover:shadow-[0_18px_40px_rgba(111,78,156,0.16)]"
                 }`}
               >
-                {/* Top: 320px Preview Area */}
-                <button
-                  type="button"
-                  onClick={() => setPreviewTemplate(tpl)}
-                  aria-label={`Preview ${tpl.name}`}
-                  className="relative h-[320px] w-full overflow-hidden rounded-[6px] border border-[#E6DEF2] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
-                  style={{ backgroundColor: tpl.colors.primary }}
-                >
-                  {tpl.thumbnail ? (
-                    <>
-                      <img
-                        src={tpl.thumbnail}
-                        alt={tpl.name}
-                        loading="lazy"
-                        className={`h-full w-full object-cover ${
-                          prefersReduced
-                            ? ""
-                            : "transition-transform duration-500 group-hover:scale-105"
-                        }`}
-                      />
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2B2438]/75 via-transparent to-black/15" />
-                      <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-[6px] border border-white/25 bg-[#2B2438]/65 px-3.5 py-2.5 text-center backdrop-blur-xs">
-                        <p
-                          className="text-base font-bold text-white"
-                          style={{ fontFamily: headingFont }}
-                        >
-                          Sokha &amp; Dara
-                        </p>
-                        <p className="text-[11px] uppercase tracking-[0.18em] text-[#E6DEF2]">
-                          {tpl.name}
-                        </p>
-                      </div>
-                    </>
-                  ) : (
-                    <div
-                      className="flex h-full flex-col items-center justify-between p-6 text-center text-white"
-                      style={{ backgroundColor: tpl.colors.primary }}
-                    >
-                      <span
-                        className="text-[11px] font-semibold uppercase tracking-[0.2em]"
-                        style={{ color: tpl.colors.accent }}
-                      >
-                        {tpl.category}
-                      </span>
-                      <div
-                        className="w-full border-y py-6"
-                        style={{ borderColor: tpl.colors.accent }}
-                      >
-                        <p
-                          className="text-2xl font-bold text-white"
-                          style={{ fontFamily: headingFont }}
-                        >
-                          Sokha &amp; Dara
-                        </p>
-                        <p className="mt-1.5 text-xs text-white/85">{tpl.name}</p>
-                      </div>
-                      <p className="text-xs text-white/90">Sunday, 20 December 2026</p>
-                    </div>
-                  )}
-
-                  {/* Optional Tan Most Popular Pill (Top-Left) */}
-                  {tpl.popular && (
-                    <span className="absolute left-3 top-3 rounded-[6px] bg-[#BA9C68] px-3 py-1 text-xs font-bold text-[#2B2438] shadow-xs">
-                      {t.mostPopular}
-                    </span>
-                  )}
-
-                  {/* Price Pill (Top-Right): Purple for price, Tan for Free */}
-                  <span
-                    className={`absolute right-3 top-3 rounded-[6px] px-3 py-1 text-xs font-bold shadow-xs ${
-                      tpl.isFree
-                        ? "bg-[#BA9C68] text-[#2B2438]"
-                        : "bg-[#6F4E9C] text-white"
-                    }`}
+                {/* Top: 320px Cover Area (Links directly to Interactive Demo if available) */}
+                {INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
+                  <Link
+                    to={INTERACTIVE_DEMO_ROUTES[tpl.slug]}
+                    aria-label={`${t.interactiveDemo} ${tpl.name}`}
+                    className="relative block h-[320px] w-full overflow-hidden rounded-[6px] border border-[#E6DEF2] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
+                    style={{ backgroundColor: tpl.colors.primary }}
                   >
-                    {tpl.priceLabel}
-                  </span>
-                </button>
+                    {tpl.thumbnail ? (
+                      <>
+                        <img
+                          src={tpl.thumbnail}
+                          alt={tpl.name}
+                          loading="lazy"
+                          className={`h-full w-full object-cover ${
+                            prefersReduced
+                              ? ""
+                              : "transition-transform duration-500 group-hover:scale-105"
+                          }`}
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2B2438]/75 via-transparent to-black/15" />
+                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-[6px] border border-white/25 bg-[#2B2438]/65 px-3.5 py-2.5 text-center backdrop-blur-xs">
+                          <p
+                            className="text-base font-bold text-white"
+                            style={{ fontFamily: headingFont }}
+                          >
+                            Sokha &amp; Dara
+                          </p>
+                          <p className="text-[11px] uppercase tracking-[0.18em] text-[#E6DEF2]">
+                            {tpl.name}
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <div
+                        className="flex h-full flex-col items-center justify-between p-6 text-center text-white"
+                        style={{ backgroundColor: tpl.colors.primary }}
+                      >
+                        <span
+                          className="text-[11px] font-semibold uppercase tracking-[0.2em]"
+                          style={{ color: tpl.colors.accent }}
+                        >
+                          {tpl.category}
+                        </span>
+                        <div
+                          className="w-full border-y py-6"
+                          style={{ borderColor: tpl.colors.accent }}
+                        >
+                          <p
+                            className="text-2xl font-bold text-white"
+                            style={{ fontFamily: headingFont }}
+                          >
+                            Sokha &amp; Dara
+                          </p>
+                          <p className="mt-1.5 text-xs text-white/85">{tpl.name}</p>
+                        </div>
+                        <p className="text-xs text-white/90">Sunday, 20 December 2026</p>
+                      </div>
+                    )}
+
+                    {tpl.popular && (
+                      <span className="absolute left-3 top-3 rounded-[6px] bg-[#BA9C68] px-3 py-1 text-xs font-bold text-[#2B2438] shadow-xs">
+                        {t.mostPopular}
+                      </span>
+                    )}
+
+                    <span
+                      className={`absolute right-3 top-3 rounded-[6px] px-3 py-1 text-xs font-bold shadow-xs ${
+                        tpl.isFree
+                          ? "bg-[#BA9C68] text-[#2B2438]"
+                          : "bg-[#6F4E9C] text-white"
+                      }`}
+                    >
+                      {tpl.priceLabel}
+                    </span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTemplate(tpl)}
+                    aria-label={`${t.interactiveDemo} ${tpl.name}`}
+                    className="relative h-[320px] w-full overflow-hidden rounded-[6px] border border-[#E6DEF2] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
+                    style={{ backgroundColor: tpl.colors.primary }}
+                  >
+                    {tpl.thumbnail ? (
+                      <>
+                        <img
+                          src={tpl.thumbnail}
+                          alt={tpl.name}
+                          loading="lazy"
+                          className={`h-full w-full object-cover ${
+                            prefersReduced
+                              ? ""
+                              : "transition-transform duration-500 group-hover:scale-105"
+                          }`}
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2B2438]/75 via-transparent to-black/15" />
+                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-[6px] border border-white/25 bg-[#2B2438]/65 px-3.5 py-2.5 text-center backdrop-blur-xs">
+                          <p
+                            className="text-base font-bold text-white"
+                            style={{ fontFamily: headingFont }}
+                          >
+                            Sokha &amp; Dara
+                          </p>
+                          <p className="text-[11px] uppercase tracking-[0.18em] text-[#E6DEF2]">
+                            {tpl.name}
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <div
+                        className="flex h-full flex-col items-center justify-between p-6 text-center text-white"
+                        style={{ backgroundColor: tpl.colors.primary }}
+                      >
+                        <span
+                          className="text-[11px] font-semibold uppercase tracking-[0.2em]"
+                          style={{ color: tpl.colors.accent }}
+                        >
+                          {tpl.category}
+                        </span>
+                        <div
+                          className="w-full border-y py-6"
+                          style={{ borderColor: tpl.colors.accent }}
+                        >
+                          <p
+                            className="text-2xl font-bold text-white"
+                            style={{ fontFamily: headingFont }}
+                          >
+                            Sokha &amp; Dara
+                          </p>
+                          <p className="mt-1.5 text-xs text-white/85">{tpl.name}</p>
+                        </div>
+                        <p className="text-xs text-white/90">Sunday, 20 December 2026</p>
+                      </div>
+                    )}
+
+                    {tpl.popular && (
+                      <span className="absolute left-3 top-3 rounded-[6px] bg-[#BA9C68] px-3 py-1 text-xs font-bold text-[#2B2438] shadow-xs">
+                        {t.mostPopular}
+                      </span>
+                    )}
+
+                    <span
+                      className={`absolute right-3 top-3 rounded-[6px] px-3 py-1 text-xs font-bold shadow-xs ${
+                        tpl.isFree
+                          ? "bg-[#BA9C68] text-[#2B2438]"
+                          : "bg-[#6F4E9C] text-white"
+                      }`}
+                    >
+                      {tpl.priceLabel}
+                    </span>
+                  </button>
+                )}
 
                 {/* Body */}
                 <div className="flex flex-1 flex-col pt-5">
@@ -478,16 +583,26 @@ function TemplatesPage() {
                     {tpl.description}
                   </p>
 
-                  {/* Two Buttons Pinned to Bottom (min-height 46px, 8px radius) */}
+                  {/* Two Buttons Pinned to Bottom: Demo + Use Template */}
                   <div className="mt-auto flex items-center gap-3 pt-6">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewTemplate(tpl)}
-                      className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-[#6F4E9C] bg-white px-4 py-2.5 text-sm font-semibold text-[#6F4E9C] transition hover:bg-[#F3EEFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
-                    >
-                      <span>{t.preview}</span>
-                      <ArrowUpRight size={15} />
-                    </button>
+                    {INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
+                      <Link
+                        to={INTERACTIVE_DEMO_ROUTES[tpl.slug]}
+                        className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-[#6F4E9C] bg-white px-4 py-2.5 text-sm font-semibold text-[#6F4E9C] transition hover:bg-[#F3EEFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
+                      >
+                        <span>{t.interactiveDemo}</span>
+                        <ArrowUpRight size={15} />
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewTemplate(tpl)}
+                        className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-[#6F4E9C] bg-white px-4 py-2.5 text-sm font-semibold text-[#6F4E9C] transition hover:bg-[#F3EEFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
+                      >
+                        <span>{t.interactiveDemo}</span>
+                        <ArrowUpRight size={15} />
+                      </button>
+                    )}
                     <Link
                       to={user ? "/dashboard" : "/register"}
                       className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-[#6F4E9C] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5E3F89] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
@@ -579,6 +694,15 @@ function TemplatesPage() {
                     showGallery
                     showRsvp
                   />
+                ) : previewTemplate.slug === "wedding-trifold-card" ? (
+                  <TrifoldCardTemplate
+                    embedded
+                    data={sampleTrifoldCardData}
+                    defaultLanguage={language}
+                    showCountdown
+                    showGallery
+                    showRsvp
+                  />
                 ) : (
                   <InvitationRenderer
                     event={{
@@ -663,7 +787,8 @@ function TemplatesPage() {
                 previewTemplate.slug === "lavender-promise" ||
                 previewTemplate.slug === "emerald-palace" ||
                 previewTemplate.slug === "royal-angkor" ||
-                previewTemplate.slug === "scratch-of-love") && (
+                previewTemplate.slug === "scratch-of-love" ||
+                previewTemplate.slug === "wedding-trifold-card") && (
                 <Link
                   to={
                     previewTemplate.slug === "emerald-palace"
@@ -672,7 +797,9 @@ function TemplatesPage() {
                         ? "/templates/royal-angkor"
                         : previewTemplate.slug === "scratch-of-love"
                           ? "/templates/scratch-of-love"
-                          : "/templates/royal-lavender"
+                          : previewTemplate.slug === "wedding-trifold-card"
+                            ? "/templates/wedding-trifold-card"
+                            : "/templates/royal-lavender"
                   }
                   className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-[8px] border border-[#6F4E9C] bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#6F4E9C] transition hover:bg-[#F3EEFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C]"
                 >

@@ -63,6 +63,14 @@ export const TEMPLATE_SAMPLE_MEDIA = {
       { id: "gh-3", url: templateKhmerHeritage, fileName: "Candlelight Decor" },
     ],
   },
+  "wedding-trifold-card": {
+    cover: templateKhmerHeritage,
+    gallery: [
+      { id: "tf-1", url: templateKhmerHeritage, fileName: "Traditional Khmer Portrait" },
+      { id: "tf-2", url: occasionEngagement, fileName: "Engagement Celebration" },
+      { id: "tf-3", url: templateRoyalLavender, fileName: "Floral Arrangement" },
+    ],
+  },
 };
 
 export function getTemplateSampleMedia(slug) {

@@ -13,11 +13,33 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiRequest } from "../../services/api";
+import InvitationRenderer from "../invitation/InvitationRenderer";
+import EmeraldPalaceTemplate from "../templates/emerald-palace/EmeraldPalaceTemplate";
+import { sampleEmeraldPalaceData } from "../templates/emerald-palace/emeraldPalaceCopy";
+import RoyalAngkorTemplate from "../templates/royal-angkor/RoyalAngkorTemplate";
+import { sampleRoyalAngkorData } from "../templates/royal-angkor/royalAngkorCopy";
+import RoyalLavenderTemplate from "../templates/royal-lavender/RoyalLavenderTemplate";
+import { sampleRoyalLavenderData } from "../templates/royal-lavender/royalLavenderCopy";
+import ScratchOfLoveTemplate from "../templates/scratch-of-love/ScratchOfLoveTemplate";
+import { sampleScratchOfLoveData } from "../templates/scratch-of-love/scratchOfLoveCopy";
+import TrifoldCardTemplate from "../templates/wedding-trifold-card/TrifoldCardTemplate";
+import { sampleTrifoldCardData } from "../templates/wedding-trifold-card/trifoldCardCopy";
+
+const ADMIN_DEMO_ROUTES = {
+  "emerald-palace": "/templates/emerald-palace",
+  "royal-angkor": "/templates/royal-angkor",
+  "scratch-of-love": "/templates/scratch-of-love",
+  "wedding-trifold-card": "/templates/wedding-trifold-card",
+  "royal-lavender": "/templates/royal-lavender",
+  "lavender-promise": "/templates/royal-lavender",
+};
 
 const emptyTemplateForm = {
   id: null,
   name: "",
+  slug: "",
   description: "",
   categoryId: "",
   category: "Modern",
@@ -51,6 +73,7 @@ function TemplateManager({ onSuccess, onError }) {
 
   const [previewTemplate, setPreviewTemplate] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [demoLang, setDemoLang] = useState("km");
 
   const [showCategories, setShowCategories] = useState(false);
   const [newCat, setNewCat] = useState({ name: "", description: "" });
@@ -110,6 +133,7 @@ function TemplateManager({ onSuccess, onError }) {
     setForm({
       id: tpl.id,
       name: tpl.name,
+      slug: tpl.slug || "",
       description: tpl.description || "",
       categoryId: tpl.categoryId || "",
       category: tpl.category || "Modern",
@@ -133,6 +157,7 @@ function TemplateManager({ onSuccess, onError }) {
     try {
       const payload = {
         name: form.name,
+        slug: form.slug?.trim() || undefined,
         description: form.description,
         categoryId: form.categoryId || undefined,
         category: form.category,
@@ -506,13 +531,24 @@ function TemplateManager({ onSuccess, onError }) {
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
                 <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewTemplate(tpl)}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-background)]"
-                  >
-                    <Eye size={13} /> Preview
-                  </button>
+                  {ADMIN_DEMO_ROUTES[tpl.slug] ? (
+                    <Link
+                      to={ADMIN_DEMO_ROUTES[tpl.slug]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-background)]"
+                    >
+                      <Eye size={13} /> Demo
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewTemplate(tpl)}
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-background)]"
+                    >
+                      <Eye size={13} /> Demo
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => openEditModal(tpl)}
@@ -550,22 +586,27 @@ function TemplateManager({ onSuccess, onError }) {
         </div>
       )}
 
-      {/* Create / Edit Template Modal */}
+      {/* Create / Edit Template Modal: Left Customize + Right Live Demo */}
       {showFormModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[var(--color-text)]/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[var(--color-text)]/55 p-3 sm:p-5 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           onClick={() => setShowFormModal(false)}
         >
           <div
-            className="my-8 w-full max-w-xl rounded-3xl border border-[var(--color-border)] bg-white p-7 shadow-2xl"
+            className="my-4 w-full max-w-6xl rounded-3xl border border-[var(--color-border)] bg-white p-5 sm:p-7 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-4">
-              <h2 className="type-subheading text-[var(--color-text)]">
-                {form.id ? "Edit Template" : "Create New Template"}
-              </h2>
+            <div className="mb-5 flex items-center justify-between border-b border-[var(--color-border)] pb-4">
+              <div>
+                <h2 className="type-subheading text-[var(--color-text)]">
+                  {form.id ? "Edit Template" : "Create New Template"}
+                </h2>
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  Customize template details on the left and view the live demo on the right.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowFormModal(false)}
@@ -576,7 +617,11 @@ function TemplateManager({ onSuccess, onError }) {
               </button>
             </div>
 
-            <form onSubmit={handleSaveTemplate} className="space-y-4">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+              <form
+                onSubmit={handleSaveTemplate}
+                className="max-h-[75vh] space-y-4 overflow-y-auto pr-1"
+              >
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="type-label block uppercase tracking-[0.12em] text-[var(--color-text-secondary)]">
@@ -614,6 +659,19 @@ function TemplateManager({ onSuccess, onError }) {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="type-label block uppercase tracking-[0.12em] text-[var(--color-text-secondary)]">
+                  Template Slug (Engine Key)
+                </label>
+                <input
+                  type="text"
+                  value={form.slug}
+                  onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
+                  placeholder="wedding-trifold-card (leave blank to auto-generate)"
+                  className="mt-1 w-full rounded-xl border border-[var(--color-border)] px-3.5 py-2.5 text-sm font-mono"
+                />
               </div>
 
               <div>
@@ -792,7 +850,124 @@ function TemplateManager({ onSuccess, onError }) {
               >
                 {saving ? "Saving..." : form.id ? "Save Template Changes" : "Create Template"}
               </button>
-            </form>
+              </form>
+
+              {/* RIGHT: Live Demo */}
+              <div className="flex flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)]">
+                <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-white px-4 py-2.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-text)]">
+                    Live Demo
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <div className="inline-flex rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-0.5 text-[11px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setDemoLang("km")}
+                        className={`rounded-md px-2 py-0.5 ${
+                          demoLang === "km"
+                            ? "bg-white text-[var(--color-text)] shadow-xs"
+                            : "text-[var(--color-text-muted)]"
+                        }`}
+                      >
+                        ខ្មែរ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDemoLang("en")}
+                        className={`rounded-md px-2 py-0.5 ${
+                          demoLang === "en"
+                            ? "bg-white text-[var(--color-text)] shadow-xs"
+                            : "text-[var(--color-text-muted)]"
+                        }`}
+                      >
+                        EN
+                      </button>
+                    </div>
+                    {ADMIN_DEMO_ROUTES[form.slug?.trim()] ? (
+                      <Link
+                        to={ADMIN_DEMO_ROUTES[form.slug.trim()]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--color-text)] hover:bg-[var(--color-background)]"
+                      >
+                        <Eye size={12} /> Full Demo
+                      </Link>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="h-[68vh] overflow-y-auto">
+                  {form.slug?.trim() === "wedding-trifold-card" ? (
+                    <TrifoldCardTemplate
+                      embedded
+                      data={sampleTrifoldCardData}
+                      defaultLanguage={demoLang}
+                      showCountdown
+                      showGallery
+                      showRsvp
+                    />
+                  ) : form.slug?.trim() === "emerald-palace" ? (
+                    <EmeraldPalaceTemplate
+                      embedded
+                      data={sampleEmeraldPalaceData}
+                      defaultLanguage={demoLang}
+                      showCountdown
+                      showGallery
+                      showRsvp
+                    />
+                  ) : form.slug?.trim() === "royal-angkor" ? (
+                    <RoyalAngkorTemplate
+                      embedded
+                      data={sampleRoyalAngkorData}
+                      defaultLanguage={demoLang}
+                      showGallery
+                      showRsvp
+                    />
+                  ) : form.slug?.trim() === "scratch-of-love" ? (
+                    <ScratchOfLoveTemplate
+                      embedded
+                      data={sampleScratchOfLoveData}
+                      defaultLanguage={demoLang}
+                      showCountdown
+                      showGallery
+                      showRsvp
+                    />
+                  ) : form.slug?.trim() === "royal-lavender" ? (
+                    <RoyalLavenderTemplate
+                      embedded
+                      data={sampleRoyalLavenderData}
+                      defaultLanguage={demoLang}
+                      showCountdown
+                      showGallery
+                      showRsvp
+                    />
+                  ) : (
+                    <InvitationRenderer
+                      previewMode
+                      language={demoLang}
+                      template={{
+                        slug: form.slug || "lavender-promise",
+                        name: form.name || "Template Demo",
+                        previewColor: form.previewColor,
+                        accentColor: form.accentColor,
+                        coverImageUrl: form.coverImageUrl,
+                      }}
+                      theme={{
+                        primaryColor: form.previewColor,
+                        accentColor: form.accentColor,
+                      }}
+                      event={{
+                        title: form.name || "Sokha & Dara Wedding",
+                        titleKm: "ពិធីមង្គលការ សុខា និង មុន្នីនាថ",
+                        hostNames: "Sokha & Monneath",
+                        eventDate: "2026-12-26T08:00:00",
+                        venueName: "Chroy Changvar Grand Hall",
+                      }}
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

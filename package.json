@@ -1,0 +1,10 @@
+{
+  "name": "evora-invite-monorepo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build": "npm --prefix backend run prisma:generate && npm --prefix frontend run build"
+  }
+}

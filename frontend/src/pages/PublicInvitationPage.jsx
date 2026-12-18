@@ -1,4 +1,4 @@
-﻿import { CheckCircle2, QrCode } from "lucide-react";
+import { CheckCircle2, QrCode } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -6,6 +6,7 @@ import InvitationRenderer, { DEFAULT_SECTION_ORDER } from "../components/invitat
 import EmeraldPalaceTemplate from "../components/templates/emerald-palace/EmeraldPalaceTemplate";
 import RoyalAngkorTemplate from "../components/templates/royal-angkor/RoyalAngkorTemplate";
 import ScratchOfLoveTemplate from "../components/templates/scratch-of-love/ScratchOfLoveTemplate";
+import TrifoldCardTemplate from "../components/templates/wedding-trifold-card/TrifoldCardTemplate";
 import { apiRequest } from "../services/api";
 
 function mapInvitationToTemplateData(invitation) {
@@ -273,6 +274,23 @@ function PublicInvitationPage() {
                 }))
               : [],
             gallery: galleryMedia.map((m) => ({ id: m.id, url: m.url, caption: m.fileName })),
+          }}
+          defaultLanguage={defaultLanguage}
+          showCountdown={invitation.showCountdown}
+          showGallery={invitation.showGallery}
+          showRsvp={invitation.showRsvp}
+          musicUrl={invitation.musicUrl || ""}
+          autoplayMusic={Boolean(custom.autoplayMusic)}
+          guestName={guestInfo?.fullName || queryGuestName}
+          onSubmitRsvp={handleSubmitRsvp}
+        />
+      ) : invitation.template?.slug === "wedding-trifold-card" ? (
+        <TrifoldCardTemplate
+          data={{
+            ...mapInvitationToTemplateData(invitation),
+            khqrUsdUrl: custom.khqrUsdUrl || custom.khqrImageUrl || "",
+            khqrKhrUrl: custom.khqrKhrUrl || "",
+            wishes: wishes || [],
           }}
           defaultLanguage={defaultLanguage}
           showCountdown={invitation.showCountdown}

@@ -34,6 +34,8 @@ import RoyalLavenderTemplate from "../templates/royal-lavender/RoyalLavenderTemp
 import { sampleRoyalLavenderData } from "../templates/royal-lavender/royalLavenderCopy";
 import ScratchOfLoveTemplate from "../templates/scratch-of-love/ScratchOfLoveTemplate";
 import { sampleScratchOfLoveData } from "../templates/scratch-of-love/scratchOfLoveCopy";
+import TrifoldCardTemplate from "../templates/wedding-trifold-card/TrifoldCardTemplate";
+import { sampleTrifoldCardData } from "../templates/wedding-trifold-card/trifoldCardCopy";
 import EventTypePicker from "./EventTypePicker";
 import QRCodeCard from "./QRCodeCard";
 
@@ -1158,7 +1160,7 @@ function InvitationStudioPanel({
           {/* Preview Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1ECF6] px-4 py-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-[#302544]">Live Preview</span>
+              <span className="text-xs font-bold text-[#302544]">Live Demo</span>
               <div className="inline-flex rounded-lg border border-[#EAE4F1] bg-[#FAF7FD] p-0.5 text-[11px] font-semibold">
                 <button
                   type="button"
@@ -1208,7 +1210,7 @@ function InvitationStudioPanel({
               <button
                 type="button"
                 onClick={() => setFullscreenPreview(true)}
-                title="Fullscreen Preview"
+                title="Fullscreen Demo"
                 className="inline-flex items-center gap-1 rounded-xl border border-[#EAE4F1] bg-white p-1.5 text-[#403747] hover:bg-[#FAF7FD]"
               >
                 <Maximize2 size={12} />
@@ -1540,6 +1542,77 @@ function InvitationStudioPanel({
                                 .filter((m) => m.purpose === "GALLERY")
                                 .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
                             : sampleScratchOfLoveData.gallery,
+                      }}
+                    />
+                  ) : selectedTemplate?.slug === "wedding-trifold-card" ? (
+                    <TrifoldCardTemplate
+                      embedded
+                      defaultLanguage={previewLang}
+                      showCountdown={enabledSections.countdown !== false}
+                      showGallery={enabledSections.gallery !== false}
+                      showRsvp={enabledSections.rsvp !== false}
+                      musicUrl={invitationForm.musicUrl}
+                      autoplayMusic={Boolean(invitationForm.autoplayMusic)}
+                      data={{
+                        ...sampleTrifoldCardData,
+                        coupleEn:
+                          invitationForm.coupleEn ||
+                          eventEditForm.hostNames ||
+                          sampleTrifoldCardData.coupleEn,
+                        coupleKm:
+                          invitationForm.coupleKm || sampleTrifoldCardData.coupleKm,
+                        groomNameEn:
+                          invitationForm.groomNameEn || sampleTrifoldCardData.groomNameEn,
+                        groomNameKm:
+                          invitationForm.groomNameKm || sampleTrifoldCardData.groomNameKm,
+                        brideNameEn:
+                          invitationForm.brideNameEn || sampleTrifoldCardData.brideNameEn,
+                        brideNameKm:
+                          invitationForm.brideNameKm || sampleTrifoldCardData.brideNameKm,
+                        groomParentsEn:
+                          invitationForm.groomParentsEn || sampleTrifoldCardData.groomParentsEn,
+                        groomParentsKm:
+                          invitationForm.groomParentsKm || sampleTrifoldCardData.groomParentsKm,
+                        brideParentsEn:
+                          invitationForm.brideParentsEn || sampleTrifoldCardData.brideParentsEn,
+                        brideParentsKm:
+                          invitationForm.brideParentsKm || sampleTrifoldCardData.brideParentsKm,
+                        eventDate:
+                          eventEditForm.eventDate ||
+                          event.eventDate ||
+                          sampleTrifoldCardData.eventDate,
+                        startTime: eventEditForm.startTime || sampleTrifoldCardData.startTime,
+                        messageEn:
+                          invitationForm.greetingEn || sampleTrifoldCardData.messageEn,
+                        messageKm:
+                          invitationForm.greetingKm || sampleTrifoldCardData.messageKm,
+                        venueNameEn:
+                          eventEditForm.venueName || sampleTrifoldCardData.venueNameEn,
+                        venueNameKm:
+                          eventEditForm.venueName || sampleTrifoldCardData.venueNameKm,
+                        venueAddressEn:
+                          eventEditForm.venueAddress || sampleTrifoldCardData.venueAddressEn,
+                        venueAddressKm:
+                          eventEditForm.venueAddress || sampleTrifoldCardData.venueAddressKm,
+                        mapUrl: eventEditForm.mapUrl || sampleTrifoldCardData.mapUrl,
+                        coverImageUrl:
+                          invitationForm.coverImageUrl || sampleTrifoldCardData.coverImageUrl,
+                        khqrUsdUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
+                        khqrKhrUrl: invitationForm.khqrKhrUrl || "",
+                        schedule:
+                          (invitationForm.agenda || []).length > 0
+                            ? invitationForm.agenda.map((item) => ({
+                                time: item.time,
+                                titleEn: item.title,
+                                titleKm: item.title,
+                              }))
+                            : sampleTrifoldCardData.schedule,
+                        gallery:
+                          eventMedia.filter((m) => m.purpose === "GALLERY").length > 0
+                            ? eventMedia
+                                .filter((m) => m.purpose === "GALLERY")
+                                .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
+                            : sampleTrifoldCardData.gallery,
                       }}
                     />
                   ) : (

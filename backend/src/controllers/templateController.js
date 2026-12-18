@@ -201,6 +201,7 @@ export const updateTemplate = asyncHandler(async (req, res) => {
 
   const {
     name,
+    slug,
     category,
     categoryId,
     description,
@@ -216,6 +217,16 @@ export const updateTemplate = asyncHandler(async (req, res) => {
     isPublished,
     displayOrder,
   } = req.body;
+
+  let resolvedSlug;
+  if (slug !== undefined && String(slug).trim()) {
+    resolvedSlug = slugify(slug);
+    if (!resolvedSlug) throw new ApiError(400, "Invalid template slug");
+    if (resolvedSlug !== existing.slug) {
+      const conflict = await prisma.template.findUnique({ where: { slug: resolvedSlug } });
+      if (conflict) throw new ApiError(409, "A template with this slug already exists");
+    }
+  }
 
   let resolvedCategoryName = category;
   if (categoryId) {
@@ -247,6 +258,7 @@ export const updateTemplate = asyncHandler(async (req, res) => {
       where: { id: existing.id },
       data: {
         ...(name !== undefined ? { name: String(name).trim() } : {}),
+        ...(resolvedSlug !== undefined ? { slug: resolvedSlug } : {}),
         ...(resolvedCategoryName !== undefined ? { category: resolvedCategoryName } : {}),
         ...(categoryId !== undefined ? { categoryId: categoryId || null } : {}),
         ...(description !== undefined ? { description: description || null } : {}),

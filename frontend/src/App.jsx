@@ -1,81 +1,95 @@
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import AdminRoute from "./components/auth/AdminRoute";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import { AuthProvider } from "./contexts/AuthContext";
 import { DashboardProvider } from "./contexts/DashboardContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
-import DashboardLayout from "./layouts/DashboardLayout";
-import AdminPage from "./pages/AdminPage";
-import EmeraldPalaceDemoPage from "./pages/EmeraldPalaceDemoPage";
-import EventsPage from "./pages/dashboard/EventsPage";
-import ExpensesPage from "./pages/dashboard/ExpensesPage";
-import GiftsPage from "./pages/dashboard/GiftsPage";
-import GuestInvitationsPage from "./pages/dashboard/GuestInvitationsPage";
-import OverviewPage from "./pages/dashboard/OverviewPage";
-import PaymentsPage from "./pages/dashboard/PaymentsPage";
-import ProfilePage from "./pages/dashboard/ProfilePage";
-import SettingsPage from "./pages/dashboard/SettingsPage";
-import StudioPage from "./pages/dashboard/StudioPage";
-import LoginPage from "./pages/LoginPage";
 import PublicHomePage from "./pages/PublicHomePage";
-import PublicInvitationPage from "./pages/PublicInvitationPage";
-import RegisterPage from "./pages/RegisterPage";
-import RoyalAngkorDemoPage from "./pages/RoyalAngkorDemoPage";
-import RoyalLavenderDemoPage from "./pages/RoyalLavenderDemoPage";
-import ScratchOfLoveDemoPage from "./pages/ScratchOfLoveDemoPage";
-import TemplatesPage from "./pages/TemplatesPage";
+
+const DashboardLayout = lazy(() => import("./layouts/DashboardLayout"));
+const AdminPage = lazy(() => import("./pages/AdminPage"));
+const EmeraldPalaceDemoPage = lazy(() => import("./pages/EmeraldPalaceDemoPage"));
+const EventsPage = lazy(() => import("./pages/dashboard/EventsPage"));
+const ExpensesPage = lazy(() => import("./pages/dashboard/ExpensesPage"));
+const GiftsPage = lazy(() => import("./pages/dashboard/GiftsPage"));
+const GuestInvitationsPage = lazy(() => import("./pages/dashboard/GuestInvitationsPage"));
+const OverviewPage = lazy(() => import("./pages/dashboard/OverviewPage"));
+const PaymentsPage = lazy(() => import("./pages/dashboard/PaymentsPage"));
+const ProfilePage = lazy(() => import("./pages/dashboard/ProfilePage"));
+const SettingsPage = lazy(() => import("./pages/dashboard/SettingsPage"));
+const StudioPage = lazy(() => import("./pages/dashboard/StudioPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const PublicInvitationPage = lazy(() => import("./pages/PublicInvitationPage"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const RoyalAngkorDemoPage = lazy(() => import("./pages/RoyalAngkorDemoPage"));
+const RoyalLavenderDemoPage = lazy(() => import("./pages/RoyalLavenderDemoPage"));
+const ScratchOfLoveDemoPage = lazy(() => import("./pages/ScratchOfLoveDemoPage"));
+const TemplatesPage = lazy(() => import("./pages/TemplatesPage"));
+const TrifoldCardDemoPage = lazy(() => import("./pages/TrifoldCardDemoPage"));
+
+function PageFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#F5EFF8] text-xs font-semibold text-[#76539A]">
+      Loading...
+    </div>
+  );
+}
 
 function App() {
   return (
     <LanguageProvider>
       <AuthProvider>
-        <Routes>
-          <Route path="/" element={<PublicHomePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/templates" element={<TemplatesPage />} />
-          <Route path="/templates/royal-lavender" element={<RoyalLavenderDemoPage />} />
-          <Route path="/templates/emerald-palace" element={<EmeraldPalaceDemoPage />} />
-          <Route path="/templates/royal-angkor" element={<RoyalAngkorDemoPage />} />
-          <Route path="/templates/scratch-of-love" element={<ScratchOfLoveDemoPage />} />
-          <Route path="/i/:slug" element={<PublicInvitationPage />} />
-          <Route path="/invite/:token" element={<PublicInvitationPage />} />
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <DashboardProvider>
-                  <DashboardLayout />
-                </DashboardProvider>
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<OverviewPage />} />
-            <Route path="events" element={<EventsPage />} />
-            <Route path="studio" element={<StudioPage />} />
-            <Route path="studio/:eventId" element={<StudioPage />} />
-            <Route path="guests" element={<GuestInvitationsPage />} />
-            <Route path="guests/:eventId" element={<GuestInvitationsPage />} />
-            <Route path="guest-invitations" element={<GuestInvitationsPage />} />
-            <Route path="guest-invitations/:eventId" element={<GuestInvitationsPage />} />
-            <Route path="gifts" element={<GiftsPage />} />
-            <Route path="gifts/:eventId" element={<GiftsPage />} />
-            <Route path="expenses" element={<ExpensesPage />} />
-            <Route path="expenses/:eventId" element={<ExpensesPage />} />
-            <Route path="payments" element={<PaymentsPage />} />
-            <Route path="profile" element={<ProfilePage />} />
-            <Route path="settings" element={<SettingsPage />} />
-          </Route>
-          <Route
-            path="/admin"
-            element={
-              <AdminRoute>
-                <AdminPage />
-              </AdminRoute>
-            }
-          />
-          <Route path="*" element={<PublicHomePage />} />
-        </Routes>
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            <Route path="/" element={<PublicHomePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/templates" element={<TemplatesPage />} />
+            <Route path="/templates/royal-lavender" element={<RoyalLavenderDemoPage />} />
+            <Route path="/templates/emerald-palace" element={<EmeraldPalaceDemoPage />} />
+            <Route path="/templates/royal-angkor" element={<RoyalAngkorDemoPage />} />
+            <Route path="/templates/scratch-of-love" element={<ScratchOfLoveDemoPage />} />
+            <Route path="/templates/wedding-trifold-card" element={<TrifoldCardDemoPage />} />
+            <Route path="/i/:slug" element={<PublicInvitationPage />} />
+            <Route path="/invite/:token" element={<PublicInvitationPage />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <DashboardProvider>
+                    <DashboardLayout />
+                  </DashboardProvider>
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<OverviewPage />} />
+              <Route path="events" element={<EventsPage />} />
+              <Route path="studio" element={<StudioPage />} />
+              <Route path="studio/:eventId" element={<StudioPage />} />
+              <Route path="guests" element={<GuestInvitationsPage />} />
+              <Route path="guests/:eventId" element={<GuestInvitationsPage />} />
+              <Route path="guest-invitations" element={<GuestInvitationsPage />} />
+              <Route path="guest-invitations/:eventId" element={<GuestInvitationsPage />} />
+              <Route path="gifts" element={<GiftsPage />} />
+              <Route path="gifts/:eventId" element={<GiftsPage />} />
+              <Route path="expenses" element={<ExpensesPage />} />
+              <Route path="expenses/:eventId" element={<ExpensesPage />} />
+              <Route path="payments" element={<PaymentsPage />} />
+              <Route path="profile" element={<ProfilePage />} />
+              <Route path="settings" element={<SettingsPage />} />
+            </Route>
+            <Route
+              path="/admin"
+              element={
+                <AdminRoute>
+                  <AdminPage />
+                </AdminRoute>
+              }
+            />
+            <Route path="*" element={<PublicHomePage />} />
+          </Routes>
+        </Suspense>
       </AuthProvider>
     </LanguageProvider>
   );

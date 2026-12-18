@@ -216,6 +216,30 @@ async function main() {
           "ដោយសេចក្តីរីករាយ និងការគោរពដ៏ជ្រាលជ្រៅ យើងខ្ញុំសូមគោរពអញ្ជើញភ្ញៀវកិត្តិយសទាំងអស់ចូលរួមក្នុងពិធីមង្គលការរបស់យើងខ្ញុំ។",
       },
     },
+    {
+      slug: "wedding-trifold-card",
+      name: "Tri-fold Card",
+      category: "Traditional Khmer",
+      categoryId: categoryMap["Traditional Khmer"],
+      description:
+        "Traditional Khmer Kbach & lotus paper wedding card with a 3D wax-sealed envelope, balanced family panels, scalloped portraits, flip countdown, scratch-to-reveal KHQR, and interactive couple mini-quiz.",
+      price: 0,
+      previewColor: "#F5EFE4",
+      accentColor: "#C6A66B",
+      fontFamily: "Cormorant Garamond",
+      isPremium: false,
+      isFeatured: true,
+      isPublished: true,
+      displayOrder: 5,
+      defaultConfigJson: {
+        subtitleEn: "The Wedding Celebration",
+        subtitleKm: "សិរីមង្គលអាពាហ៍ពិពាហ៍",
+        greetingEn:
+          "Together with our families, we joyfully invite you to celebrate our traditional Khmer wedding ceremony and evening banquet.",
+        greetingKm:
+          "យើងខ្ញុំមានកិត្តិយសសូមគោរពអញ្ជើញភ្ញៀវកិត្តិយស អញ្ជើញចូលរួមក្នុងពិធីមង្គលការ និងពិសាភោជនាហារពេលល្ងាច។",
+      },
+    },
   ];
 
   for (const tpl of templates) {
