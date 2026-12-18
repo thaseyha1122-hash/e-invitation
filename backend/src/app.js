@@ -24,10 +24,20 @@ import userRoutes from "./routes/userRoutes.js";
 const app = express();
 
 app.use(helmet());
-const allowedOrigins = String(env.frontendUrl || "")
-  .split(",")
-  .map((o) => o.trim().replace(/\/+$/, ""))
-  .filter(Boolean);
+const vercelOrigins = [
+  process.env.VERCEL_URL,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+]
+  .filter(Boolean)
+  .map((host) => `https://${host.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`);
+
+const allowedOrigins = [
+  ...String(env.frontendUrl || "")
+    .split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter(Boolean),
+  ...vercelOrigins,
+];
 
 app.use(
   cors({
