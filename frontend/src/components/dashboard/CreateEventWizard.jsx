@@ -1,11 +1,77 @@
-import { ArrowLeft, ArrowRight, Check, Sparkles, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Baby,
+  Cake,
+  CalendarHeart,
+  Check,
+  ExternalLink,
+  Gem,
+  GraduationCap,
+  Heart,
+  Home,
+  PartyPopper,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { getTemplateSampleMedia } from "../../utils/templateSampleMedia";
 
 const STEPS = [
   { id: 1, title: "Event Type" },
-  { id: 2, title: "Template" },
+  { id: 2, title: "Choose Template" },
 ];
+
+const DEMO_ROUTES = {
+  "emerald-palace": "/templates/emerald-palace",
+  "royal-angkor": "/templates/royal-angkor",
+  "scratch-of-love": "/templates/scratch-of-love",
+  "wedding-trifold-card": "/templates/wedding-trifold-card",
+  "royal-lavender": "/templates/royal-lavender",
+  "lavender-promise": "/templates/royal-lavender",
+};
+
+function getCategoryIcon(cat) {
+  const key = `${cat?.slug || ""} ${cat?.nameEn || ""}`.toLowerCase();
+  if (key.includes("grad")) return GraduationCap;
+  if (key.includes("wed")) return Heart;
+  if (key.includes("engag")) return Gem;
+  if (key.includes("birth")) return Cake;
+  if (key.includes("house")) return Home;
+  if (key.includes("baby")) return Baby;
+  if (key.includes("anniv")) return CalendarHeart;
+  if (key.includes("relig")) return Sparkles;
+  return PartyPopper;
+}
+
+function CategoryImage({ category }) {
+  const [failed, setFailed] = useState(false);
+  const Icon = getCategoryIcon(category);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [category?.coverImageUrl]);
+
+  if (!category?.coverImageUrl || failed) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#F7F8FA] to-[#FFF0F1]/70 text-[#E52D43]">
+        <div className="grid size-11 place-items-center rounded-xl bg-white shadow-xs ring-1 ring-[#EAECF0]">
+          <Icon size={22} strokeWidth={1.75} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={category.coverImageUrl}
+      alt={category.nameEn}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+    />
+  );
+}
 
 function CreateEventWizard({
   open,
@@ -74,164 +140,230 @@ function CreateEventWizard({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#302544]/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/55 p-3 backdrop-blur-[2px] sm:p-5"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[#EAE4F1] bg-white shadow-2xl"
+        className="flex max-h-[90vh] w-full max-w-[920px] flex-col overflow-hidden rounded-2xl border border-[#EAECF0] bg-white shadow-[0_24px_64px_rgba(16,24,40,0.22)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#EAE4F1] px-6 py-4">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8F78A8]">
-              Step {step} of {STEPS.length} · {STEPS[step - 1].title}
+        <div className="flex items-start justify-between gap-4 px-6 pb-4 pt-5 sm:px-7">
+          <div className="min-w-0">
+            <h2 className="text-xl font-bold tracking-tight text-[#191919]">Create New Event</h2>
+            <p className="mt-0.5 text-[13px] text-[#667085]">
+              {step === 1
+                ? "Pick your celebration type to see matching templates."
+                : `Choose a design for your ${selectedCategory?.nameEn || "event"}.`}
             </p>
-            <h2 className="text-lg font-bold text-[#403747]">Create New Event</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close wizard"
-            className="grid size-8 place-items-center rounded-xl border border-[#EAE4F1] text-[#9589A8] hover:text-[#403747]"
+            className="grid size-8 shrink-0 place-items-center rounded-full text-[#667085] transition hover:bg-[#F2F4F7] hover:text-[#191919]"
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
 
-        {/* 2-Step Bar */}
-        <div className="grid grid-cols-2 gap-2 border-b border-[#F1ECF6] bg-[#FAF7FD] px-6 py-2.5">
-          {STEPS.map((s) => {
+        {/* Modern Horizontal Stepper */}
+        <div className="flex items-center gap-3 border-y border-[#EAECF0] bg-[#FAFAFB] px-6 py-3 sm:px-7">
+          {STEPS.map((s, idx) => {
             const done = step > s.id;
             const current = step === s.id;
             return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => s.id < step && setStep(s.id)}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  current
-                    ? "bg-[#8F78A8] text-white"
-                    : done
-                      ? "bg-[#EFE7F6] text-[#6F5A9B]"
-                      : "text-[#9589A8]"
-                }`}
-              >
-                <span>{s.id}.</span>
-                <span>{s.title}</span>
-              </button>
+              <div key={s.id} className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => s.id < step && setStep(s.id)}
+                  className={`inline-flex items-center gap-2.5 text-[13px] font-semibold transition ${
+                    current
+                      ? "text-[#191919]"
+                      : done
+                        ? "cursor-pointer text-[#E52D43] hover:text-[#C91F35]"
+                        : "cursor-default text-[#98A2B3]"
+                  }`}
+                >
+                  <span
+                    className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold transition ${
+                      current
+                        ? "bg-[#E52D43] text-white shadow-[0_2px_8px_rgba(229,45,67,0.3)]"
+                        : done
+                          ? "bg-[#FFF0F1] text-[#E52D43] ring-1 ring-[#E52D43]/30"
+                          : "bg-[#EAECF0] text-[#667085]"
+                    }`}
+                  >
+                    {done ? <Check size={13} strokeWidth={2.5} /> : s.id}
+                  </span>
+                  <span>{s.title}</span>
+                </button>
+                {idx < STEPS.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className={`h-px w-10 transition sm:w-16 ${
+                      done ? "bg-[#E52D43]" : "bg-[#D0D5DD]"
+                    }`}
+                  />
+                )}
+              </div>
             );
           })}
+          <span className="ml-auto hidden text-xs font-medium text-[#98A2B3] sm:inline">
+            Step {step} of {STEPS.length}
+          </span>
         </div>
 
         {/* Step Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto px-6 py-5 sm:px-7">
           {step === 1 && (
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-semibold text-[#403747]">Select Event Type</h3>
-                <p className="text-xs text-[#8C7FA0]">
-                  Choose your celebration type, then pick a template. You can customize all details in Invitation Studio.
-                </p>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {eventTypes.map((cat) => {
-                  const selected = cat.id === eventTypeId;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => handleSelectCategory(cat)}
-                      className={`group overflow-hidden rounded-2xl border text-left transition ${
-                        selected
-                          ? "border-[#8F78A8] bg-[#FAF7FD] ring-2 ring-[#8F78A8]/25"
-                          : "border-[#EAE4F1] bg-white hover:border-[#C8B5D8]"
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {eventTypes.map((cat) => {
+                const selected = cat.id === eventTypeId;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => handleSelectCategory(cat)}
+                    className={`group flex flex-col overflow-hidden rounded-xl border text-left transition-all duration-200 ${
+                      selected
+                        ? "border-[#E52D43] bg-white shadow-[0_4px_16px_rgba(229,45,67,0.12)] ring-2 ring-[#E52D43]/20"
+                        : "border-[#EAECF0] bg-white hover:-translate-y-0.5 hover:border-[#D0D5DD] hover:shadow-[0_6px_18px_rgba(16,24,40,0.06)]"
+                    }`}
+                  >
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F7F8FA]">
+                      <CategoryImage category={cat} />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent opacity-0 transition group-hover:opacity-100" />
+                      {selected && (
+                        <span className="absolute right-2.5 top-2.5 grid size-6 place-items-center rounded-full bg-[#E52D43] text-white shadow-sm">
+                          <Check size={13} strokeWidth={2.75} />
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className={`flex flex-1 items-center justify-between gap-2 px-3.5 py-3 transition ${
+                        selected ? "bg-[#FFF0F1]/45" : "bg-white"
                       }`}
                     >
-                      <div className="relative h-24 w-full overflow-hidden bg-[#F5EFF8]">
-                        {cat.coverImageUrl && (
-                          <img
-                            src={cat.coverImageUrl}
-                            alt={cat.nameEn}
-                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                          />
-                        )}
-                        {selected && (
-                          <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-[#8F78A8] text-white shadow-xs">
-                            <Check size={13} />
-                          </span>
-                        )}
-                      </div>
-                      <div className="p-3">
-                        <p className="text-xs font-bold text-[#403747]">{cat.nameEn}</p>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-[#191919]">{cat.nameEn}</p>
                         {cat.nameKm && (
-                          <p className="text-[11px] font-medium text-[#8F78A8]">{cat.nameKm}</p>
+                          <p className="mt-0.5 truncate text-xs font-medium leading-relaxed text-[#667085]">
+                            {cat.nameKm}
+                          </p>
                         )}
                       </div>
-                    </button>
-                  );
-                })}
-              </div>
+                      <span
+                        className={`size-2 shrink-0 rounded-full transition ${
+                          selected ? "bg-[#E52D43]" : "bg-transparent"
+                        }`}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
 
           {step === 2 && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-[#403747]">
+                  <h3 className="text-[15px] font-bold text-[#191919]">
                     {showAllTemplates
-                      ? "All Templates"
+                      ? `All Templates (${displayedTemplates.length})`
                       : `Recommended for ${selectedCategory?.nameEn || "Event"}`}
                   </h3>
-                  <p className="text-xs text-[#8C7FA0]">
-                    Select a template to open Invitation Studio and customize your event.
+                  <p className="mt-0.5 text-xs text-[#667085]">
+                    Click a design to select it, or preview the live demo first.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowAllTemplates((v) => !v)}
-                  className="rounded-xl border border-[#EAE4F1] bg-[#FAF7FD] px-3 py-1.5 text-xs font-semibold text-[#8F78A8] hover:border-[#C8B5D8]"
+                  className="inline-flex h-8 items-center rounded-lg border border-[#D0D5DD] bg-white px-3.5 text-xs font-semibold text-[#344054] transition hover:border-[#E52D43] hover:text-[#E52D43]"
                 >
-                  {showAllTemplates ? "Show Recommended Only" : "Browse All Templates"}
+                  {showAllTemplates ? "Show Recommended" : "Browse All Templates"}
                 </button>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              {/* Visual Template Gallery */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {displayedTemplates.map((tpl) => {
                   const active = (templateId || selectedTemplate?.id) === tpl.id;
                   const sampleCover = tpl.coverImageUrl || getTemplateSampleMedia(tpl.slug).cover;
+                  const demoRoute = DEMO_ROUTES[tpl.slug];
+                  const priceLabel = tpl.isPremium ? `$${Number(tpl.price || 0)}` : "Free";
                   return (
-                    <button
+                    <div
                       key={tpl.id}
-                      type="button"
                       onClick={() => setTemplateId(tpl.id)}
-                      className={`flex items-start gap-3.5 rounded-2xl border p-4 text-left transition ${
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setTemplateId(tpl.id);
+                        }
+                      }}
+                      className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border p-2.5 text-left transition-all duration-200 ${
                         active
-                          ? "border-[#8F78A8] bg-[#FAF7FD] ring-2 ring-[#8F78A8]/25"
-                          : "border-[#EAE4F1] bg-white hover:border-[#C8B5D8]"
+                          ? "border-[#E52D43] bg-[#FFF0F1]/30 shadow-[0_4px_16px_rgba(229,45,67,0.12)] ring-2 ring-[#E52D43]/20"
+                          : "border-[#EAECF0] bg-white hover:-translate-y-0.5 hover:border-[#D0D5DD] hover:shadow-[0_6px_18px_rgba(16,24,40,0.06)]"
                       }`}
                     >
-                      <img
-                        src={sampleCover}
-                        alt={tpl.name}
-                        className="size-16 shrink-0 rounded-xl object-cover shadow-xs"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="truncate text-sm font-bold text-[#403747]">{tpl.name}</p>
-                          {active && <Check size={15} className="shrink-0 text-[#8F78A8]" />}
-                        </div>
-                        <p className="text-[11px] font-medium text-[#8F78A8]">{tpl.category}</p>
+                      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg bg-[#191919]">
+                        <img
+                          src={sampleCover}
+                          alt={tpl.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191919]/65 via-transparent to-transparent" />
+
+                        <span
+                          className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow-xs ${
+                            tpl.isPremium
+                              ? "bg-[#191919]/90 text-white"
+                              : "bg-[#E52D43] text-white"
+                          }`}
+                        >
+                          {priceLabel}
+                        </span>
+
+                        {active && (
+                          <span className="absolute right-2.5 top-2.5 grid size-6 place-items-center rounded-full bg-[#E52D43] text-white shadow-sm">
+                            <Check size={13} strokeWidth={2.75} />
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-1 flex-col px-0.5 pt-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#E52D43]">
+                          {tpl.templateCategory?.name || tpl.category}
+                        </p>
+                        <p className="mt-0.5 truncate text-sm font-bold text-[#191919]">{tpl.name}</p>
                         {tpl.description && (
-                          <p className="mt-1 line-clamp-2 text-[11px] text-[#8C7FA0]">
+                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#667085]">
                             {tpl.description}
                           </p>
                         )}
+                        {demoRoute && (
+                          <a
+                            href={demoRoute}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="mt-auto inline-flex items-center gap-1 pt-2.5 text-xs font-semibold text-[#E52D43] hover:text-[#C91F35] hover:underline"
+                          >
+                            <span>Live Preview</span>
+                            <ExternalLink size={12} />
+                          </a>
+                        )}
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -240,13 +372,13 @@ function CreateEventWizard({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between border-t border-[#EAE4F1] px-6 py-4">
+        <div className="flex items-center justify-between border-t border-[#EAECF0] bg-white px-6 py-4 sm:px-7">
           <button
             type="button"
             onClick={() => (step === 1 ? onClose() : setStep(1))}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE4F1] px-4 py-2 text-xs font-semibold text-[#403747] hover:bg-[#FAF7FD]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-4 text-[13px] font-semibold text-[#344054] transition hover:border-[#191919] hover:text-[#191919]"
           >
-            <ArrowLeft size={14} />
+            {step === 2 && <ArrowLeft size={15} />}
             {step === 1 ? "Cancel" : "Back"}
           </button>
 
@@ -255,20 +387,20 @@ function CreateEventWizard({
               type="button"
               disabled={!eventTypeId}
               onClick={() => setStep(2)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#8F78A8] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#7A6295] disabled:opacity-50"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#E52D43] px-5 text-[13px] font-semibold text-white shadow-[0_2px_8px_rgba(229,45,67,0.28)] transition hover:bg-[#C91F35] disabled:opacity-50"
             >
-              Next: Select Template
-              <ArrowRight size={14} />
+              <span>Next: Choose Template</span>
+              <ArrowRight size={15} />
             </button>
           ) : (
             <button
               type="button"
               disabled={submitting}
               onClick={handleFinalSubmit}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#8F78A8] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#7A6295] disabled:opacity-60"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#E52D43] px-5 text-[13px] font-semibold text-white shadow-[0_2px_8px_rgba(229,45,67,0.28)] transition hover:bg-[#C91F35] disabled:opacity-60"
             >
-              <Sparkles size={14} />
-              {submitting ? "Opening Studio..." : "Open Invitation Studio"}
+              <Sparkles size={15} />
+              <span>{submitting ? "Opening Studio..." : "Open Invitation Studio"}</span>
             </button>
           )}
         </div>

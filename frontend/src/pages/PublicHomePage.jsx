@@ -11,7 +11,7 @@ import PublicNavbar from "../components/layout/PublicNavbar";
 
 function PublicHomePage() {
   return (
-    <div className="min-h-screen bg-white text-[var(--color-text)]">
+    <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-text)]">
       <PublicNavbar />
       <main>
         <HeroSection />

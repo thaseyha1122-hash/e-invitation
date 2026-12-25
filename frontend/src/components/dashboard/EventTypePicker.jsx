@@ -190,18 +190,18 @@ function EventTypePicker({ eventTypes = [], value = "", onChange }) {
         tabIndex={isTabStop ? 0 : -1}
         onClick={() => handleSelect(opt.value)}
         onKeyDown={(e) => handleKeyDown(e, idx)}
-        className={`relative flex min-h-[56px] w-full items-start gap-2.5 rounded-[10px] px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#BA9C68] ${
+        className={`relative flex min-h-[56px] w-full items-start gap-2.5 rounded-[10px] px-3 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#E52D43] ${
           isSelected
-            ? "border-2 border-[#6F4E9C] bg-[#F3EEFA]"
-            : "border border-[#E6DEF2] bg-white hover:border-[#BBA7DA] hover:bg-[#FAF7FD]"
+            ? "border-2 border-[#E52D43] bg-[#FFF0F1]"
+            : "border border-[#EAECF0] bg-white hover:border-[#BBA7DA] hover:bg-[#F7F8FA]"
         }`}
       >
         {/* 36px Icon Square */}
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
             isSelected
-              ? "bg-[#6F4E9C] text-white"
-              : "bg-[#F3EEFA] text-[#6F4E9C]"
+              ? "bg-[#E52D43] text-white"
+              : "bg-[#FFF0F1] text-[#E52D43]"
           }`}
           aria-hidden="true"
         >
@@ -211,13 +211,13 @@ function EventTypePicker({ eventTypes = [], value = "", onChange }) {
         {/* Text Stack (English + Khmer) */}
         <span className="min-w-0 flex-1 pr-4">
           <span
-            className="block text-[14px] font-semibold leading-snug text-[#2B2438]"
+            className="block text-[14px] font-semibold leading-snug text-[#191919]"
             style={{ fontFamily: '"Inter", sans-serif' }}
           >
             {opt.en}
           </span>
           <span
-            className="mt-0.5 block break-words text-[12px] leading-[1.6] text-[#5E5870]"
+            className="mt-0.5 block break-words text-[12px] leading-[1.6] text-[#667085]"
             style={{ fontFamily: '"Battambang", "Noto Serif Khmer", serif' }}
           >
             {opt.km}
@@ -227,7 +227,7 @@ function EventTypePicker({ eventTypes = [], value = "", onChange }) {
         {/* Selected Top-Right Check Icon */}
         {isSelected && (
           <span
-            className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-[#6F4E9C] text-white"
+            className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-[#E52D43] text-white"
             aria-hidden="true"
           >
             <Check size={11} strokeWidth={3} />
@@ -239,7 +239,7 @@ function EventTypePicker({ eventTypes = [], value = "", onChange }) {
 
   return (
     <div>
-      <label className="text-[11px] font-semibold text-[#8C7FA0]">Event Type</label>
+      <label className="text-[11px] font-semibold text-[#667085]">Event Type</label>
 
       <div
         role="radiogroup"
@@ -276,7 +276,7 @@ function EventTypePicker({ eventTypes = [], value = "", onChange }) {
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
           aria-expanded={expanded}
-          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#6F4E9C] hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#BA9C68] rounded"
+          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#E52D43] hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#E52D43] rounded"
         >
           <span>{expanded ? "Show fewer event types" : "More event types"}</span>
           <ChevronDown

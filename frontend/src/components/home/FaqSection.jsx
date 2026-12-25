@@ -1,4 +1,4 @@
-﻿import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "../../contexts/LanguageContext";
@@ -12,7 +12,7 @@ const copy = {
     faqs: [
       {
         q: "Can I create invitations in Khmer and English?",
-        a: "Yes. Every LIKHiT DIGITAL template supports Khmer, English, or both languages with an easy language switcher.",
+        a: "Yes. Every Likhit Digital template supports Khmer, English, or both languages with an easy language switcher.",
       },
       {
         q: "Do guests need to download an app?",
@@ -32,7 +32,7 @@ const copy = {
       },
       {
         q: "How do I make payments?",
-        a: "You can select a package and record your payment reference from your dashboard; our team verifies and activates your plan quickly.",
+        a: "Select a package and record your payment reference from your dashboard; our team verifies and activates your plan promptly.",
       },
       {
         q: "Can I share my invitation through Telegram or Messenger?",
@@ -43,11 +43,11 @@ const copy = {
   km: {
     eyebrow: "សំណួរញឹកញាប់",
     title: "សំណួរដែលសួរញឹកញាប់",
-    description: "ព័ត៌មានបន្ថែមអំពីការបង្កើតសំបុត្រអញ្ជើញឌីជីថលជាមួយ LIKHiT DIGITAL។",
+    description: "ព័ត៌មានបន្ថែមអំពីការបង្កើតសំបុត្រអញ្ជើញឌីជីថលជាមួយ Likhit Digital។",
     faqs: [
       {
         q: "តើខ្ញុំអាចបង្កើតលិខិតអញ្ជើញជាភាសាខ្មែរ និងអង់គ្លេសបានទេ?",
-        a: "បាន។ គំរូ LIKHiT DIGITAL ទាំងអស់គាំទ្រភាសាខ្មែរ អង់គ្លេស ឬទាំងពីរភាសារួមគ្នា ជាមួយប៊ូតុងប្តូរភាសាងាយស្រួល។",
+        a: "បាន។ គំរូ Likhit Digital ទាំងអស់គាំទ្រភាសាខ្មែរ អង់គ្លេស ឬទាំងពីរភាសារួមគ្នា ជាមួយប៊ូតុងប្តូរភាសាងាយស្រួល។",
       },
       {
         q: "តើភ្ញៀវត្រូវទាញយកកម្មវិធីឬទេ?",
@@ -83,24 +83,23 @@ function FaqSection() {
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <section id="faq" className="border-t border-[var(--color-border)] bg-white py-24 md:py-32">
+    <section
+      id="faq"
+      className="border-b border-[var(--color-border)] bg-white py-10 sm:py-12 lg:py-14"
+    >
       <div className="mx-auto max-w-4xl px-5 lg:px-8">
         <SectionHeading eyebrow={t.eyebrow} title={t.title} description={t.description} />
 
-        <div className="mt-14 space-y-3.5">
+        <div className="mt-8 space-y-3 lg:mt-10">
           {t.faqs.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
-              <motion.div
+              <div
                 key={item.q}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.35, delay: Math.min(idx * 0.04, 0.2) }}
-                className={`rounded-2xl border transition-all duration-200 ${
+                className={`rounded-lg border transition-colors ${
                   isOpen
-                    ? "border-[var(--color-primary)]/40 bg-[var(--color-soft-lavender)]/45 shadow-[0_12px_30px_rgba(48,36,58,0.05)]"
-                    : "border-[var(--color-border)] bg-white hover:border-[var(--color-primary)]/35"
+                    ? "border-[var(--color-primary)]/40 bg-[var(--color-surface-muted)]"
+                    : "border-[var(--color-border)] bg-white hover:border-[var(--color-text)]/25"
                 }`}
               >
                 <button
@@ -111,27 +110,27 @@ function FaqSection() {
                 >
                   <div className="flex items-center gap-4">
                     <span
-                      className={`hidden size-7 shrink-0 place-items-center rounded-full text-xs font-bold sm:grid ${
+                      className={`hidden size-7 shrink-0 place-items-center rounded-sm text-xs font-bold sm:grid ${
                         isOpen
                           ? "bg-[var(--color-primary)] text-white"
-                          : "bg-[var(--color-soft-lavender)] text-[var(--color-primary)]"
+                          : "bg-[var(--color-surface-muted)] text-[var(--color-text)]"
                       }`}
                     >
                       {String(idx + 1).padStart(2, "0")}
                     </span>
-                    <span className="type-subheading text-base text-[var(--color-text)] sm:text-lg">
+                    <span className="type-subheading text-base font-semibold text-[var(--color-text)] sm:text-lg">
                       {item.q}
                     </span>
                   </div>
 
                   <span
-                    className={`grid size-8 shrink-0 place-items-center rounded-full border transition-all duration-300 ${
+                    className={`grid size-8 shrink-0 place-items-center rounded-md border transition-all duration-200 ${
                       isOpen
                         ? "rotate-45 border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                         : "border-[var(--color-border)] bg-white text-[var(--color-text)]"
                     }`}
                   >
-                    <Plus size={16} />
+                    <Plus size={15} />
                   </span>
                 </button>
 
@@ -141,16 +140,16 @@ function FaqSection() {
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.25, ease: "easeInOut" }}
+                      transition={{ duration: 0.22, ease: "easeInOut" }}
                       className="overflow-hidden"
                     >
-                      <p className="type-body px-6 pb-5 pt-0 text-[var(--color-text-body)] sm:pl-[68px]">
+                      <p className="type-body px-6 pb-5 pt-0 text-sm text-[var(--color-text-muted)] sm:pl-[68px] sm:text-[15px]">
                         {item.a}
                       </p>
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </motion.div>
+              </div>
             );
           })}
         </div>

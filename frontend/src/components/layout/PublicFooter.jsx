@@ -1,12 +1,14 @@
-﻿import { ArrowUpRight, Mail, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
+import brandLogo from "../../assets/logo/logo.png";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { usePublicSiteContent } from "../../hooks/usePublicSiteContent";
 
 const copy = {
   en: {
-    subtitle: "BY DIGITX TECHNOLOGY",
-    brandDesc: "Digital invitations and event management crafted in Cambodia.",
+    brandDesc:
+      "Digital invitations and modern event management built by DigitX Technology in Phnom Penh, Cambodia.",
+    ctaLabel: "Explore Our Templates",
     navHeading: "Explore",
     home: "Home",
     events: "Events",
@@ -14,18 +16,21 @@ const copy = {
     templates: "Templates",
     pricing: "Pricing",
     faq: "FAQ",
-    accountHeading: "Get Started",
-    browseAll: "Browse All Templates",
+    accountHeading: "Platform",
+    browseAll: "All Templates",
     signIn: "Sign In",
     createAccount: "Create Account",
     contactHeading: "Contact",
     location: "Phnom Penh, Cambodia",
-    copyright: "© 2026 LIKHiT DIGITAL. All rights reserved.",
-    crafted: "Crafted with care in Cambodia",
+    copyright: "© 2026 Likhit Digital. All rights reserved.",
+    builtPrefix: "Built by",
+    builtBrand: "DigitX Technology",
+    builtSuffix: "· Cambodia",
   },
   km: {
-    subtitle: "ដោយ DIGITX TECHNOLOGY",
-    brandDesc: "វេទិកាសំបុត្រអញ្ជើញឌីជីថល និងការគ្រប់គ្រងកម្មវិធីទំនើបនៅកម្ពុជា។",
+    brandDesc:
+      "វេទិកាសំបុត្រអញ្ជើញឌីជីថល និងការគ្រប់គ្រងកម្មវិធីទំនើប បង្កើតឡើងដោយ DigitX Technology នៅរាជធានីភ្នំពេញ។",
+    ctaLabel: "ស្វែងរកគំរូទាំងអស់",
     navHeading: "ស្វែងយល់",
     home: "ទំព័រដើម",
     events: "កម្មវិធី",
@@ -33,14 +38,16 @@ const copy = {
     templates: "គំរូលិខិតអញ្ជើញ",
     pricing: "តម្លៃ",
     faq: "សំណួរញឹកញាប់",
-    accountHeading: "ចាប់ផ្តើម",
+    accountHeading: "វេទិកា",
     browseAll: "មើលគំរូទាំងអស់",
     signIn: "ចូលគណនី",
     createAccount: "បង្កើតគណនី",
     contactHeading: "ទំនាក់ទំនង",
     location: "រាជធានីភ្នំពេញ ប្រទេសកម្ពុជា",
-    copyright: "© 2026 LIKHiT DIGITAL រក្សាសិទ្ធិគ្រប់យ៉ាង។",
-    crafted: "បង្កើតឡើងដោយយកចិត្តទុកដាក់នៅកម្ពុជា",
+    copyright: "© 2026 Likhit Digital រក្សាសិទ្ធិគ្រប់យ៉ាង។",
+    builtPrefix: "បង្កើតឡើងដោយ",
+    builtBrand: "DigitX Technology",
+    builtSuffix: "· កម្ពុជា",
   },
 };
 
@@ -70,84 +77,139 @@ function PublicFooter() {
   ];
 
   return (
-    <footer id="about" className="border-t border-white/10 bg-[var(--color-text)] text-white">
-      <div className="mx-auto max-w-7xl px-5 py-14 lg:px-8 lg:py-16">
-        <div className="grid gap-10 pb-12 sm:grid-cols-2 lg:grid-cols-12">
-          {/* Brand Column */}
-          <div className="lg:col-span-4">
-            <Link to="/" className="inline-flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-white/10 font-serif text-lg font-semibold text-[var(--color-gold)]">
-                E
+    <footer id="about" className="border-t border-[#E5E7EB] bg-white text-[#191919]">
+      {/* Main Multi-Column Footer */}
+      <div className="mx-auto max-w-[1280px] px-5 py-12 sm:px-6 sm:py-14 lg:px-10 lg:py-16">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+          {/* Column 1 — Brand Identity */}
+          <div className="sm:col-span-2 lg:col-span-4 lg:pr-8">
+            <Link to="/" className="inline-flex items-center gap-2.5">
+              <img
+                src={brandLogo}
+                alt="Likhit Digital"
+                className="size-10 shrink-0 rounded-md object-contain"
+              />
+              <span className="font-display text-2xl font-extrabold tracking-[-0.02em] text-[#191919]">
+                LIKHiT <span className="text-[#E52D43]">Digital</span>
               </span>
-              <p className="text-sm font-bold tracking-[0.16em]">LIKHiT DIGITAL</p>
             </Link>
-            <p className="type-body mt-4 max-w-xs text-sm text-white/70">{t.brandDesc}</p>
+
+            <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-[#666B75]">
+              {t.brandDesc}
+            </p>
+
+            <Link
+              to="/templates"
+              className="group mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#E52D43] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C91F35]"
+            >
+              <span>{t.ctaLabel}</span>
+              <ArrowRight
+                size={14}
+                className="transition-transform duration-200 group-hover:translate-x-0.5"
+              />
+            </Link>
           </div>
 
-          {/* Explore Links */}
-          <div className="lg:col-span-3">
-            <p className="type-label uppercase tracking-[0.18em] text-[var(--color-gold)]">
-              {t.navHeading}
-            </p>
-            <div className="type-nav mt-4 grid grid-cols-2 gap-y-2.5 gap-x-4 text-sm text-white/75">
-              {exploreLinks.map((item) => (
-                <a
-                  key={item.to}
-                  href={item.to}
-                  className="w-fit transition-colors hover:text-white"
-                >
-                  {item.label}
-                </a>
-              ))}
+          {/* Mobile 2-Column Nav Wrapper (Explore + Platform) */}
+          <div className="grid grid-cols-2 gap-8 sm:col-span-1 sm:grid-cols-2 lg:contents">
+            {/* Column 2 — Explore */}
+            <div className="lg:col-span-3">
+              <p className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.14em] text-[#191919]">
+                <span className="h-[2px] w-4 bg-[#E52D43]" aria-hidden="true" />
+                <span>{t.navHeading}</span>
+              </p>
+              <ul className="mt-4 space-y-3 text-[15px] text-[#666B75]">
+                {exploreLinks.map((item) => (
+                  <li key={item.to}>
+                    <a
+                      href={item.to}
+                      className="inline-flex items-center transition-colors hover:text-[#E52D43]"
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Column 3 — Platform */}
+            <div className="lg:col-span-2">
+              <p className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.14em] text-[#191919]">
+                <span className="h-[2px] w-4 bg-[#E52D43]" aria-hidden="true" />
+                <span>{t.accountHeading}</span>
+              </p>
+              <ul className="mt-4 space-y-3 text-[15px] text-[#666B75]">
+                <li>
+                  <Link
+                    to="/templates"
+                    className="group inline-flex items-center gap-1.5 transition-colors hover:text-[#E52D43]"
+                  >
+                    <span>{t.browseAll}</span>
+                    <ArrowUpRight
+                      size={14}
+                      className="shrink-0 text-[#666B75] transition-colors group-hover:text-[#E52D43]"
+                    />
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center transition-colors hover:text-[#E52D43]"
+                  >
+                    {t.signIn}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/register"
+                    className="inline-flex items-center transition-colors hover:text-[#E52D43]"
+                  >
+                    {t.createAccount}
+                  </Link>
+                </li>
+              </ul>
             </div>
           </div>
 
-          {/* Account / Quick Actions */}
-          <div className="lg:col-span-2">
-            <p className="type-label uppercase tracking-[0.18em] text-[var(--color-gold)]">
-              {t.accountHeading}
+          {/* Column 4 — Contact */}
+          <div className="sm:col-span-1 lg:col-span-3">
+            <p className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.14em] text-[#191919]">
+              <span className="h-[2px] w-4 bg-[#E52D43]" aria-hidden="true" />
+              <span>{t.contactHeading}</span>
             </p>
-            <div className="type-nav mt-4 flex flex-col gap-2.5 text-sm text-white/75">
-              <Link
-                to="/templates"
-                className="inline-flex w-fit items-center gap-1 transition-colors hover:text-white"
-              >
-                <span>{t.browseAll}</span>
-                <ArrowUpRight size={13} />
-              </Link>
-              <Link to="/login" className="w-fit transition-colors hover:text-white">
-                {t.signIn}
-              </Link>
-              <Link to="/register" className="w-fit transition-colors hover:text-white">
-                {t.createAccount}
-              </Link>
-            </div>
-          </div>
-
-          {/* Contact */}
-          <div className="lg:col-span-3">
-            <p className="type-label uppercase tracking-[0.18em] text-[var(--color-gold)]">
-              {t.contactHeading}
-            </p>
-            <div className="type-nav mt-4 space-y-3 text-sm text-white/75">
+            <div className="mt-4 space-y-3.5 text-[15px] text-[#666B75]">
               <a
                 href={`mailto:${t.contactEmail}`}
-                className="flex w-fit items-center gap-2.5 transition-colors hover:text-white"
+                className="group flex w-fit items-center gap-3 transition-colors hover:text-[#E52D43]"
               >
-                <Mail size={15} className="shrink-0 text-[var(--color-gold)]" />
-                <span>{t.contactEmail}</span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-md border border-[#E5E7EB] bg-[#FFF0F1] text-[#E52D43]">
+                  <Mail size={15} />
+                </span>
+                <span className="break-all font-medium text-[#191919] transition-colors group-hover:text-[#E52D43]">
+                  {t.contactEmail}
+                </span>
               </a>
-              <p className="flex items-center gap-2.5">
-                <MapPin size={15} className="shrink-0 text-[var(--color-gold)]" />
+
+              <div className="flex items-center gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-md border border-[#E5E7EB] bg-[#FFF0F1] text-[#E52D43]">
+                  <MapPin size={15} />
+                </span>
                 <span>{t.location}</span>
-              </p>
+              </div>
             </div>
           </div>
         </div>
+      </div>
 
-        <div className="flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-6 text-xs text-white/55 sm:flex-row">
+      {/* Dark Charcoal Bottom Bar */}
+      <div className="bg-[#191919] text-white">
+        <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-2 px-5 py-4 text-center text-[13px] text-white/70 sm:flex-row sm:px-6 sm:text-left lg:px-10">
           <p>{t.copyright}</p>
-          <p>{t.crafted}</p>
+          <p>
+            {t.builtPrefix}{" "}
+            <span className="font-semibold text-[#E52D43]">{t.builtBrand}</span>{" "}
+            {t.builtSuffix}
+          </p>
         </div>
       </div>
     </footer>

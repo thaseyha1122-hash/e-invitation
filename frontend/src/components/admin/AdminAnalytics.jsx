@@ -13,50 +13,64 @@ function getLastSixMonths() {
   return months;
 }
 
-function MiniBarChart({ title, subtitle, data, valuePrefix = "", barColor = "#8B79B9" }) {
+function MiniBarChart({
+  title,
+  subtitle,
+  data,
+  valuePrefix = "",
+  barColor = "#E52D43",
+  hoverColor = "#C91F35",
+}) {
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const maxVal = Math.max(1, ...data.map((d) => d.value));
 
   return (
-    <div className="rounded-2xl border border-[#EAE4F1] bg-white p-5">
+    <div className="rounded-[12px] border border-[#EAECF0] bg-white p-5 transition hover:border-[#D0D5DD]">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-[#302544]">{title}</h3>
-          <p className="mt-0.5 text-xs text-[#9589A8]">{subtitle}</p>
+          <h3 className="text-[15px] font-semibold text-[#191919]">{title}</h3>
+          <p className="mt-0.5 text-[13px] text-[#667085]">{subtitle}</p>
         </div>
         {hoveredIdx !== null && data[hoveredIdx] && (
-          <span className="rounded-full bg-[#F7F4FA] px-2.5 py-1 text-xs font-semibold text-[#302544]">
+          <span className="rounded-md border border-[#EAECF0] bg-[#FFF0F1] px-2.5 py-1 text-xs font-semibold text-[#E52D43]">
             {data[hoveredIdx].label}: {valuePrefix}
             {data[hoveredIdx].value.toLocaleString()}
           </span>
         )}
       </div>
 
-      <div className="mt-6 flex h-36 items-end justify-between gap-2">
+      <div className="mt-6 flex h-36 items-end justify-between gap-2 border-b border-[#EAECF0] pb-2">
         {data.map((item, idx) => {
-          const heightPct = Math.max(8, Math.round((item.value / maxVal) * 100));
+          const heightPct = Math.max(6, Math.round((item.value / maxVal) * 100));
           const isHovered = hoveredIdx === idx;
           return (
             <div
               key={item.key}
-              className="group flex flex-1 flex-col items-center gap-2"
+              className="group flex flex-1 flex-col items-center"
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
             >
               <div className="relative flex h-28 w-full items-end justify-center">
                 <div
-                  className="w-full max-w-[32px] rounded-t-lg transition-all duration-200"
+                  className="w-full max-w-[30px] rounded-t-md transition-all duration-200"
                   style={{
                     height: `${heightPct}%`,
-                    backgroundColor: isHovered ? "#6F5A9B" : barColor,
-                    opacity: item.value === 0 ? 0.25 : 1,
+                    backgroundColor: isHovered ? hoverColor : barColor,
+                    opacity: item.value === 0 ? 0.16 : 1,
                   }}
                 />
               </div>
-              <span className="text-[11px] font-medium text-[#9589A8]">{item.label}</span>
             </div>
           );
         })}
+      </div>
+
+      <div className="mt-2 flex items-center justify-between gap-2">
+        {data.map((item) => (
+          <span key={item.key} className="flex-1 text-center text-xs font-medium text-[#667085]">
+            {item.label}
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -96,20 +110,23 @@ function AdminAnalytics({ events, payments, customers }) {
         title="Events Created"
         subtitle="Last 6 months"
         data={series.eventsByMonth}
-        barColor="#8B79B9"
+        barColor="#E52D43"
+        hoverColor="#C91F35"
       />
       <MiniBarChart
         title="Revenue Overview"
         subtitle="Verified payments (USD)"
         data={series.revenueByMonth}
         valuePrefix="$"
-        barColor="#6F5A9B"
+        barColor="#191919"
+        hoverColor="#E52D43"
       />
       <MiniBarChart
         title="Customer Registrations"
         subtitle="New accounts per month"
         data={series.customersByMonth}
-        barColor="#B4A5D6"
+        barColor="#667085"
+        hoverColor="#191919"
       />
     </div>
   );

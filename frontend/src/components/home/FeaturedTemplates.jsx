@@ -1,38 +1,35 @@
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, CalendarDays, MapPin, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Eye, MapPin, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import heroEditorial from "../../assets/hero-editorial.jpg";
-import templateKhmerHeritage from "../../assets/template-khmer-heritage.jpg";
-import templateRoyalLavender from "../../assets/template-royal-lavender.jpg";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { apiRequest } from "../../services/api";
+import { TEMPLATE_COVERS_BY_SLUG as fallbackCoverBySlug } from "../../utils/templateSampleMedia";
 
 const sectionCopy = {
   en: {
-    headingTop: "Popular",
+    eyebrow: "Templates",
+    headingTop: "Featured",
     headingAccent: "templates",
     subtitle: "Handcrafted designs ready to personalize in Khmer and English.",
-    viewAll: "View All Templates",
+    viewAll: "View All",
     free: "Free",
+    preview: "Preview",
     useTemplate: "Use Template",
+    interactiveDemo: "Live Demo",
   },
   km: {
-    headingTop: "ស្វែងរកគំរូ",
+    eyebrow: "គំរូលិខិតអញ្ជើញ",
+    headingTop: "គំរូលិខិតអញ្ជើញ",
     headingAccent: "ពេញនិយម",
     subtitle: "ម៉ូដលិខិតអញ្ជើញដ៏ស្រស់ស្អាត អាចកែសម្រួលជាភាសាខ្មែរ និងអង់គ្លេស។",
-    viewAll: "មើលគំរូទាំងអស់",
+    viewAll: "មើលទាំងអស់",
     free: "ឥតគិតថ្លៃ",
+    preview: "មើលគំរូ",
     useTemplate: "ប្រើគំរូនេះ",
+    interactiveDemo: "សាកល្បងផ្ទាល់",
   },
-};
-
-const fallbackCoverBySlug = {
-  "royal-lavender": templateRoyalLavender,
-  "lavender-promise": templateRoyalLavender,
-  "khmer-heritage": templateKhmerHeritage,
-  "golden-hour": heroEditorial,
 };
 
 const defaultTemplates = [
@@ -43,8 +40,8 @@ const defaultTemplates = [
     category: "Luxury Floral",
     price: 15,
     isPremium: true,
-    previewColor: "#8F78A8",
-    coverImageUrl: templateRoyalLavender,
+    previewColor: "#4A3549",
+    coverImageUrl: fallbackCoverBySlug["royal-lavender"],
     defaultConfigJson: { subtitleEn: "Together with our families", subtitleKm: "សិរីមង្គលអាពាហ៍ពិពាហ៍" },
   },
   {
@@ -54,8 +51,8 @@ const defaultTemplates = [
     category: "Traditional Khmer",
     price: 15,
     isPremium: true,
-    previewColor: "#9A5B48",
-    coverImageUrl: templateKhmerHeritage,
+    previewColor: "#6B2D26",
+    coverImageUrl: fallbackCoverBySlug["khmer-heritage"],
     defaultConfigJson: { subtitleEn: "With joyful blessings", subtitleKm: "ពិធីមង្គលការប្រពៃណីខ្មែរ" },
   },
   {
@@ -65,11 +62,31 @@ const defaultTemplates = [
     category: "Luxury",
     price: 18,
     isPremium: true,
-    previewColor: "#B69354",
-    coverImageUrl: heroEditorial,
+    previewColor: "#8A6D3B",
+    coverImageUrl: fallbackCoverBySlug["golden-hour"],
+    defaultConfigJson: { subtitleEn: "Save the date", subtitleKm: "សូមគោរពអញ្ជើញ" },
+  },
+  {
+    id: "scratch-of-love",
+    slug: "scratch-of-love",
+    name: "Scratch of Love",
+    category: "Luxury Floral",
+    price: 18,
+    isPremium: true,
+    previewColor: "#B86B77",
+    coverImageUrl: fallbackCoverBySlug["scratch-of-love"],
     defaultConfigJson: { subtitleEn: "Save the date", subtitleKm: "សូមគោរពអញ្ជើញ" },
   },
 ];
+
+const DEMO_ROUTES = {
+  "emerald-palace": "/templates/emerald-palace",
+  "royal-angkor": "/templates/royal-angkor",
+  "scratch-of-love": "/templates/scratch-of-love",
+  "wedding-trifold-card": "/templates/wedding-trifold-card",
+  "royal-lavender": "/templates/royal-lavender",
+  "lavender-promise": "/templates/royal-lavender",
+};
 
 function FeaturedTemplates() {
   const { user } = useAuth();
@@ -88,12 +105,12 @@ function FeaturedTemplates() {
       try {
         const res = await apiRequest("/templates?featured=true");
         if (active && Array.isArray(res.data) && res.data.length > 0) {
-          setTemplates(res.data.slice(0, 6));
+          setTemplates(res.data.slice(0, 8));
           return;
         }
         const allRes = await apiRequest("/templates");
         if (active && Array.isArray(allRes.data) && allRes.data.length > 0) {
-          setTemplates(allRes.data.slice(0, 6));
+          setTemplates(allRes.data.slice(0, 8));
         }
       } catch {
         // Keep defaultTemplates when API is offline
@@ -105,16 +122,16 @@ function FeaturedTemplates() {
     };
   }, []);
 
-  const visibleTemplates = templates.slice(activeIndex, activeIndex + 3);
+  const visibleTemplates = templates.slice(activeIndex, activeIndex + 4);
   const displayTemplates =
-    visibleTemplates.length === 3 ? visibleTemplates : templates.slice(0, 3);
+    visibleTemplates.length >= 2 ? visibleTemplates : templates.slice(0, 4);
 
   const handlePrev = () => {
-    setActiveIndex((prev) => (prev === 0 ? Math.max(0, templates.length - 3) : prev - 1));
+    setActiveIndex((prev) => (prev === 0 ? Math.max(0, templates.length - 4) : prev - 1));
   };
 
   const handleNext = () => {
-    setActiveIndex((prev) => (prev + 3 >= templates.length ? 0 : prev + 1));
+    setActiveIndex((prev) => (prev + 4 >= templates.length ? 0 : prev + 1));
   };
 
   const openPreview = (template) => {
@@ -123,53 +140,58 @@ function FeaturedTemplates() {
   };
 
   return (
-    <section id="templates" className="bg-[#FAF7F2] py-16 md:py-24">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 lg:grid-cols-12 lg:px-8">
-        {/* Left Title & Pager Controls */}
-        <div className="flex flex-col justify-between lg:col-span-3">
+    <section
+      id="templates"
+      className="border-b border-[var(--color-border)] bg-white py-10 sm:py-12 lg:py-14"
+    >
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+        {/* Header Row + Controls */}
+        <div className="flex flex-col justify-between gap-4 border-b border-[var(--color-border)] pb-5 sm:flex-row sm:items-end sm:gap-5 sm:pb-6">
           <div>
-            <h2 className="type-section text-[var(--color-text)]">
+            <p className="type-label inline-flex items-center gap-2.5 uppercase tracking-[0.16em] text-[var(--color-primary)]">
+              <span className="h-[2px] w-5 bg-[var(--color-primary)]" aria-hidden="true" />
+              <span>{t.eyebrow}</span>
+            </p>
+            <h2 className="type-section mt-3 text-[var(--color-text)] sm:mt-4">
               {t.headingTop}{" "}
-              <span className="font-editorial-accent font-normal text-[var(--color-primary)]">
-                {t.headingAccent}
-              </span>
+              <span className="text-[var(--color-primary)]">{t.headingAccent}</span>
             </h2>
-            <p className="type-body mt-3 text-sm text-[var(--color-text-body)]">
+            <p className="type-body mt-1.5 max-w-lg text-sm text-[var(--color-text-muted)] sm:mt-2 sm:text-base">
               {t.subtitle}
             </p>
-            <Link
-              to="/templates"
-              className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)]"
-            >
-              {t.viewAll} <ArrowRight size={13} />
-            </Link>
           </div>
 
-          <div className="mt-8 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handlePrev}
-              className="grid size-8 place-items-center border border-[var(--color-border)] bg-white text-[var(--color-text)] hover:border-[var(--color-primary)]"
-              aria-label="Previous templates"
+          <div className="flex items-center justify-between gap-3 sm:justify-end">
+            <div className="hidden items-center gap-1.5 sm:flex">
+              <button
+                type="button"
+                onClick={handlePrev}
+                className="grid size-10 place-items-center rounded-md border border-[var(--color-border)] bg-white text-[var(--color-text)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+                aria-label="Previous templates"
+              >
+                <ArrowLeft size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                className="grid size-10 place-items-center rounded-md border border-[var(--color-border)] bg-white text-[var(--color-text)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+                aria-label="Next templates"
+              >
+                <ArrowRight size={16} />
+              </button>
+            </div>
+            <Link
+              to="/templates"
+              className="type-nav inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--color-primary-dark)] sm:min-h-[42px] sm:px-5 sm:text-sm"
             >
-              <ArrowLeft size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              className="grid size-8 place-items-center border border-[var(--color-border)] bg-white text-[var(--color-text)] hover:border-[var(--color-primary)]"
-              aria-label="Next templates"
-            >
-              <ArrowRight size={14} />
-            </button>
-            <span className="ml-2 text-xs font-medium text-[var(--color-text-muted)]">
-              {activeIndex + 1} of {templates.length}
-            </span>
+              <span>{t.viewAll}</span>
+              <ArrowUpRight size={14} />
+            </Link>
           </div>
         </div>
 
-        {/* Right 3 Minimal White Framed Cards */}
-        <div className="grid gap-5 sm:grid-cols-3 lg:col-span-9">
+        {/* Mobile 2-Column / Desktop 4-Column Compact Grid */}
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4">
           {displayTemplates.map((template, idx) => {
             const cfg = template.defaultConfigJson || {};
             const priceLabel = template.isPremium ? `$${Number(template.price || 0)}` : t.free;
@@ -177,91 +199,133 @@ function FeaturedTemplates() {
             return (
               <motion.article
                 key={template.id}
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.45, delay: idx * 0.08 }}
-                className="group rounded-3xl border border-[var(--color-border)] bg-white p-4 text-center shadow-[0_6px_24px_rgba(48,36,58,0.04)] transition hover:-translate-y-1 hover:border-[var(--color-gold)] hover:shadow-[0_14px_34px_rgba(48,36,58,0.08)]"
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.4, delay: Math.min(idx * 0.05, 0.2) }}
+                className="group flex flex-col rounded-lg border border-[var(--color-border)] bg-white p-2 transition duration-200 hover:border-[var(--color-primary)]/40 hover:shadow-[0_12px_28px_rgba(25,25,25,0.06)] sm:p-3"
               >
                 <button
                   type="button"
                   onClick={() => openPreview({ ...template, coverImageUrl: coverImage })}
-                  className="relative aspect-square w-full overflow-hidden rounded-2xl text-left"
+                  aria-label={`${t.preview} ${template.name}`}
+                  className="relative aspect-[4/5] w-full overflow-hidden rounded-md text-left"
                 >
                   {coverImage ? (
                     <>
                       <img
                         src={coverImage}
                         alt={template.name}
+                        loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-t from-black/45 via-black/15 to-transparent p-5 text-center text-white">
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/90 drop-shadow-xs">
+                      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end bg-gradient-to-t from-[#191919]/80 via-[#191919]/10 to-transparent p-3 text-center text-white sm:p-4">
+                        <span className="hidden text-[9px] font-semibold uppercase tracking-[0.18em] text-white/85 sm:block">
                           {isKm
                             ? cfg.subtitleKm || "សិរីមង្គលអាពាហ៍ពិពាហ៍"
                             : cfg.subtitleEn || "Together with our families"}
                         </span>
-                        <p className="mt-1.5 font-serif text-2xl font-semibold drop-shadow-sm">
+                        <p className="mt-0.5 font-display text-sm font-bold leading-tight sm:text-lg">
                           {isKm ? "សុខា និង តារា" : "Sokha & Dara"}
                         </p>
-                        <span className="mt-1 text-[11px] font-medium tracking-wider text-white/90 drop-shadow-xs">
+                        <span className="mt-0.5 text-[9px] font-medium tracking-[0.14em] text-white/80 sm:text-[10px]">
                           20.12.2026
                         </span>
                       </div>
                     </>
                   ) : (
                     <div
-                      className="flex h-full flex-col items-center justify-between p-5 text-center text-white"
-                      style={{ backgroundColor: template.previewColor || "#76539A" }}
+                      className="flex h-full flex-col items-center justify-between p-4 text-center text-white"
+                      style={{ backgroundColor: template.previewColor || "#191919" }}
                     >
-                      <span className="text-[9px] uppercase tracking-[0.22em] text-white/80">
+                      <span className="text-[9px] uppercase tracking-[0.18em] text-white/80">
                         {isKm ? cfg.subtitleKm || "សិរីមង្គលអាពាហ៍ពិពាហ៍" : cfg.subtitleEn || "The celebration of"}
                       </span>
-                      <p className="font-serif text-2xl font-semibold">
+                      <p className="font-display text-lg font-bold">
                         {isKm ? "សុខា និង តារា" : "Sokha & Dara"}
                       </p>
                       <span className="text-[10px] text-white/85">20.12.2026</span>
                     </div>
                   )}
+
+                  <span
+                    className={`absolute right-2 top-2 rounded-sm px-2 py-0.5 text-[10px] font-bold sm:right-2.5 sm:top-2.5 sm:px-2.5 sm:py-1 sm:text-[11px] ${
+                      template.isPremium
+                        ? "bg-[#191919] text-white"
+                        : "bg-[var(--color-primary)] text-white"
+                    }`}
+                  >
+                    {priceLabel}
+                  </span>
                 </button>
 
-                <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-primary)]">
-                  {template.templateCategory?.name || template.category}
-                </p>
-                <h3 className="type-card mt-0.5 text-[var(--color-text)]">{template.name}</h3>
-                <p className="mt-1 text-sm font-bold text-[var(--color-text)]">{priceLabel}</p>
+                <div className="flex flex-1 flex-col pt-2.5 sm:pt-3.5">
+                  <p className="truncate text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--color-primary)] sm:text-[10px]">
+                    {template.templateCategory?.name || template.category}
+                  </p>
+                  <h3 className="mt-0.5 truncate font-display text-[13px] font-bold text-[var(--color-text)] sm:text-base">
+                    {template.name}
+                  </h3>
+
+                  {/* Mobile: Single compact Use Template button (image opens Preview) */}
+                  <Link
+                    to={user ? "/dashboard" : "/register"}
+                    className="mt-auto flex min-h-[36px] items-center justify-center rounded-md bg-[var(--color-primary)] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[var(--color-primary-dark)] sm:hidden mt-2.5"
+                  >
+                    {t.useTemplate}
+                  </Link>
+
+                  {/* Tablet / Desktop: Preview + Use Template */}
+                  <div className="mt-auto hidden gap-2 pt-3.5 sm:grid sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => openPreview({ ...template, coverImageUrl: coverImage })}
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)]"
+                    >
+                      <Eye size={13} />
+                      <span>{t.preview}</span>
+                    </button>
+                    <Link
+                      to={user ? "/dashboard" : "/register"}
+                      className="inline-flex min-h-[38px] items-center justify-center rounded-md bg-[var(--color-primary)] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[var(--color-primary-dark)]"
+                    >
+                      {t.useTemplate}
+                    </Link>
+                  </div>
+                </div>
               </motion.article>
             );
           })}
         </div>
       </div>
 
+      {/* Preview Modal */}
       {selectedTemplate && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-text)]/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/65 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           onClick={() => setSelectedTemplate(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-white p-6 shadow-2xl"
+            className="w-full max-w-md rounded-lg border border-[var(--color-border)] bg-white p-5 shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-4">
+            <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-4">
               <div>
                 <h3 className="type-subheading text-[var(--color-text)]">{selectedTemplate.name}</h3>
-                <p className="type-label text-[var(--color-text-muted)]">
+                <p className="type-label mt-0.5 uppercase tracking-[0.12em] text-[var(--color-primary)]">
                   {selectedTemplate.templateCategory?.name || selectedTemplate.category} ·{" "}
                   {selectedTemplate.isPremium ? `$${Number(selectedTemplate.price)}` : t.free}
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-full border border-[var(--color-border)] bg-[var(--color-soft-lavender)] p-0.5 text-xs font-medium">
+                <div className="inline-flex rounded-md border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-0.5 text-xs font-semibold">
                   <button
                     type="button"
                     onClick={() => setPreviewLang("en")}
-                    className={`rounded-full px-2.5 py-1 ${
-                      previewLang === "en" ? "bg-white text-[var(--color-text)]" : "text-[var(--color-text-muted)]"
+                    className={`rounded-[4px] px-2.5 py-1 ${
+                      previewLang === "en" ? "bg-white text-[var(--color-text)] shadow-xs" : "text-[var(--color-text-muted)]"
                     }`}
                   >
                     EN
@@ -269,8 +333,8 @@ function FeaturedTemplates() {
                   <button
                     type="button"
                     onClick={() => setPreviewLang("km")}
-                    className={`rounded-full px-2.5 py-1 ${
-                      previewLang === "km" ? "bg-white text-[var(--color-text)]" : "text-[var(--color-text-muted)]"
+                    className={`rounded-[4px] px-2.5 py-1 ${
+                      previewLang === "km" ? "bg-white text-[var(--color-text)] shadow-xs" : "text-[var(--color-text-muted)]"
                     }`}
                   >
                     ខ្មែរ
@@ -279,7 +343,7 @@ function FeaturedTemplates() {
                 <button
                   type="button"
                   onClick={() => setSelectedTemplate(null)}
-                  className="grid size-8 place-items-center rounded-full border border-[var(--color-border)]"
+                  className="grid size-9 place-items-center rounded-md border border-[var(--color-border)] text-[var(--color-text)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
                   aria-label="Close preview"
                 >
                   <X size={16} />
@@ -287,48 +351,50 @@ function FeaturedTemplates() {
               </div>
             </div>
 
-            {selectedTemplate.coverImageUrl ? (
-              <img
-                src={selectedTemplate.coverImageUrl}
-                alt={selectedTemplate.name}
-                className="aspect-[4/5] w-full rounded-xl object-cover"
-              />
-            ) : (
-              <div
-                className="flex aspect-[4/5] flex-col items-center justify-between rounded-xl p-7 text-center text-white"
-                style={{ backgroundColor: selectedTemplate.previewColor || "#76539A" }}
-              >
-                <p className="text-xs uppercase tracking-[0.2em] text-white/85">
-                  {previewLang === "km" ? "សិរីមង្គលអាពាហ៍ពិពាហ៍" : "Together with our families"}
-                </p>
-                <div className="w-full border-y border-white/25 py-8">
-                  <p className="font-serif text-3xl font-semibold">
-                    {previewLang === "km" ? "សុខា និង តារា" : "Sokha & Dara"}
-                  </p>
-                </div>
-                <div className="space-y-2 text-xs text-white/90">
-                  <p className="flex items-center justify-center gap-2">
-                    <CalendarDays size={14} /> Sunday, 20 December 2026
-                  </p>
-                  <p className="flex items-center justify-center gap-2">
-                    <MapPin size={14} /> Phnom Penh, Cambodia
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="mt-4 flex gap-2.5">
-              {(selectedTemplate.slug === "royal-lavender" || selectedTemplate.slug === "lavender-promise") && (
-                <Link
-                  to="/templates/royal-lavender"
-                  className="type-label flex-1 rounded-sm border border-[var(--color-border)] py-3 text-center text-[var(--color-text)]"
+            <div className="mt-4">
+              {selectedTemplate.coverImageUrl ? (
+                <img
+                  src={selectedTemplate.coverImageUrl}
+                  alt={selectedTemplate.name}
+                  className="aspect-[4/5] w-full rounded-md object-cover"
+                />
+              ) : (
+                <div
+                  className="flex aspect-[4/5] flex-col items-center justify-between rounded-md p-7 text-center text-white"
+                  style={{ backgroundColor: selectedTemplate.previewColor || "#191919" }}
                 >
-                  Interactive Demo
+                  <p className="text-xs uppercase tracking-[0.2em] text-white/85">
+                    {previewLang === "km" ? "សិរីមង្គលអាពាហ៍ពិពាហ៍" : "Together with our families"}
+                  </p>
+                  <div className="w-full border-y border-white/25 py-8">
+                    <p className="font-display text-3xl font-bold">
+                      {previewLang === "km" ? "សុខា និង តារា" : "Sokha & Dara"}
+                    </p>
+                  </div>
+                  <div className="space-y-2 text-xs text-white/90">
+                    <p className="flex items-center justify-center gap-2">
+                      <CalendarDays size={14} /> Sunday, 20 December 2026
+                    </p>
+                    <p className="flex items-center justify-center gap-2">
+                      <MapPin size={14} /> Phnom Penh, Cambodia
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 flex gap-2.5">
+              {DEMO_ROUTES[selectedTemplate.slug] && (
+                <Link
+                  to={DEMO_ROUTES[selectedTemplate.slug]}
+                  className="type-label flex min-h-[44px] flex-1 items-center justify-center rounded-md border border-[var(--color-border)] px-4 py-2.5 text-center font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)]"
+                >
+                  {t.interactiveDemo}
                 </Link>
               )}
               <Link
                 to={user ? "/dashboard" : "/register"}
-                className="type-label flex-1 rounded-sm bg-[var(--color-gold)] py-3 text-center font-semibold text-[var(--color-text)]"
+                className="type-label flex min-h-[44px] flex-1 items-center justify-center rounded-md bg-[var(--color-primary)] px-4 py-2.5 text-center font-semibold text-white transition hover:bg-[var(--color-primary-dark)]"
               >
                 {t.useTemplate}
               </Link>

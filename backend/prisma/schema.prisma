@@ -191,6 +191,8 @@ model Template {
   isPremium         Boolean           @default(false) @map("is_premium")
   isFeatured        Boolean           @default(false) @map("is_featured")
   isPublished       Boolean           @default(true) @map("is_published")
+  isArchived        Boolean           @default(false) @map("is_archived")
+  version           Int               @default(1)
   displayOrder      Int               @default(0) @map("display_order")
   isActive          Boolean           @default(true) @map("is_active")
   createdAt         DateTime          @default(now()) @map("created_at")
@@ -224,10 +226,12 @@ model TemplateImage {
 }
 
 model Invitation {
-  id                 String             @id @default(uuid())
-  eventId            String             @unique @map("event_id")
-  templateId         String             @map("template_id")
-  slug               String             @unique
+  id                   String             @id @default(uuid())
+  eventId              String             @unique @map("event_id")
+  templateId           String             @map("template_id")
+  templateVersion      Int                @default(1) @map("template_version")
+  templateSnapshotJson Json?              @map("template_snapshot_json")
+  slug                 String             @unique
   language           InvitationLanguage @default(BILINGUAL)
   customDataJson     Json?              @map("custom_data_json")
   themeOverridesJson Json?              @map("theme_overrides_json")

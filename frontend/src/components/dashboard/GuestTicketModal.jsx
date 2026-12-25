@@ -1,4 +1,4 @@
-﻿import { Download, QrCode, Share2, X } from "lucide-react";
+import { Download, QrCode, Share2, X } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { useMemo, useRef, useState } from "react";
 import { getTemplateSampleMedia } from "../../utils/templateSampleMedia";
@@ -18,8 +18,8 @@ function GuestTicketModal({
   const custom = event?.invitation?.customDataJson || {};
   const mediaList = Array.isArray(event?.media) ? event.media : [];
 
-  const primaryColor = custom.primaryColor || template.previewColor || "#8F78A8";
-  const accentColor = custom.accentColor || template.accentColor || "#76539A";
+  const primaryColor = custom.primaryColor || template.previewColor || "#E52D43";
+  const accentColor = custom.accentColor || template.accentColor || "#C91F35";
   const goldAccent = "#C6A66B";
 
   const coverImage = useMemo(() => {
@@ -134,19 +134,19 @@ function GuestTicketModal({
       ctx.font = 'bold 34px "Cormorant Garamond", Georgia, serif';
       ctx.fillText(eventLabel, width / 2, 355);
 
-      ctx.fillStyle = "#2B2438";
+      ctx.fillStyle = "#191919";
       ctx.font = 'bold 26px "Battambang", sans-serif';
       ctx.fillText(dateKm, width / 2, 410);
 
       if (timeLine) {
-        ctx.fillStyle = "#5E5870";
+        ctx.fillStyle = "#667085";
         ctx.font = '20px "Inter", sans-serif';
         ctx.fillText(timeLine, width / 2, 455);
       }
 
       // Perforated Tear Line
       ctx.save();
-      ctx.strokeStyle = "#E6DEF2";
+      ctx.strokeStyle = "#EAECF0";
       ctx.lineWidth = 2;
       ctx.setLineDash([10, 8]);
       ctx.beginPath();
@@ -156,7 +156,7 @@ function GuestTicketModal({
       ctx.restore();
 
       // Invite Greeting & Guest Name
-      ctx.fillStyle = "#5E5870";
+      ctx.fillStyle = "#667085";
       ctx.font = '22px "Battambang", sans-serif';
       ctx.fillText("សូមគោរពអញ្ជើញ", width / 2, 575);
 
@@ -196,7 +196,7 @@ function GuestTicketModal({
       ctx.stroke();
 
       // Footer note
-      ctx.fillStyle = "#8C7FA0";
+      ctx.fillStyle = "#667085";
       ctx.font = '18px "Battambang", sans-serif';
       ctx.fillText("ស្កេន ដើម្បីបើកធៀប និងកាត់ចំណងដៃ", width / 2, 1005);
       ctx.font = '15px "Inter", sans-serif';
@@ -214,14 +214,14 @@ function GuestTicketModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#302544]/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/55 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label={`Digital Ticket for ${guest.fullName}`}
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[380px] rounded-[28px] border border-[#EAE4F1] bg-gradient-to-b from-[#FAF7FD] to-white p-5 shadow-2xl"
+        className="relative w-full max-w-[380px] rounded-[28px] border border-[#EAECF0] bg-gradient-to-b from-[#F7F8FA] to-white p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -229,26 +229,26 @@ function GuestTicketModal({
           type="button"
           onClick={onClose}
           aria-label="Close digital ticket"
-          className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full border border-[#EAE4F1] bg-white text-[#5A4B66] transition hover:border-[#8F78A8] hover:text-[#302544]"
+          className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full border border-[#EAECF0] bg-white text-[#344054] transition hover:border-[#E52D43] hover:text-[#191919]"
         >
           <X size={16} />
         </button>
 
         {/* Modal Header */}
         <div className="pt-1 text-center">
-          <div className="flex items-center justify-center gap-2.5 text-[#8F78A8]">
-            <span className="h-px w-8 bg-[#C8B5D8]" />
+          <div className="flex items-center justify-center gap-2.5 text-[#E52D43]">
+            <span className="h-px w-8 bg-[#EAECF0]" />
             <QrCode size={15} />
-            <span className="h-px w-8 bg-[#C8B5D8]" />
+            <span className="h-px w-8 bg-[#EAECF0]" />
           </div>
-          <h3 className="mt-1.5 text-lg font-bold text-[#302544]">សំបុត្រឌីជីថល</h3>
-          <p className="text-sm font-semibold text-[#76539A]">
+          <h3 className="mt-1.5 text-lg font-bold text-[#191919]">សំបុត្រឌីជីថល</h3>
+          <p className="text-sm font-semibold text-[#C91F35]">
             {guest.fullName}
           </p>
         </div>
 
         {/* Perforated Digital Ticket Card */}
-        <div className="relative mt-4 overflow-hidden rounded-2xl border border-[#EAE4F1] bg-white shadow-[0_12px_32px_rgba(43,36,56,0.08)]">
+        <div className="relative mt-4 overflow-hidden rounded-[12px] border border-[#EAECF0] bg-white shadow-[0_12px_32px_rgba(43,36,56,0.08)]">
           {/* Top Template Cover */}
           <div className="relative h-32 w-full overflow-hidden" style={{ backgroundColor: primaryColor }}>
             {coverImage && (
@@ -272,27 +272,27 @@ function GuestTicketModal({
             >
               {eventLabel}
             </p>
-            <p className="mt-1 text-sm font-bold text-[#2B2438]">{dateKm}</p>
+            <p className="mt-1 text-sm font-bold text-[#191919]">{dateKm}</p>
             {event?.startTime && (
               <p className="mt-0.5 text-xs font-semibold" style={{ color: accentColor }}>
                 វេលាម៉ោង {event.startTime}
               </p>
             )}
             {timeLine && (
-              <p className="mt-0.5 text-[11px] text-[#8C7FA0]">{timeLine}</p>
+              <p className="mt-0.5 text-[11px] text-[#667085]">{timeLine}</p>
             )}
           </div>
 
           {/* Perforated Tear Divider */}
           <div className="relative my-4 flex items-center">
-            <span className="-ml-2.5 h-5 w-5 rounded-full border border-[#EAE4F1] bg-[#FAF7FD]" />
-            <div className="flex-1 border-t border-dashed border-[#C8B5D8]" />
-            <span className="-mr-2.5 h-5 w-5 rounded-full border border-[#EAE4F1] bg-[#FAF7FD]" />
+            <span className="-ml-2.5 h-5 w-5 rounded-full border border-[#EAECF0] bg-[#F7F8FA]" />
+            <div className="flex-1 border-t border-dashed border-[#EAECF0]" />
+            <span className="-mr-2.5 h-5 w-5 rounded-full border border-[#EAECF0] bg-[#F7F8FA]" />
           </div>
 
           {/* Guest Name & Framed QR */}
           <div className="px-5 pb-5 text-center">
-            <p className="text-xs text-[#5E5870]">សូមគោរពអញ្ជើញ</p>
+            <p className="text-xs text-[#667085]">សូមគោរពអញ្ជើញ</p>
             <p className="mt-0.5 text-lg font-bold" style={{ color: accentColor }}>
               {guest.fullName}
             </p>
@@ -326,7 +326,7 @@ function GuestTicketModal({
               </div>
             </div>
 
-            <p className="mt-2 text-[11px] text-[#8C7FA0]">
+            <p className="mt-2 text-[11px] text-[#667085]">
               ស្កេន ដើម្បីបើកធៀប និងកាត់ចំណងដៃ
             </p>
           </div>
@@ -339,7 +339,7 @@ function GuestTicketModal({
               type="button"
               onClick={handleDownloadTicket}
               disabled={downloadingTicket}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105 disabled:opacity-60"
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-[#E52D43] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105 disabled:opacity-60"
             >
               <Download size={14} />
               <span>{downloadingTicket ? "កំពុងទាញយក..." : "ទាញយកសំបុត្រ"}</span>
@@ -348,9 +348,9 @@ function GuestTicketModal({
             <button
               type="button"
               onClick={handleShare}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-[#EAE4F1] bg-white px-4 py-2 text-xs font-semibold text-[#302544] transition hover:border-[#8F78A8] hover:bg-[#FAF7FD]"
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 py-2 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:bg-[#F7F8FA]"
             >
-              <Share2 size={14} className="text-[#76539A]" />
+              <Share2 size={14} className="text-[#C91F35]" />
               <span>ចែករំលែក</span>
             </button>
           </div>
@@ -358,9 +358,9 @@ function GuestTicketModal({
           <button
             type="button"
             onClick={() => onDownloadQrOnly?.(guest)}
-            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-[#EAE4F1] bg-white px-4 py-2 text-xs font-semibold text-[#302544] transition hover:border-[#8F78A8] hover:bg-[#FAF7FD]"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 py-2 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:bg-[#F7F8FA]"
           >
-            <QrCode size={14} className="text-[#76539A]" />
+            <QrCode size={14} className="text-[#C91F35]" />
             <span>ទាញយកតែ QR</span>
           </button>
         </div>

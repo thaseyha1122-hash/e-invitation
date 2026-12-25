@@ -52,14 +52,14 @@ function WorkspaceRouteView({ tab }) {
 
   if (!selectedEvent) {
     return (
-      <div className="mx-auto max-w-lg rounded-3xl border border-dashed border-[#EAE4F1] bg-white p-12 text-center">
-        <Sparkles size={28} className="mx-auto text-[#8B79B9]" />
-        <h2 className="mt-3 text-lg font-semibold text-[#302544]">{t.emptyTitle}</h2>
-        <p className="mt-1 text-sm text-[#9589A8]">{t.emptySub}</p>
+      <div className="mx-auto max-w-lg rounded-3xl border border-dashed border-[#EAECF0] bg-white p-12 text-center">
+        <Sparkles size={28} className="mx-auto text-[#E52D43]" />
+        <h2 className="mt-3 text-lg font-semibold text-[#191919]">{t.emptyTitle}</h2>
+        <p className="mt-1 text-sm text-[#667085]">{t.emptySub}</p>
         <button
           type="button"
           onClick={() => setShowCreateEvent(true)}
-          className="mt-5 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
+          className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#E52D43] px-6 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:brightness-105"
         >
           <Plus size={16} /> {t.newEvent}
         </button>

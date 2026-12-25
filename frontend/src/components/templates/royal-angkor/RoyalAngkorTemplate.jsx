@@ -1,4 +1,4 @@
-﻿import {
+import {
   AnimatePresence,
   motion,
   useInView,
@@ -85,11 +85,14 @@ function RoyalAngkorTemplate({
   animationSpeed = "normal",
   enableParticles = true,
   enableDoors = true,
+  initialOpened,
   onSubmitRsvp,
 }) {
   const [lang, setLang] = useState(defaultLanguage);
   const [doorsOpening, setDoorsOpening] = useState(false);
-  const [opened, setOpened] = useState(embedded || !enableDoors);
+  const [opened, setOpened] = useState(
+    initialOpened !== undefined ? Boolean(initialOpened) : embedded || !enableDoors
+  );
   const [lotusMessageOpen, setLotusMessageOpen] = useState(false);
   const [sealDetailsOpen, setSealDetailsOpen] = useState(true);
   const [copiedAddress, setCopiedAddress] = useState(false);
@@ -331,7 +334,9 @@ function RoyalAngkorTemplate({
             key="angkor-doors"
             exit={{ opacity: 0 }}
             transition={{ duration: 0.85 * speedScale }}
-            className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto overflow-x-hidden"
+            className={`${
+              embedded ? "relative min-h-[792px] w-full" : "fixed inset-0 z-50"
+            } flex flex-col justify-between overflow-y-auto overflow-x-hidden`}
             style={{
               background: `radial-gradient(circle at 50% 45%, ${emerald} 0%, ${deepBg} 100%)`,
               perspective: 1600,
@@ -591,14 +596,14 @@ function RoyalAngkorTemplate({
                   <AngkorSacredLotus color={gold} />
 
                   <p className="mt-2 text-xs font-medium tracking-[0.06em]" style={{ color: champagne }}>
-                    {t.eyebrow}
+                    {(isKm ? data.eventTitleKm : data.eventTitleEn) || t.eyebrow}
                   </p>
 
                   <h2
                     className="mt-2 text-[28px] leading-[1.45] sm:text-[32px]"
                     style={{ fontFamily: isKm ? bokorFont : titleFont, color: gold }}
                   >
-                    {t.cordiallyInvited}
+                    {(isKm ? data.hostPrefixKm : data.hostPrefixEn) || t.cordiallyInvited}
                   </h2>
 
                   <p
@@ -676,7 +681,9 @@ function RoyalAngkorTemplate({
 
       {/* Main Responsive Editorial Container (Mobile-first, scales cleanly to Desktop) */}
       <main
-        className="mx-auto min-h-screen w-full max-w-5xl shadow-[0_0_80px_rgba(0,0,0,0.45)]"
+        className={`mx-auto min-h-screen w-full max-w-5xl shadow-[0_0_80px_rgba(0,0,0,0.45)] ${
+          !opened && embedded ? "hidden" : ""
+        }`}
         style={{ backgroundColor: "#FAF6EE" }}
       >
         {/* Scene 3: Two-Tone Royal Burgundy Top Section (matching task12.md & image1.png) */}
@@ -744,7 +751,7 @@ function RoyalAngkorTemplate({
                 className="mt-4 text-sm sm:text-base font-semibold"
                 style={{ color: champagne }}
               >
-                {t.coupleRevealEyebrow}
+                {(isKm ? data.hostPrefixKm : data.hostPrefixEn) || t.coupleRevealEyebrow}
               </p>
               <h1
                 className="mt-2 text-4xl leading-[1.5] sm:text-5xl"

@@ -1,16 +1,17 @@
-﻿import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import brandLogo from "../../assets/logo/logo.png";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 
 const navCopy = {
   en: {
     home: "Home",
-    templates: "Templates",
     events: "Events",
     howItWorks: "How It Works",
+    templates: "Templates",
     pricing: "Pricing",
     signIn: "Sign In",
     getStarted: "Get Started",
@@ -18,9 +19,9 @@ const navCopy = {
   },
   km: {
     home: "ទំព័រដើម",
-    templates: "គំរូលិខិតអញ្ជើញ",
     events: "កម្មវិធី",
     howItWorks: "របៀបប្រើប្រាស់",
+    templates: "គំរូលិខិតអញ្ជើញ",
     pricing: "តម្លៃ",
     signIn: "ចូលគណនី",
     getStarted: "ចាប់ផ្តើម",
@@ -62,8 +63,8 @@ function PublicNavbar() {
 
     const sectionIds = ["home", "categories", "how-it-works", "templates", "pricing"];
     const updateActiveOnScroll = () => {
-      setScrolled(window.scrollY > 20);
-      const scrollOffset = 140;
+      setScrolled(window.scrollY > 12);
+      const scrollOffset = 150;
       let current = "#home";
       for (const id of sectionIds) {
         const el = document.getElementById(id);
@@ -90,143 +91,145 @@ function PublicNavbar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 transition-all duration-300 ${
+      className={`sticky top-0 z-50 border-b bg-white transition-shadow duration-200 ${
         scrolled
-          ? "border-b border-[var(--color-border)] bg-white/95 shadow-[0_8px_30px_rgba(48,36,58,0.06)] backdrop-blur-md"
-          : "border-b border-[var(--color-border)]/50 bg-white/85 backdrop-blur-sm"
+          ? "border-[var(--color-border)] shadow-[0_4px_20px_rgba(25,25,25,0.06)]"
+          : "border-[var(--color-border)]"
       }`}
     >
       <motion.div
         style={{ scaleX }}
-        className="h-[2px] w-full origin-left bg-gradient-to-r from-[var(--color-primary)] via-[var(--color-secondary)] to-[var(--color-gold)]"
+        className="h-[2px] w-full origin-left bg-[var(--color-primary)]"
       />
+
       <nav
-        className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 lg:px-8"
+        className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-6 px-5 sm:h-[68px] sm:px-6 lg:h-[84px] lg:px-10"
         aria-label="Main navigation"
       >
+        {/* Left: Brand Logo */}
         <a
           href="#home"
           className="group flex shrink-0 items-center gap-2.5"
           onClick={(e) => handleLinkClick(e, "#home")}
         >
-          <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-dark)] font-serif text-lg font-semibold text-white shadow-xs transition-transform group-hover:scale-105">
-            E
-          </span>
-          <span className="block text-sm font-bold tracking-[0.16em] text-[var(--color-text)]">
-            LIKHiT DIGITAL
+          <img
+            src={brandLogo}
+            alt="LIKHiT DIGITAL"
+            className="size-9 shrink-0 rounded-md object-contain sm:size-10"
+          />
+          <span className="font-display text-lg font-extrabold tracking-[-0.02em] text-[var(--color-text)] sm:text-xl">
+            LIKHiT{" "}
+            <span className="text-[var(--color-primary)]">Digital</span>
           </span>
         </a>
 
-        <div className="hidden items-center gap-1 rounded-full border border-[#E4D9EE] bg-[#F3EDF8] p-1 lg:flex">
-          {links.map((link) => {
-            const isActive = activeHref === link.href;
-            return (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={(e) => handleLinkClick(e, link.href)}
-                className={`type-nav relative whitespace-nowrap rounded-full px-4 py-1.5 transition-colors ${
-                  isActive
-                    ? "font-semibold text-[var(--color-primary)]"
-                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="navActivePill"
-                    transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                    className="absolute inset-0 rounded-full bg-white shadow-[0_2px_10px_rgba(118,83,154,0.12)]"
-                  />
-                )}
-                <span className="relative z-10">{link.label}</span>
-              </a>
-            );
-          })}
-        </div>
-
-        <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
-          <div className="inline-flex rounded-full border border-[#E4D9EE] bg-[#F3EDF8] p-0.5 type-label">
-            <button
-              type="button"
-              onClick={() => setLanguage("en")}
-              className={`rounded-full px-2.5 py-1 transition ${
-                language === "en"
-                  ? "bg-[var(--color-primary)] text-white shadow-xs"
-                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguage("km")}
-              className={`rounded-full px-2.5 py-1 transition ${
-                language === "km"
-                  ? "bg-[var(--color-primary)] text-white shadow-xs"
-                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
-              }`}
-            >
-              ខ្មែរ
-            </button>
+        {/* Right: Navigation Links + Language + Actions */}
+        <div className="hidden items-center gap-8 lg:flex">
+          <div className="flex items-center gap-6">
+            {links.map((link) => {
+              const isActive = activeHref === link.href;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={(e) => handleLinkClick(e, link.href)}
+                  className={`type-nav relative whitespace-nowrap py-2 transition-colors ${
+                    isActive
+                      ? "font-semibold text-[var(--color-primary)]"
+                      : "text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
+                  }`}
+                >
+                  <span>{link.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="navActiveIndicator"
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--color-primary)]"
+                    />
+                  )}
+                </a>
+              );
+            })}
           </div>
 
-          {user ? (
-            <Link
-              to={dashboardTarget}
-              className="type-nav inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-5 py-2 font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
-            >
-              <span>{t.dashboard}</span>
-              <ArrowRight size={14} />
-            </Link>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                to="/login"
-                className="type-nav whitespace-nowrap rounded-full border border-[#E4D9EE] bg-[#FAF7FD] px-4 py-2 font-semibold text-[var(--color-text)] transition hover:border-[var(--color-primary)] hover:bg-[#F3EDF8]"
+          <div className="flex items-center gap-3 border-l border-[var(--color-border)] pl-6">
+            <div className="inline-flex items-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-0.5 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setLanguage("en")}
+                className={`rounded-[4px] px-2.5 py-1 transition ${
+                  language === "en"
+                    ? "bg-white text-[var(--color-text)] shadow-xs"
+                    : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                }`}
               >
-                {t.signIn}
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage("km")}
+                className={`rounded-[4px] px-2.5 py-1 transition ${
+                  language === "km"
+                    ? "bg-white text-[var(--color-text)] shadow-xs"
+                    : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                }`}
+              >
+                ខ្មែរ
+              </button>
+            </div>
+
+            {user ? (
+              <Link
+                to={dashboardTarget}
+                className="type-nav group inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-md bg-[var(--color-primary)] px-5 py-2 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-dark)]"
+              >
+                <span>{t.dashboard}</span>
+                <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
+            ) : (
               <Link
                 to="/register"
-                className="type-nav inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-5 py-2 font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
+                className="type-nav group inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-md bg-[var(--color-primary)] px-5 py-2 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-dark)]"
               >
                 <span>{t.getStarted}</span>
-                <ArrowRight size={14} />
+                <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
+        {/* Mobile Controls */}
         <div className="flex items-center gap-2 lg:hidden">
           <button
             type="button"
             onClick={() => setLanguage(language === "en" ? "km" : "en")}
-            className="type-label rounded-full border border-[var(--color-border)] bg-white px-3 py-2 text-[var(--color-text)]"
+            className="inline-flex h-10 items-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 text-xs font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)]"
           >
             {language === "en" ? "ខ្មែរ" : "EN"}
           </button>
           <button
             type="button"
-            className="grid size-10 place-items-center rounded-xl border border-[var(--color-border)] bg-white text-[var(--color-text)]"
+            className="grid size-10 place-items-center rounded-md border border-[var(--color-border)] bg-white text-[var(--color-text)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
             aria-label={isOpen ? "Close menu" : "Open menu"}
             aria-expanded={isOpen}
             onClick={() => setIsOpen((open) => !open)}
           >
-            {isOpen ? <X size={20} /> : <Menu size={20} />}
+            {isOpen ? <X size={19} /> : <Menu size={19} />}
           </button>
         </div>
       </nav>
 
+      {/* Mobile Dropdown Menu */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25 }}
-            className="overflow-hidden border-t border-[var(--color-border)] bg-white px-5 py-5 lg:hidden"
+            transition={{ duration: 0.22 }}
+            className="overflow-hidden border-t border-[var(--color-border)] bg-white px-5 pb-6 pt-2 shadow-lg lg:hidden"
           >
-            <div className="mx-auto flex max-w-7xl flex-col gap-1">
+            <div className="mx-auto flex max-w-[1280px] flex-col divide-y divide-[var(--color-border)]">
               {links.map((link) => {
                 const isActive = activeHref === link.href;
                 return (
@@ -234,42 +237,38 @@ function PublicNavbar() {
                     key={link.href}
                     href={link.href}
                     onClick={(e) => handleLinkClick(e, link.href)}
-                    className={`type-nav rounded-xl px-4 py-3 ${
+                    className={`type-nav flex min-h-[48px] items-center justify-between py-2.5 transition ${
                       isActive
-                        ? "bg-[var(--color-soft-lavender)] font-semibold text-[var(--color-primary)]"
-                        : "text-[var(--color-text)] hover:bg-[var(--color-soft-lavender)]/60"
+                        ? "font-semibold text-[var(--color-primary)]"
+                        : "text-[var(--color-text)] hover:text-[var(--color-primary)]"
                     }`}
                   >
-                    {link.label}
+                    <span>{link.label}</span>
+                    {isActive && <span className="size-1.5 rounded-full bg-[var(--color-primary)]" />}
                   </a>
                 );
               })}
+            </div>
 
+            <div className="mt-5">
               {user ? (
                 <Link
                   to={dashboardTarget}
-                  className="type-nav mt-3 rounded-full bg-[var(--color-primary)] px-4 py-3 text-center font-semibold text-white"
+                  className="type-nav flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[var(--color-primary)] px-4 py-2.5 font-semibold text-white transition hover:bg-[var(--color-primary-dark)]"
                   onClick={() => setIsOpen(false)}
                 >
-                  {t.dashboard}
+                  <span>{t.dashboard}</span>
+                  <ArrowRight size={15} />
                 </Link>
               ) : (
-                <div className="mt-3 grid grid-cols-2 gap-2.5">
-                  <Link
-                    to="/login"
-                    className="type-nav rounded-full border border-[var(--color-border)] px-4 py-3 text-center font-semibold text-[var(--color-text)]"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {t.signIn}
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="type-nav rounded-full bg-[var(--color-primary)] px-4 py-3 text-center font-semibold text-white"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {t.getStarted}
-                  </Link>
-                </div>
+                <Link
+                  to="/register"
+                  className="type-nav flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[var(--color-primary)] px-4 py-2.5 font-semibold text-white transition hover:bg-[var(--color-primary-dark)]"
+                  onClick={() => setIsOpen(false)}
+                >
+                  <span>{t.getStarted}</span>
+                  <ArrowRight size={15} />
+                </Link>
               )}
             </div>
           </motion.div>

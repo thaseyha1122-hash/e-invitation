@@ -1,5 +1,8 @@
 import {
+  Archive,
+  ArchiveRestore,
   Check,
+  Copy,
   Edit3,
   Eye,
   FolderPlus,
@@ -15,6 +18,11 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../../services/api";
+import {
+  DECORATIVE_ANIMATIONS,
+  ENTRANCE_ANIMATIONS,
+  OPENING_ANIMATIONS,
+} from "../animations/invitationAnimations";
 import InvitationRenderer from "../invitation/InvitationRenderer";
 import EmeraldPalaceTemplate from "../templates/emerald-palace/EmeraldPalaceTemplate";
 import { sampleEmeraldPalaceData } from "../templates/emerald-palace/emeraldPalaceCopy";
@@ -47,8 +55,17 @@ const emptyTemplateForm = {
   previewImages: [],
   isPremium: false,
   price: "0",
-  previewColor: "#8F78A8",
-  accentColor: "#C5A66B",
+  previewColor: "#E52D43",
+  accentColor: "#E52D43",
+  fontFamily: "Cormorant Garamond",
+  backgroundColor: "#FAF6EE",
+  backgroundStyle: "gradient",
+  backgroundImageUrl: "",
+  borderStyle: "classic",
+  openingStyle: "curtain",
+  entranceType: "fadeIn",
+  decorativeEffect: "none",
+  animationSpeed: "normal",
   isFeatured: false,
   isPublished: false,
   displayOrder: 0,
@@ -56,7 +73,7 @@ const emptyTemplateForm = {
 
 function TemplateManager({ onSuccess, onError }) {
   const [templates, setTemplates] = useState([]);
-  const [stats, setStats] = useState({ total: 0, published: 0, draft: 0, free: 0, premium: 0 });
+  const [stats, setStats] = useState({ total: 0, published: 0, draft: 0, archived: 0, free: 0, premium: 0 });
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -87,7 +104,7 @@ function TemplateManager({ onSuccess, onError }) {
         apiRequest("/templates/admin/categories"),
       ]);
       setTemplates(tplRes.data?.templates || []);
-      setStats(tplRes.data?.stats || { total: 0, published: 0, draft: 0, free: 0, premium: 0 });
+      setStats(tplRes.data?.stats || { total: 0, published: 0, draft: 0, archived: 0, free: 0, premium: 0 });
       setCategories(catRes.data || []);
     } catch (err) {
       onError?.(err.message || "Failed to load templates");
@@ -103,8 +120,9 @@ function TemplateManager({ onSuccess, onError }) {
   const filteredTemplates = useMemo(() => {
     const q = search.trim().toLowerCase();
     return templates.filter((t) => {
-      if (statusFilter === "PUBLISHED" && !t.isPublished) return false;
-      if (statusFilter === "DRAFT" && t.isPublished) return false;
+      if (statusFilter === "PUBLISHED" && (!t.isPublished || t.isArchived)) return false;
+      if (statusFilter === "DRAFT" && (t.isPublished || t.isArchived)) return false;
+      if (statusFilter === "ARCHIVED" && !t.isArchived) return false;
       if (pricingFilter === "FREE" && t.isPremium) return false;
       if (pricingFilter === "PREMIUM" && !t.isPremium) return false;
       if (categoryFilter !== "ALL" && t.categoryId !== categoryFilter && t.category !== categoryFilter) {
@@ -130,6 +148,7 @@ function TemplateManager({ onSuccess, onError }) {
   };
 
   const openEditModal = (tpl) => {
+    const cfg = tpl.defaultConfigJson || {};
     setForm({
       id: tpl.id,
       name: tpl.name,
@@ -141,8 +160,17 @@ function TemplateManager({ onSuccess, onError }) {
       previewImages: (tpl.images || []).map((img) => ({ url: img.url, caption: img.caption || "" })),
       isPremium: Boolean(tpl.isPremium),
       price: String(Number(tpl.price || 0)),
-      previewColor: tpl.previewColor || "#8F78A8",
-      accentColor: tpl.accentColor || "#C5A66B",
+      previewColor: tpl.previewColor || "#E52D43",
+      accentColor: tpl.accentColor || "#E52D43",
+      fontFamily: tpl.fontFamily || "Cormorant Garamond",
+      backgroundColor: cfg.backgroundColor || "#FAF6EE",
+      backgroundStyle: cfg.backgroundStyle || "gradient",
+      backgroundImageUrl: cfg.backgroundImageUrl || "",
+      borderStyle: cfg.borderStyle || "classic",
+      openingStyle: cfg.openingStyle || "curtain",
+      entranceType: cfg.entranceType || "fadeIn",
+      decorativeEffect: cfg.decorativeEffect || "none",
+      animationSpeed: cfg.animationSpeed || "normal",
       isFeatured: Boolean(tpl.isFeatured),
       isPublished: Boolean(tpl.isPublished),
       displayOrder: tpl.displayOrder || 0,
@@ -167,6 +195,17 @@ function TemplateManager({ onSuccess, onError }) {
         price: form.isPremium ? Number(form.price || 0) : 0,
         previewColor: form.previewColor,
         accentColor: form.accentColor,
+        fontFamily: form.fontFamily,
+        defaultConfigJson: {
+          backgroundColor: form.backgroundColor,
+          backgroundStyle: form.backgroundStyle,
+          backgroundImageUrl: form.backgroundImageUrl || null,
+          borderStyle: form.borderStyle,
+          openingStyle: form.openingStyle,
+          entranceType: form.entranceType,
+          decorativeEffect: form.decorativeEffect,
+          animationSpeed: form.animationSpeed,
+        },
         isFeatured: form.isFeatured,
         isPublished: form.isPublished,
         displayOrder: Number(form.displayOrder) || 0,
@@ -201,6 +240,33 @@ function TemplateManager({ onSuccess, onError }) {
         : `/templates/${tpl.id}/publish`;
       await apiRequest(endpoint, { method: "POST" });
       onSuccess?.(tpl.isPublished ? "Template unpublished." : "Template published to /templates!");
+      loadData();
+    } catch (err) {
+      onError?.(err.message);
+    }
+  };
+
+  const handleDuplicateTemplate = async (tpl) => {
+    try {
+      await apiRequest(`/templates/${tpl.id}/duplicate`, { method: "POST" });
+      onSuccess?.(`Duplicated "${tpl.name}" as a new draft.`);
+      loadData();
+    } catch (err) {
+      onError?.(err.message);
+    }
+  };
+
+  const handleToggleArchive = async (tpl) => {
+    try {
+      const endpoint = tpl.isArchived
+        ? `/templates/${tpl.id}/restore`
+        : `/templates/${tpl.id}/archive`;
+      await apiRequest(endpoint, { method: "POST" });
+      onSuccess?.(
+        tpl.isArchived
+          ? `"${tpl.name}" restored to Drafts.`
+          : `"${tpl.name}" archived. Existing customer invitations remain unchanged.`
+      );
       loadData();
     } catch (err) {
       onError?.(err.message);
@@ -292,17 +358,18 @@ function TemplateManager({ onSuccess, onError }) {
   return (
     <div className="space-y-6">
       {/* 1. Template Dashboard Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
           { label: "Total Templates", value: stats.total, tone: "text-[var(--color-text)]" },
           { label: "Published", value: stats.published, tone: "text-emerald-700" },
           { label: "Drafts", value: stats.draft, tone: "text-amber-700" },
+          { label: "Archived", value: stats.archived || 0, tone: "text-[#667085]" },
           { label: "Free", value: stats.free, tone: "text-[var(--color-primary-dark)]" },
           { label: "Premium", value: stats.premium, tone: "text-[var(--color-gold-dark)]" },
         ].map((item) => (
           <div
             key={item.label}
-            className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)]/55 p-4"
+            className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-background)]/55 p-4"
           >
             <p className="type-label text-[var(--color-text-muted)]">{item.label}</p>
             <p className={`mt-1 font-serif text-3xl font-semibold ${item.tone}`}>{item.value}</p>
@@ -335,6 +402,7 @@ function TemplateManager({ onSuccess, onError }) {
             <option value="ALL">All Status</option>
             <option value="PUBLISHED">Published</option>
             <option value="DRAFT">Draft</option>
+            <option value="ARCHIVED">Archived</option>
           </select>
 
           <select
@@ -372,7 +440,7 @@ function TemplateManager({ onSuccess, onError }) {
           <button
             type="button"
             onClick={openCreateModal}
-            className="type-label inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-4 py-2 text-white shadow-[0_6px_16px_rgba(118,83,154,0.24)] transition hover:brightness-105"
+            className="type-label inline-flex items-center gap-1.5 rounded-full bg-[#E52D43] px-4 py-2 text-white shadow-[0_6px_16px_rgba(118,83,154,0.24)] transition hover:brightness-105"
           >
             <Plus size={14} /> New Template
           </button>
@@ -381,7 +449,7 @@ function TemplateManager({ onSuccess, onError }) {
 
       {/* Category Management Panel */}
       {showCategories && (
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)]/60 p-5">
+        <div className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-background)]/60 p-5">
           <h3 className="type-card text-[var(--color-text)]">Manage Template Categories</h3>
           <form onSubmit={handleCreateCategory} className="mt-3 flex flex-wrap gap-2.5">
             <input
@@ -401,7 +469,7 @@ function TemplateManager({ onSuccess, onError }) {
             />
             <button
               type="submit"
-              className="type-label rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-5 py-2 text-white shadow-xs transition hover:brightness-105"
+              className="type-label rounded-full bg-[#E52D43] px-5 py-2 text-white shadow-xs transition hover:brightness-105"
             >
               Add Category
             </button>
@@ -432,7 +500,7 @@ function TemplateManager({ onSuccess, onError }) {
                   <>
                     <div>
                       <p className="font-semibold text-[var(--color-text)]">{cat.name}</p>
-                      <p className="text-[11px] text-[var(--color-text-muted)]">
+                      <p className="text-xs text-[var(--color-text-muted)]">
                         {cat._count?.templates || 0} templates
                       </p>
                     </div>
@@ -466,7 +534,7 @@ function TemplateManager({ onSuccess, onError }) {
       {loading ? (
         <p className="py-10 text-center text-sm text-[var(--color-text-muted)]">Loading templates...</p>
       ) : filteredTemplates.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--color-border)] p-10 text-center text-sm text-[var(--color-text-muted)]">
+        <div className="rounded-[12px] border border-dashed border-[var(--color-border)] p-10 text-center text-sm text-[var(--color-text-muted)]">
           No templates match your filters.
         </div>
       ) : (
@@ -474,7 +542,7 @@ function TemplateManager({ onSuccess, onError }) {
           {filteredTemplates.map((tpl) => (
             <article
               key={tpl.id}
-              className="flex flex-col justify-between rounded-2xl border border-[var(--color-border)] bg-white p-4 shadow-xs"
+              className="flex flex-col justify-between rounded-[12px] border border-[var(--color-border)] bg-white p-4 shadow-xs"
             >
               <div>
                 <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-[var(--color-border)]">
@@ -487,23 +555,30 @@ function TemplateManager({ onSuccess, onError }) {
                   ) : (
                     <div
                       className="flex h-full flex-col items-center justify-center p-4 text-center text-white"
-                      style={{ backgroundColor: tpl.previewColor || "#8F78A8" }}
+                      style={{ backgroundColor: tpl.previewColor || "#E52D43" }}
                     >
                       <p className="font-serif text-xl font-semibold">{tpl.name}</p>
-                      <p className="mt-1 text-[11px] opacity-85">{tpl.templateCategory?.name || tpl.category}</p>
+                      <p className="mt-1 text-xs opacity-85">{tpl.templateCategory?.name || tpl.category}</p>
                     </div>
                   )}
 
-                  <div className="absolute left-2.5 top-2.5 flex gap-1.5">
+                  <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                        tpl.isPublished ? "bg-emerald-600 text-white" : "bg-amber-500 text-white"
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        tpl.isArchived
+                          ? "bg-[#475467] text-white"
+                          : tpl.isPublished
+                            ? "bg-emerald-600 text-white"
+                            : "bg-amber-500 text-white"
                       }`}
                     >
-                      {tpl.isPublished ? "Published" : "Draft"}
+                      {tpl.isArchived ? "Archived" : tpl.isPublished ? "Published" : "Draft"}
                     </span>
-                    {tpl.isFeatured && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-text)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--color-gold)]">
+                    <span className="rounded-full bg-[#191919]/80 px-2 py-0.5 text-xs font-semibold text-white">
+                      v{tpl.version || 1}
+                    </span>
+                    {tpl.isFeatured && !tpl.isArchived && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-text)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-gold)]">
                         <Star size={10} /> Featured
                       </span>
                     )}
@@ -556,20 +631,40 @@ function TemplateManager({ onSuccess, onError }) {
                   >
                     <Edit3 size={13} /> Edit
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDuplicateTemplate(tpl)}
+                    title="Duplicate template as draft"
+                    aria-label={`Duplicate ${tpl.name}`}
+                    className="rounded-full border border-[var(--color-border)] p-1.5 text-[var(--color-text-muted)] hover:border-[#191919] hover:text-[#191919]"
+                  >
+                    <Copy size={13} />
+                  </button>
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                  {!tpl.isArchived && (
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePublish(tpl)}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                        tpl.isPublished
+                          ? "bg-[var(--color-background)] text-[var(--color-text-secondary)]"
+                          : "bg-emerald-600 text-white hover:bg-emerald-700"
+                      }`}
+                    >
+                      <Globe size={12} />
+                      {tpl.isPublished ? "Unpublish" : "Publish"}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => handleTogglePublish(tpl)}
-                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                      tpl.isPublished
-                        ? "bg-[var(--color-background)] text-[var(--color-text-secondary)]"
-                        : "bg-emerald-600 text-white hover:bg-emerald-700"
-                    }`}
+                    onClick={() => handleToggleArchive(tpl)}
+                    title={tpl.isArchived ? "Restore to Drafts" : "Archive template"}
+                    aria-label={tpl.isArchived ? `Restore ${tpl.name}` : `Archive ${tpl.name}`}
+                    className="rounded-full p-1.5 text-[var(--color-text-muted)] hover:bg-[#F2F4F7] hover:text-[#191919]"
                   >
-                    <Globe size={12} />
-                    {tpl.isPublished ? "Unpublish" : "Publish"}
+                    {tpl.isArchived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
                   </button>
                   <button
                     type="button"
@@ -822,6 +917,171 @@ function TemplateManager({ onSuccess, onError }) {
                 </label>
               </div>
 
+              {/* Style, Background & Typography */}
+              <div className="space-y-3 rounded-2xl border border-[#EAECF0] bg-[#F7F8FA]/80 p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#E52D43]">
+                  Style & Background
+                </p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#667085]">Font Family</label>
+                    <select
+                      value={form.fontFamily}
+                      onChange={(e) => setForm((f) => ({ ...f, fontFamily: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs"
+                    >
+                      <option value="Cormorant Garamond">Cormorant Garamond</option>
+                      <option value="Playfair Display">Playfair Display</option>
+                      <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                      <option value="Kantumruy Pro">Kantumruy Pro (Khmer)</option>
+                      <option value="Bokor">Bokor (Khmer Royal)</option>
+                      <option value="Moul">Moul (Khmer Display)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#667085]">Frame / Border Style</label>
+                    <select
+                      value={form.borderStyle}
+                      onChange={(e) => setForm((f) => ({ ...f, borderStyle: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs"
+                    >
+                      <option value="classic">Classic</option>
+                      <option value="double">Double Gold</option>
+                      <option value="kbach">Khmer Kbach</option>
+                      <option value="minimal">Minimal Clean</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#667085]">Background Style</label>
+                    <select
+                      value={form.backgroundStyle}
+                      onChange={(e) => setForm((f) => ({ ...f, backgroundStyle: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs"
+                    >
+                      <option value="solid">Solid Color</option>
+                      <option value="gradient">Soft Gradient</option>
+                      <option value="pattern">Kbach Pattern</option>
+                      <option value="image">Full Background Image</option>
+                    </select>
+                  </div>
+                  <label className="flex items-center justify-between rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs font-semibold text-[#667085] sm:mt-5">
+                    Background Color
+                    <input
+                      type="color"
+                      value={form.backgroundColor}
+                      onChange={(e) => setForm((f) => ({ ...f, backgroundColor: e.target.value }))}
+                      className="size-6 cursor-pointer border-0 bg-transparent"
+                    />
+                  </label>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-[#667085]">
+                    Background Image URL (optional)
+                  </label>
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      type="url"
+                      value={form.backgroundImageUrl}
+                      onChange={(e) => setForm((f) => ({ ...f, backgroundImageUrl: e.target.value }))}
+                      placeholder="https://... (pattern or hero backdrop)"
+                      className="w-full min-w-0 rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs"
+                    />
+                    <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-[11px] font-semibold text-[#191919] hover:border-[#E52D43]">
+                      <ImagePlus size={13} />
+                      Upload
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (event) => {
+                          const file = event.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const fd = new FormData();
+                            fd.append("file", file);
+                            const res = await apiRequest("/templates/upload-image", {
+                              method: "POST",
+                              body: fd,
+                            });
+                            setForm((f) => ({ ...f, backgroundImageUrl: res.data.url }));
+                            onSuccess?.("Background image uploaded.");
+                          } catch (err) {
+                            onError?.(err.message);
+                          }
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Animation & Effects */}
+              <div className="space-y-3 rounded-2xl border border-[#EAECF0] bg-[#F7F8FA]/80 p-3.5">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#E52D43]">
+                  <Sparkles size={12} /> Default Animation & Effects
+                </p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#667085]">Opening Style</label>
+                    <select
+                      value={form.openingStyle}
+                      onChange={(e) => setForm((f) => ({ ...f, openingStyle: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs"
+                    >
+                      {OPENING_ANIMATIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#667085]">Entrance Effect</label>
+                    <select
+                      value={form.entranceType}
+                      onChange={(e) => setForm((f) => ({ ...f, entranceType: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs"
+                    >
+                      {ENTRANCE_ANIMATIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#667085]">Decorative Effect</label>
+                    <select
+                      value={form.decorativeEffect}
+                      onChange={(e) => setForm((f) => ({ ...f, decorativeEffect: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs"
+                    >
+                      {DECORATIVE_ANIMATIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#667085]">Animation Speed</label>
+                    <select
+                      value={form.animationSpeed}
+                      onChange={(e) => setForm((f) => ({ ...f, animationSpeed: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs"
+                    >
+                      <option value="slow">Slow & Graceful</option>
+                      <option value="normal">Normal</option>
+                      <option value="fast">Fast & Crisp</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
               <div className="flex flex-wrap gap-5 pt-1 text-sm">
                 <label className="flex items-center gap-2">
                   <input
@@ -846,20 +1106,20 @@ function TemplateManager({ onSuccess, onError }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="type-nav w-full rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] py-3 font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105 disabled:opacity-60"
+                className="type-nav w-full rounded-full bg-[#E52D43] py-3 font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105 disabled:opacity-60"
               >
                 {saving ? "Saving..." : form.id ? "Save Template Changes" : "Create Template"}
               </button>
               </form>
 
               {/* RIGHT: Live Demo */}
-              <div className="flex flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)]">
+              <div className="flex flex-col overflow-hidden rounded-[12px] border border-[var(--color-border)] bg-[var(--color-background)]">
                 <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-white px-4 py-2.5">
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-text)]">
                     Live Demo
                   </span>
                   <div className="flex items-center gap-2">
-                    <div className="inline-flex rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-0.5 text-[11px] font-semibold">
+                    <div className="inline-flex rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-0.5 text-xs font-semibold">
                       <button
                         type="button"
                         onClick={() => setDemoLang("km")}
@@ -888,7 +1148,7 @@ function TemplateManager({ onSuccess, onError }) {
                         to={ADMIN_DEMO_ROUTES[form.slug.trim()]}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--color-text)] hover:bg-[var(--color-background)]"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-white px-2.5 py-1 text-xs font-semibold text-[var(--color-text)] hover:bg-[var(--color-background)]"
                       >
                         <Eye size={12} /> Full Demo
                       </Link>
@@ -1001,10 +1261,10 @@ function TemplateManager({ onSuccess, onError }) {
               </button>
             </div>
             <div
-              className="flex aspect-[4/5] flex-col items-center justify-between rounded-2xl p-7 text-center text-white"
-              style={{ backgroundColor: previewTemplate.previewColor || "#8F78A8" }}
+              className="flex aspect-[4/5] flex-col items-center justify-between rounded-[12px] p-7 text-center text-white"
+              style={{ backgroundColor: previewTemplate.previewColor || "#E52D43" }}
             >
-              <span className="text-[10px] uppercase tracking-[0.24em] text-white/85">
+              <span className="text-xs uppercase tracking-[0.24em] text-white/85">
                 <Sparkles size={14} className="mx-auto mb-2" />
                 {previewTemplate.isPublished ? "Published" : "Draft Preview"}
               </span>

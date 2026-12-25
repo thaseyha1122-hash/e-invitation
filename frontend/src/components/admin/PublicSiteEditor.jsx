@@ -45,21 +45,21 @@ function ImageField({ label, value, onChange, onError }) {
   };
 
   return (
-    <div className="rounded-2xl border border-[#EAE4F1] bg-[#FAF7FD] p-3.5">
+    <div className="rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA] p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-xs font-semibold text-[#302544]">{label}</label>
+        <label className="text-xs font-semibold text-[#191919]">{label}</label>
         <div className="flex items-center gap-1.5">
           {value && (
             <button
               type="button"
               onClick={() => onChange("")}
               title="Reset to default image"
-              className="inline-flex items-center gap-1 rounded-full border border-[#E4D9EE] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#6F627A] hover:text-[#302544]"
+              className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-white px-2.5 py-1 text-xs font-semibold text-[#667085] hover:text-[#191919]"
             >
               <RotateCcw size={11} /> Default
             </button>
           )}
-          <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#76539A] shadow-2xs ring-1 ring-[#E4D9EE] hover:bg-[#F3EDF8]">
+          <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#C91F35] shadow-2xs ring-1 ring-[#EAECF0] hover:bg-[#FFF0F1]">
             <Upload size={11} /> {uploading ? "Processing..." : "Upload"}
             <input type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
           </label>
@@ -67,11 +67,11 @@ function ImageField({ label, value, onChange, onError }) {
       </div>
 
       <div className="mt-2.5 flex items-center gap-3">
-        <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-[#EAE4F1] bg-white">
+        <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-[#EAECF0] bg-white">
           {value ? (
             <img src={value} alt={label} className="h-full w-full object-cover" />
           ) : (
-            <ImageIcon size={18} className="text-[#C8B5D8]" />
+            <ImageIcon size={18} className="text-[#EAECF0]" />
           )}
         </div>
         <input
@@ -79,7 +79,7 @@ function ImageField({ label, value, onChange, onError }) {
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Paste image URL or click Upload"
-          className="w-full rounded-xl border border-[#EAE4F1] bg-white px-3 py-2 text-xs text-[#302544] outline-none focus:border-[#8F78A8]"
+          className="w-full rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs text-[#191919] outline-none focus:border-[#E52D43]"
         />
       </div>
     </div>
@@ -105,22 +105,22 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
     <form onSubmit={onSave} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-[#302544]">Public Site Content &amp; Images</h2>
-          <p className="text-xs text-[#9589A8]">
+          <h2 className="text-base font-semibold text-[#191919]">Public Site Content &amp; Images</h2>
+          <p className="text-[13px] text-[#667085]">
             Edit headlines, descriptions, and photos across every section of the public homepage.
           </p>
         </div>
 
         <button
           type="submit"
-          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
+          className="inline-flex items-center gap-2 rounded-full bg-[#E52D43] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
         >
           <Save size={14} /> Save All Changes
         </button>
       </div>
 
       {/* Section Tabs */}
-      <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-[#E4D9EE] bg-[#FAF7FD] p-1">
+      <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-1">
         {SECTION_TABS.map((tab) => (
           <button
             key={tab.id}
@@ -128,8 +128,8 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
             onClick={() => setSection(tab.id)}
             className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
               section === tab.id
-                ? "bg-gradient-to-r from-[#8F78A8] to-[#76539A] text-white shadow-xs"
-                : "text-[#6F627A] hover:text-[#302544]"
+                ? "bg-[#E52D43] text-white shadow-xs"
+                : "text-[#667085] hover:text-[#191919]"
             }`}
           >
             {tab.label}
@@ -141,50 +141,50 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-[#5A4B66]">Hero Badge</label>
+              <label className="text-xs font-semibold text-[#344054]">Hero Badge</label>
               <input
                 type="text"
                 value={publicSite.heroBadge || ""}
                 onChange={(e) => setField("heroBadge", e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-[#5A4B66]">Highlight Word</label>
+                <label className="text-xs font-semibold text-[#344054]">Highlight Word</label>
                 <input
                   type="text"
                   value={publicSite.heroTitleHighlight || ""}
                   onChange={(e) => setField("heroTitleHighlight", e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                  className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#5A4B66]">Headline Rest</label>
+                <label className="text-xs font-semibold text-[#344054]">Headline Rest</label>
                 <input
                   type="text"
                   value={publicSite.heroTitleRest || ""}
                   onChange={(e) => setField("heroTitleRest", e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                  className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#5A4B66]">Hero Subtitle</label>
+              <label className="text-xs font-semibold text-[#344054]">Hero Subtitle</label>
               <textarea
                 rows={3}
                 value={publicSite.heroSubtitle || ""}
                 onChange={(e) => setField("heroSubtitle", e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#5A4B66]">Primary Button Label</label>
+              <label className="text-xs font-semibold text-[#344054]">Primary Button Label</label>
               <input
                 type="text"
                 value={publicSite.heroCta || ""}
                 onChange={(e) => setField("heroCta", e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
           </div>
@@ -211,44 +211,44 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-[#5A4B66]">Heading Top</label>
+                <label className="text-xs font-semibold text-[#344054]">Heading Top</label>
                 <input
                   type="text"
                   value={publicSite.aboutHeadingTop || ""}
                   onChange={(e) => setField("aboutHeadingTop", e.target.value)}
                   placeholder="Made for real"
-                  className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                  className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#5A4B66]">Heading Accent</label>
+                <label className="text-xs font-semibold text-[#344054]">Heading Accent</label>
                 <input
                   type="text"
                   value={publicSite.aboutHeadingAccent || ""}
                   onChange={(e) => setField("aboutHeadingAccent", e.target.value)}
                   placeholder="celebrations"
-                  className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                  className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#5A4B66]">About Description</label>
+              <label className="text-xs font-semibold text-[#344054]">About Description</label>
               <textarea
                 rows={3}
                 value={publicSite.aboutBody || ""}
                 onChange={(e) => setField("aboutBody", e.target.value)}
                 placeholder="Planning a wedding or family party is busy enough..."
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#5A4B66]">Couple Quote</label>
+              <label className="text-xs font-semibold text-[#344054]">Couple Quote</label>
               <textarea
                 rows={2}
                 value={publicSite.aboutQuote || ""}
                 onChange={(e) => setField("aboutQuote", e.target.value)}
                 placeholder="Our guests loved how easy it was..."
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
           </div>
@@ -275,34 +275,34 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-[#5A4B66]">Heading Top</label>
+                <label className="text-xs font-semibold text-[#344054]">Heading Top</label>
                 <input
                   type="text"
                   value={publicSite.categoriesHeadingTop || ""}
                   onChange={(e) => setField("categoriesHeadingTop", e.target.value)}
                   placeholder="Invitations for"
-                  className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                  className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#5A4B66]">Heading Accent</label>
+                <label className="text-xs font-semibold text-[#344054]">Heading Accent</label>
                 <input
                   type="text"
                   value={publicSite.categoriesHeadingAccent || ""}
                   onChange={(e) => setField("categoriesHeadingAccent", e.target.value)}
                   placeholder="every event"
-                  className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                  className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#5A4B66]">Categories Description</label>
+              <label className="text-xs font-semibold text-[#344054]">Categories Description</label>
               <textarea
                 rows={3}
                 value={publicSite.categoriesBody || ""}
                 onChange={(e) => setField("categoriesBody", e.target.value)}
                 placeholder="From traditional Khmer weddings to engagement parties..."
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
           </div>
@@ -334,33 +334,33 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-[#5A4B66]">Closing CTA Heading</label>
+              <label className="text-xs font-semibold text-[#344054]">Closing CTA Heading</label>
               <input
                 type="text"
                 value={publicSite.ctaHeading || ""}
                 onChange={(e) => setField("ctaHeading", e.target.value)}
                 placeholder="Ready to create your invitation?"
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#5A4B66]">Closing CTA Subtitle</label>
+              <label className="text-xs font-semibold text-[#344054]">Closing CTA Subtitle</label>
               <textarea
                 rows={2}
                 value={publicSite.ctaSub || ""}
                 onChange={(e) => setField("ctaSub", e.target.value)}
                 placeholder="Build your digital invitation in just a few minutes."
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#5A4B66]">Closing CTA Button</label>
+              <label className="text-xs font-semibold text-[#344054]">Closing CTA Button</label>
               <input
                 type="text"
                 value={publicSite.ctaBtn || ""}
                 onChange={(e) => setField("ctaBtn", e.target.value)}
                 placeholder="Get Started"
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
           </div>
@@ -385,30 +385,30 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
       {section === "footer" && (
         <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
           <div>
-            <label className="text-xs font-semibold text-[#5A4B66]">Footer Contact Email</label>
+            <label className="text-xs font-semibold text-[#344054]">Footer Contact Email</label>
             <input
               type="email"
               value={publicSite.contactEmail || ""}
               onChange={(e) => setField("contactEmail", e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+              className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-[#5A4B66]">Footer Location</label>
+            <label className="text-xs font-semibold text-[#344054]">Footer Location</label>
             <input
               type="text"
               value={publicSite.contactLocation || ""}
               onChange={(e) => setField("contactLocation", e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+              className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="text-xs font-semibold text-[#5A4B66]">Footer Description</label>
+            <label className="text-xs font-semibold text-[#344054]">Footer Description</label>
             <input
               type="text"
               value={publicSite.footerDesc || ""}
               onChange={(e) => setField("footerDesc", e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+              className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
             />
           </div>
         </div>

@@ -70,7 +70,7 @@ function OverviewPage() {
       label: t.stats.totalEvents,
       value: events.length,
       icon: CalendarDays,
-      iconClass: "bg-[#F5EFF8] text-[#8F78A8]",
+      iconClass: "bg-[#FFF0F1] text-[#E52D43]",
     },
     {
       label: t.stats.liveInvitations,
@@ -99,26 +99,26 @@ function OverviewPage() {
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#403747] sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-[#191919] sm:text-3xl">
             {t.welcomePrefix}, {user?.fullName?.split(" ")[0] || "Guest"}
           </h1>
-          <p className="mt-1 text-sm text-[#8C7FA0]">{t.subtitle}</p>
+          <p className="mt-1 text-sm text-[#667085]">{t.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           {events[0] && (
             <button
               type="button"
               onClick={() => navigateToSection("guest-invitations")}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#EAE4F1] bg-white px-4 py-2.5 text-xs font-semibold text-[#403747] transition hover:border-[#C8B5D8] hover:bg-[#FAF7FD]"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#EAECF0] bg-white px-4 py-2.5 text-xs font-semibold text-[#191919] transition hover:border-[#EAECF0] hover:bg-[#F7F8FA]"
             >
-              <Send size={14} className="text-[#8F78A8]" />
+              <Send size={14} className="text-[#E52D43]" />
               {t.guestInvitations}
             </button>
           )}
           <button
             type="button"
             onClick={() => setShowCreateEvent(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#8F78A8] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#7A6295]"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#E52D43] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
           >
             <Plus size={15} />
             {t.newEvent}
@@ -131,11 +131,11 @@ function OverviewPage() {
         {stats.map(({ label, value, icon: Icon, iconClass }) => (
           <div
             key={label}
-            className="flex items-center justify-between rounded-2xl border border-[#EAE4F1] bg-white p-4 sm:p-5"
+            className="flex items-center justify-between rounded-[12px] border border-[#EAECF0] bg-white p-4 sm:p-5"
           >
             <div>
-              <p className="text-xs font-medium text-[#8C7FA0]">{label}</p>
-              <p className="mt-1 font-display text-2xl font-bold tracking-tight text-[#403747] sm:text-3xl">
+              <p className="text-xs font-medium text-[#667085]">{label}</p>
+              <p className="mt-1 font-display text-2xl font-bold tracking-tight text-[#191919] sm:text-3xl">
                 {value}
               </p>
             </div>
@@ -152,25 +152,25 @@ function OverviewPage() {
         <div className="space-y-6 lg:col-span-8">
           {/* Next Upcoming Celebration Spotlight */}
           {nextUpcomingEvent && (
-            <div className="rounded-2xl border border-[#EAE4F1] bg-white p-5 sm:p-6">
+            <div className="rounded-[12px] border border-[#EAECF0] bg-white p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F5EFF8] px-2.5 py-1 text-[11px] font-semibold text-[#8F78A8]">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F1] px-2.5 py-1 text-[11px] font-semibold text-[#E52D43]">
                     <Clock size={12} />
                     <span>
                       {language === "km" ? "កម្មវិធីបន្ទាប់" : "Next Celebration"}
                     </span>
                   </div>
-                  <h2 className="text-lg font-bold text-[#403747] sm:text-xl">
+                  <h2 className="text-lg font-bold text-[#191919] sm:text-xl">
                     {nextUpcomingEvent.title}
                   </h2>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#8C7FA0]">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#667085]">
                     <span className="inline-flex items-center gap-1.5">
-                      <CalendarDays size={13} className="text-[#8F78A8]" />
+                      <CalendarDays size={13} className="text-[#E52D43]" />
                       {new Date(nextUpcomingEvent.eventDate).toLocaleDateString()}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <MapPin size={13} className="text-[#8F78A8]" />
+                      <MapPin size={13} className="text-[#E52D43]" />
                       {nextUpcomingEvent.venueName || "Venue not set"}
                     </span>
                   </div>
@@ -185,22 +185,22 @@ function OverviewPage() {
                   ].map((unit) => (
                     <div
                       key={unit.label}
-                      className="min-w-[48px] rounded-xl border border-[#EAE4F1] bg-[#FAF7FD] px-2.5 py-1.5 text-center"
+                      className="min-w-[48px] rounded-xl border border-[#EAECF0] bg-[#F7F8FA] px-2.5 py-1.5 text-center"
                     >
-                      <p className="font-display text-base font-bold text-[#403747]">
+                      <p className="font-display text-base font-bold text-[#191919]">
                         {String(unit.value).padStart(2, "0")}
                       </p>
-                      <p className="text-[10px] font-semibold text-[#9589A8]">{unit.label}</p>
+                      <p className="text-[11px] font-semibold text-[#667085]">{unit.label}</p>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#F1ECF6] pt-4">
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#F7F8FA] pt-4">
                 <button
                   type="button"
                   onClick={() => openEventWorkspace(nextUpcomingEvent.id, "invitation")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#8F78A8] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#7A6295]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#E52D43] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
                 >
                   {t.manage}
                   <ArrowRight size={13} />
@@ -210,7 +210,7 @@ function OverviewPage() {
                     <Link
                       to={`/i/${nextUpcomingEvent.invitation.slug}`}
                       target="_blank"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE4F1] bg-white px-3.5 py-2 text-xs font-semibold text-[#403747] transition hover:bg-[#FAF7FD]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAECF0] bg-white px-3.5 py-2 text-xs font-semibold text-[#191919] transition hover:bg-[#F7F8FA]"
                     >
                       <Eye size={13} />
                       {t.preview}
@@ -221,14 +221,14 @@ function OverviewPage() {
           )}
 
           {/* Events List */}
-          <div className="rounded-2xl border border-[#EAE4F1] bg-white">
-            <div className="flex items-center justify-between border-b border-[#F1ECF6] px-5 py-4">
-              <h2 className="text-sm font-semibold text-[#403747]">{t.celebrations}</h2>
+          <div className="rounded-[12px] border border-[#EAECF0] bg-white">
+            <div className="flex items-center justify-between border-b border-[#F7F8FA] px-5 py-4">
+              <h2 className="text-sm font-semibold text-[#191919]">{t.celebrations}</h2>
               {events.length > 0 && (
                 <button
                   type="button"
                   onClick={() => navigateToSection("events")}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#8F78A8] hover:text-[#6F5A9B]"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#E52D43] hover:text-[#C91F35]"
                 >
                   <span>{language === "km" ? "មើលទាំងអស់" : "View all"}</span>
                   <ArrowRight size={13} />
@@ -239,27 +239,27 @@ function OverviewPage() {
             {loading ? (
               <div className="space-y-3 p-5">
                 {[1, 2, 3].map((n) => (
-                  <div key={n} className="h-16 animate-pulse rounded-xl bg-[#FAF7FD]" />
+                  <div key={n} className="h-16 animate-pulse rounded-xl bg-[#F7F8FA]" />
                 ))}
               </div>
             ) : events.length === 0 ? (
               <div className="p-10 text-center">
-                <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-[#F5EFF8] text-[#8F78A8]">
+                <span className="mx-auto grid size-11 place-items-center rounded-[12px] bg-[#FFF0F1] text-[#E52D43]">
                   <Sparkles size={20} />
                 </span>
-                <h3 className="mt-3 text-base font-semibold text-[#403747]">{t.emptyTitle}</h3>
-                <p className="mt-1 text-xs text-[#8C7FA0]">{t.emptySub}</p>
+                <h3 className="mt-3 text-base font-semibold text-[#191919]">{t.emptyTitle}</h3>
+                <p className="mt-1 text-xs text-[#667085]">{t.emptySub}</p>
                 <button
                   type="button"
                   onClick={() => setShowCreateEvent(true)}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#8F78A8] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#7A6295]"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#E52D43] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
                 >
                   <Plus size={14} />
                   {t.newEvent}
                 </button>
               </div>
             ) : (
-              <div className="divide-y divide-[#F1ECF6]">
+              <div className="divide-y divide-[#F7F8FA]">
                 {recentEvents.map((ev) => {
                   const invUrl = ev.invitation?.slug
                     ? `${window.location.origin}/i/${ev.invitation.slug}`
@@ -273,36 +273,36 @@ function OverviewPage() {
                   return (
                     <div
                       key={ev.id}
-                      className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition hover:bg-[#FAF7FD]/60"
+                      className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition hover:bg-[#F7F8FA]/60"
                     >
                       <div className="flex min-w-0 items-center gap-3.5">
                         {coverImg ? (
                           <img
                             src={coverImg}
                             alt={ev.title}
-                            className="size-11 shrink-0 rounded-xl border border-[#EAE4F1] object-cover"
+                            className="size-11 shrink-0 rounded-xl border border-[#EAECF0] object-cover"
                           />
                         ) : (
-                          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#F5EFF8] font-serif text-base font-bold text-[#8F78A8]">
+                          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#FFF0F1] font-serif text-base font-bold text-[#E52D43]">
                             {(ev.hostNames || ev.title || "E").charAt(0).toUpperCase()}
                           </div>
                         )}
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <h3 className="truncate text-sm font-semibold text-[#403747]">
+                            <h3 className="truncate text-sm font-semibold text-[#191919]">
                               {ev.title}
                             </h3>
                             <span
-                              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                                 isLive
                                   ? "bg-emerald-50 text-emerald-700"
-                                  : "bg-[#F5EFF8] text-[#8F78A8]"
+                                  : "bg-[#FFF0F1] text-[#E52D43]"
                               }`}
                             >
                               {isLive ? t.live : t.draft}
                             </span>
                           </div>
-                          <p className="mt-0.5 truncate text-xs text-[#8C7FA0]">
+                          <p className="mt-0.5 truncate text-xs text-[#667085]">
                             {new Date(ev.eventDate).toLocaleDateString()} ·{" "}
                             {ev.venueName || "Venue not set"} · {ev._count?.guests || 0} guests ·{" "}
                             {ev._count?.rsvps || 0} RSVPs
@@ -316,7 +316,7 @@ function OverviewPage() {
                             type="button"
                             onClick={() => handleCopyUrl(invUrl, ev.id)}
                             title="Copy public link"
-                            className="grid size-8 place-items-center rounded-lg border border-[#EAE4F1] bg-white text-[#6F627A] transition hover:border-[#C8B5D8] hover:text-[#403747]"
+                            className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#667085] transition hover:border-[#EAECF0] hover:text-[#191919]"
                           >
                             {copiedSlug === ev.id ? (
                               <Check size={14} className="text-emerald-600" />
@@ -330,7 +330,7 @@ function OverviewPage() {
                             to={`/i/${ev.invitation.slug}`}
                             target="_blank"
                             title={t.preview}
-                            className="grid size-8 place-items-center rounded-lg border border-[#EAE4F1] bg-white text-[#6F627A] transition hover:border-[#C8B5D8] hover:text-[#403747]"
+                            className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#667085] transition hover:border-[#EAECF0] hover:text-[#191919]"
                           >
                             <Eye size={14} />
                           </Link>
@@ -338,7 +338,7 @@ function OverviewPage() {
                         <button
                           type="button"
                           onClick={() => openEventWorkspace(ev.id, "invitation")}
-                          className="rounded-lg border border-[#EAE4F1] bg-white px-3 py-1.5 text-xs font-semibold text-[#403747] transition hover:border-[#8F78A8] hover:bg-[#FAF7FD]"
+                          className="rounded-lg border border-[#EAECF0] bg-white px-3 py-1.5 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:bg-[#F7F8FA]"
                         >
                           {t.manage}
                         </button>
@@ -354,8 +354,8 @@ function OverviewPage() {
         {/* Right Column: Quick Actions + Recent Activity */}
         <div className="space-y-6 lg:col-span-4">
           {/* Quick Actions */}
-          <div className="rounded-2xl border border-[#EAE4F1] bg-white p-5">
-            <h2 className="text-sm font-semibold text-[#403747]">
+          <div className="rounded-[12px] border border-[#EAECF0] bg-white p-5">
+            <h2 className="text-sm font-semibold text-[#191919]">
               {language === "km" ? "សកម្មភាពរហ័ស" : "Quick Actions"}
             </h2>
             <div className="mt-3 space-y-2">
@@ -383,46 +383,46 @@ function OverviewPage() {
                   key={title}
                   type="button"
                   onClick={onClick}
-                  className="flex w-full items-center justify-between rounded-xl border border-[#F1ECF6] bg-[#FAF7FD]/60 px-3.5 py-2.5 text-left transition hover:border-[#C8B5D8] hover:bg-[#F5EFF8]"
+                  className="flex w-full items-center justify-between rounded-xl border border-[#F7F8FA] bg-[#F7F8FA]/60 px-3.5 py-2.5 text-left transition hover:border-[#EAECF0] hover:bg-[#FFF0F1]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-[#8F78A8] shadow-2xs">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-[#E52D43] shadow-2xs">
                       <Icon size={15} />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-[#403747]">{title}</p>
-                      <p className="truncate text-[11px] text-[#8C7FA0]">{desc}</p>
+                      <p className="truncate text-xs font-semibold text-[#191919]">{title}</p>
+                      <p className="truncate text-[11px] text-[#667085]">{desc}</p>
                     </div>
                   </div>
-                  <ArrowRight size={14} className="shrink-0 text-[#9589A8]" />
+                  <ArrowRight size={14} className="shrink-0 text-[#667085]" />
                 </button>
               ))}
             </div>
           </div>
 
           {/* Recent Activity */}
-          <div className="rounded-2xl border border-[#EAE4F1] bg-white p-5">
+          <div className="rounded-[12px] border border-[#EAECF0] bg-white p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[#403747]">Recent Activity</h2>
-              <span className="text-[11px] font-medium text-[#9589A8]">
+              <h2 className="text-sm font-semibold text-[#191919]">Recent Activity</h2>
+              <span className="text-[11px] font-medium text-[#667085]">
                 {activityFeed.length} updates
               </span>
             </div>
 
             {activityFeed.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#9589A8]">
+              <p className="py-6 text-center text-xs text-[#667085]">
                 No recent activity yet.
               </p>
             ) : (
               <div className="mt-4 space-y-3.5">
                 {activityFeed.slice(0, 6).map((item) => (
                   <div key={item.id} className="flex items-start gap-3">
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-[#C8B5D8]" />
+                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-[#EAECF0]" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-[#403747]">{item.title}</p>
-                      <p className="truncate text-[11px] text-[#8C7FA0]">{item.subtitle}</p>
+                      <p className="truncate text-xs font-semibold text-[#191919]">{item.title}</p>
+                      <p className="truncate text-[11px] text-[#667085]">{item.subtitle}</p>
                     </div>
-                    <span className="shrink-0 text-[10px] text-[#9589A8]">
+                    <span className="shrink-0 text-[11px] text-[#667085]">
                       {new Date(item.createdAt).toLocaleDateString()}
                     </span>
                   </div>

@@ -261,6 +261,33 @@ export const createUser = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: created });
 });
 
+export const resetUserPassword = asyncHandler(async (req, res) => {
+  const newPassword = String(req.body.password || "");
+  if (newPassword.length < 6) {
+    throw new ApiError(400, "New password must be at least 6 characters");
+  }
+
+  const target = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!target) throw new ApiError(404, "User not found");
+
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  await prisma.user.update({
+    where: { id: target.id },
+    data: { passwordHash },
+  });
+
+  await logActivity({
+    userId: req.user.id,
+    action: "ADMIN_RESET_USER_PASSWORD",
+    entityType: "User",
+    entityId: target.id,
+    metadata: { targetEmail: target.email },
+    ipAddress: req.ip,
+  });
+
+  res.json({ success: true, message: "Password updated successfully" });
+});
+
 export const updateUserRole = asyncHandler(async (req, res) => {
   const { role } = req.body;
   if (!["ADMIN", "CUSTOMER"].includes(role)) {

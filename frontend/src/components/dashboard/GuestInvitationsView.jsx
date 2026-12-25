@@ -302,10 +302,10 @@ function GuestInvitationsView({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-[#302544] sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight text-[#191919] sm:text-2xl">
             Guest Invitations
           </h1>
-          <p className="mt-0.5 text-xs text-[#8C7FA0]">
+          <p className="mt-0.5 text-xs text-[#667085]">
             {event.title} · Personal invite links, QR check-in, and guest replies.
           </p>
         </div>
@@ -314,14 +314,14 @@ function GuestInvitationsView({
           <button
             type="button"
             onClick={() => setShowCsvModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#E4D9EE] bg-white px-4 py-2 text-xs font-semibold text-[#302544] transition hover:border-[#8F78A8] hover:bg-[#FAF7FD]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 py-2 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:bg-[#F7F8FA]"
           >
             <Upload size={14} /> Import CSV
           </button>
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-5 py-2 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#E52D43] px-5 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
           >
             <Plus size={15} /> Add Guest
           </button>
@@ -331,21 +331,21 @@ function GuestInvitationsView({
       {/* 5 Overview KPI Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {[
-          { label: "Total Guests", value: stats.total, icon: Users, badge: "bg-[#F3EDF8] text-[#76539A]" },
+          { label: "Total Guests", value: stats.total, icon: Users, badge: "bg-[#FFF0F1] text-[#C91F35]" },
           { label: "Sent", value: stats.sent, icon: Send, badge: "bg-sky-50 text-sky-700" },
           { label: "Going", value: stats.confirmed, icon: CheckCircle2, badge: "bg-emerald-50 text-emerald-700" },
           { label: "Pending", value: stats.pending, icon: QrCode, badge: "bg-amber-50 text-amber-700" },
-          { label: "Checked In", value: stats.checkedIn, icon: UserCheck, badge: "bg-[#F3EDF8] text-[#5F4080]" },
+          { label: "Checked In", value: stats.checkedIn, icon: UserCheck, badge: "bg-[#FFF0F1] text-[#C91F35]" },
         ].map(({ label, value, icon: Icon, badge }) => (
           <div
             key={label}
-            className="flex items-center justify-between rounded-3xl border border-[#EAE4F1] bg-white p-4 shadow-[0_6px_20px_rgba(48,36,58,0.03)] transition hover:-translate-y-0.5 hover:border-[#C8B5D8] hover:shadow-[0_12px_28px_rgba(48,36,58,0.06)]"
+            className="flex items-center justify-between rounded-3xl border border-[#EAECF0] bg-white p-4 shadow-[0_6px_20px_rgba(48,36,58,0.03)] transition hover:-translate-y-0.5 hover:border-[#EAECF0] hover:shadow-[0_12px_28px_rgba(48,36,58,0.06)]"
           >
             <div>
-              <p className="text-xs font-semibold text-[#8C7FA0]">{label}</p>
-              <p className="mt-1 font-display text-2xl font-bold text-[#302544]">{value}</p>
+              <p className="text-xs font-semibold text-[#667085]">{label}</p>
+              <p className="mt-1 font-display text-2xl font-bold text-[#191919]">{value}</p>
             </div>
-            <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${badge}`}>
+            <span className={`grid size-10 shrink-0 place-items-center rounded-[12px] ${badge}`}>
               <Icon size={18} />
             </span>
           </div>
@@ -355,15 +355,15 @@ function GuestInvitationsView({
       {/* QR Check-In Verifier */}
       <form
         onSubmit={handleScanCheckIn}
-        className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#EAE4F1] bg-gradient-to-r from-[#FAF7FD] to-white p-4"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#EAECF0] bg-gradient-to-r from-[#F7F8FA] to-white p-4"
       >
         <div className="flex items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[#F3EDF8] text-[#76539A]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-[#FFF0F1] text-[#C91F35]">
             <ScanLine size={18} />
           </span>
           <div>
-            <p className="text-sm font-semibold text-[#302544]">Quick QR Check-In</p>
-            <p className="text-xs text-[#8C7FA0]">
+            <p className="text-sm font-semibold text-[#191919]">Quick QR Check-In</p>
+            <p className="text-xs text-[#667085]">
               Scan or paste a guest&apos;s code or invite link to check them in.
             </p>
           </div>
@@ -375,12 +375,12 @@ function GuestInvitationsView({
             value={scanInput}
             onChange={(e) => setScanInput(e.target.value)}
             placeholder="Paste code or /invite/..."
-            className="w-full rounded-full border border-[#E4D9EE] bg-white px-4 py-2 text-xs outline-none focus:border-[#8F78A8] sm:w-64"
+            className="w-full rounded-full border border-[#EAECF0] bg-white px-4 py-2 text-xs outline-none focus:border-[#E52D43] sm:w-64"
           />
           <button
             type="submit"
             disabled={checkingIn}
-            className="rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-5 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105 disabled:opacity-60"
+            className="rounded-full bg-[#E52D43] px-5 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105 disabled:opacity-60"
           >
             {checkingIn ? "Checking..." : "Check In"}
           </button>
@@ -388,12 +388,12 @@ function GuestInvitationsView({
       </form>
 
       {/* Guest Table Card with Integrated Toolbar */}
-      <div className="overflow-hidden rounded-3xl border border-[#EAE4F1] bg-white shadow-[0_6px_24px_rgba(48,36,58,0.03)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE4F1] p-4">
+      <div className="overflow-hidden rounded-3xl border border-[#EAECF0] bg-white shadow-[0_6px_24px_rgba(48,36,58,0.03)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECF0] p-4">
           <div className="relative">
             <Search
               size={14}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9589A8]"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#667085]"
             />
             <input
               type="text"
@@ -403,7 +403,7 @@ function GuestInvitationsView({
                 setPage(1);
               }}
               placeholder="Search name, phone, code..."
-              className="w-64 rounded-full border border-[#E4D9EE] bg-[#FAF7FD] py-2 pl-9 pr-4 text-xs outline-none focus:border-[#8F78A8] focus:bg-white"
+              className="w-64 rounded-full border border-[#EAECF0] bg-[#F7F8FA] py-2 pl-9 pr-4 text-xs outline-none focus:border-[#E52D43] focus:bg-white"
             />
           </div>
 
@@ -414,7 +414,7 @@ function GuestInvitationsView({
                 setGroupFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-full border border-[#E4D9EE] bg-white px-3.5 py-2 text-xs font-medium text-[#302544]"
+              className="rounded-full border border-[#EAECF0] bg-white px-3.5 py-2 text-xs font-medium text-[#191919]"
             >
               <option value="ALL">All Groups</option>
               {GROUP_OPTIONS.map((grp) => (
@@ -430,7 +430,7 @@ function GuestInvitationsView({
                 setRsvpFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-full border border-[#E4D9EE] bg-white px-3.5 py-2 text-xs font-medium text-[#302544]"
+              className="rounded-full border border-[#EAECF0] bg-white px-3.5 py-2 text-xs font-medium text-[#191919]"
             >
               <option value="ALL">All Replies</option>
               <option value="ATTENDING">Going</option>
@@ -443,7 +443,7 @@ function GuestInvitationsView({
         <div className="overflow-x-auto">
         <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-[#EAE4F1] bg-[#F7F4FA]/70 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
+            <tr className="border-b border-[#EAECF0] bg-[#F7F8FA]/70 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#667085]">
               <th className="w-12 px-4 py-3.5">No</th>
               <th className="px-4 py-3.5">Guest Name</th>
               <th className="px-4 py-3.5">Group</th>
@@ -456,10 +456,10 @@ function GuestInvitationsView({
               <th className="px-4 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EAE4F1]">
+          <tbody className="divide-y divide-[#EAECF0]">
             {paginated.length === 0 ? (
               <tr>
-                <td colSpan={10} className="px-4 py-12 text-center text-sm text-[#9589A8]">
+                <td colSpan={10} className="px-4 py-12 text-center text-sm text-[#667085]">
                   No guests found. Add your first guest or import a CSV list.
                 </td>
               </tr>
@@ -467,26 +467,26 @@ function GuestInvitationsView({
               paginated.map((g, idx) => {
                 const rsvpStatus = g.rsvps?.[0]?.status || "PENDING";
                 return (
-                  <tr key={g.id} className="hover:bg-[#F7F4FA]/40">
-                    <td className="px-4 py-3.5 text-xs font-semibold text-[#8C7FA0]">
+                  <tr key={g.id} className="hover:bg-[#F7F8FA]/40">
+                    <td className="px-4 py-3.5 text-xs font-semibold text-[#667085]">
                       {(currentPage - 1) * PAGE_SIZE + idx + 1}
                     </td>
                     <td className="px-4 py-3.5">
-                      <p className="font-semibold text-[#302544]">{g.fullName}</p>
+                      <p className="font-semibold text-[#191919]">{g.fullName}</p>
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="inline-flex rounded-full bg-[#F3EDF8] px-2.5 py-0.5 text-[11px] font-semibold text-[#76539A]">
+                      <span className="inline-flex rounded-full bg-[#FFF0F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#C91F35]">
                         {g.groupName || "Other"}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-xs font-semibold text-[#302544]">
+                    <td className="px-4 py-3.5 text-xs font-semibold text-[#191919]">
                       {g.maxSeats ?? 1}
                     </td>
-                    <td className="px-4 py-3.5 text-xs text-[#7A6F8E]">
+                    <td className="px-4 py-3.5 text-xs text-[#667085]">
                       <p>{g.phone || "—"}</p>
-                      {g.email && <p className="text-[#9589A8]">{g.email}</p>}
+                      {g.email && <p className="text-[#667085]">{g.email}</p>}
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-xs font-semibold text-[#76539A]">
+                    <td className="px-4 py-3.5 font-mono text-xs font-semibold text-[#C91F35]">
                       {g.inviteCode || "—"}
                     </td>
                     <td className="px-4 py-3.5">
@@ -494,7 +494,7 @@ function GuestInvitationsView({
                         className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                           g.invitationSentAt
                             ? "bg-emerald-50 text-emerald-700"
-                            : "bg-[#F3EDF8] text-[#76539A]"
+                            : "bg-[#FFF0F1] text-[#C91F35]"
                         }`}
                       >
                         {g.invitationSentAt ? "Sent" : "Ready"}
@@ -522,7 +522,7 @@ function GuestInvitationsView({
                         <button
                           type="button"
                           onClick={() => handleCheckInGuest(g)}
-                          className="rounded-full border border-[#E4D9EE] bg-[#FAF7FD] px-2.5 py-1 text-[11px] font-semibold text-[#302544] hover:border-[#8F78A8]"
+                          className="rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-2.5 py-1 text-[11px] font-semibold text-[#191919] hover:border-[#E52D43]"
                         >
                           Check In
                         </button>
@@ -537,8 +537,8 @@ function GuestInvitationsView({
                           aria-label={g.invitationSent ? "Invitation sent" : "Mark sent and copy link"}
                           className={`grid h-9 w-9 place-items-center rounded-full border transition ${
                             g.invitationSent || copiedId === g.id
-                              ? "border-[#6F4E9C] bg-[#6F4E9C] text-white"
-                              : "border-[#EAE4F1] bg-white text-[#5E5870] hover:border-[#8F78A8] hover:text-[#302544]"
+                              ? "border-[#E52D43] bg-[#E52D43] text-white"
+                              : "border-[#EAECF0] bg-white text-[#667085] hover:border-[#E52D43] hover:text-[#191919]"
                           }`}
                         >
                           <CheckCheck size={16} />
@@ -549,7 +549,7 @@ function GuestInvitationsView({
                           onClick={() => setShareGuest(g)}
                           title="QR code & share link"
                           aria-label="Open guest QR code"
-                          className="grid h-9 w-9 place-items-center rounded-full border border-[#EAE4F1] bg-white text-[#302544] transition hover:border-[#8F78A8]"
+                          className="grid h-9 w-9 place-items-center rounded-full border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43]"
                         >
                           <QrCode size={16} />
                         </button>
@@ -563,14 +563,14 @@ function GuestInvitationsView({
                             title="More actions"
                             aria-label="More guest actions"
                             aria-expanded={openMenuGuestId === g.id}
-                            className="grid h-9 w-9 place-items-center rounded-full border border-[#EAE4F1] bg-white text-[#302544] transition hover:border-[#8F78A8]"
+                            className="grid h-9 w-9 place-items-center rounded-full border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43]"
                           >
                             <MoreVertical size={16} />
                           </button>
 
                           {openMenuGuestId === g.id && (
                             <div
-                              className={`absolute right-0 z-30 w-44 rounded-2xl border border-[#EAE4F1] bg-white p-1.5 shadow-xl ${
+                              className={`absolute right-0 z-30 w-44 rounded-[12px] border border-[#EAECF0] bg-white p-1.5 shadow-xl ${
                                 idx >= paginated.length - 2 && paginated.length > 2
                                   ? "bottom-11"
                                   : "top-11"
@@ -582,9 +582,9 @@ function GuestInvitationsView({
                                   setOpenMenuGuestId(null);
                                   openEditModal(g);
                                 }}
-                                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#302544] transition hover:bg-[#FAF7FD]"
+                                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[#191919] transition hover:bg-[#F7F8FA]"
                               >
-                                <Edit3 size={14} className="text-[#5E5870]" />
+                                <Edit3 size={14} className="text-[#667085]" />
                                 <span>កែសម្រួលភ្ញៀវ</span>
                               </button>
                               <button
@@ -614,7 +614,7 @@ function GuestInvitationsView({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-[#9589A8]">
+        <div className="flex items-center justify-between text-xs text-[#667085]">
           <span>
             Page {currentPage} of {totalPages}
           </span>
@@ -623,7 +623,7 @@ function GuestInvitationsView({
               type="button"
               disabled={currentPage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="grid size-8 place-items-center rounded-lg border border-[#EAE4F1] bg-white disabled:opacity-40"
+              className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] bg-white disabled:opacity-40"
             >
               <ChevronLeft size={14} />
             </button>
@@ -631,7 +631,7 @@ function GuestInvitationsView({
               type="button"
               disabled={currentPage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="grid size-8 place-items-center rounded-lg border border-[#EAE4F1] bg-white disabled:opacity-40"
+              className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] bg-white disabled:opacity-40"
             >
               <ChevronRight size={14} />
             </button>
@@ -645,7 +645,7 @@ function GuestInvitationsView({
           <QRCodeCanvas
             value={getGuestUrl(qrTarget)}
             size={512}
-            fgColor="#302544"
+            fgColor="#191919"
             bgColor="#FFFFFF"
             includeMargin
             level="M"
@@ -656,21 +656,21 @@ function GuestInvitationsView({
       {/* Add / Edit Guest Modal */}
       {showAddModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#302544]/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/55 p-4 backdrop-blur-xs"
           onClick={() => setShowAddModal(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-[#EAE4F1] bg-white p-6 shadow-2xl"
+            className="w-full max-w-md rounded-[12px] border border-[#EAECF0] bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-4">
-              <h3 className="text-base font-semibold text-[#302544]">
+              <h3 className="text-base font-semibold text-[#191919]">
                 {editingGuest ? "Edit Guest" : "Add Guest"}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="grid size-8 place-items-center rounded-full border border-[#EAE4F1]"
+                className="grid size-8 place-items-center rounded-full border border-[#EAECF0]"
               >
                 <X size={15} />
               </button>
@@ -678,47 +678,47 @@ function GuestInvitationsView({
 
             <form onSubmit={handleSaveGuest} className="space-y-3.5">
               <div>
-                <label className="text-xs font-semibold text-[#5A4B66]">Full Name *</label>
+                <label className="text-xs font-semibold text-[#344054]">Full Name *</label>
                 <input
                   type="text"
                   required
                   value={guestForm.fullName}
                   onChange={(e) => setGuestForm((f) => ({ ...f, fullName: e.target.value }))}
                   placeholder="Dara Sok"
-                  className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                  className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">Phone</label>
+                  <label className="text-xs font-semibold text-[#344054]">Phone</label>
                   <input
                     type="tel"
                     value={guestForm.phone}
                     onChange={(e) => setGuestForm((f) => ({ ...f, phone: e.target.value }))}
                     placeholder="012 345 678"
-                    className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">Email (optional)</label>
+                  <label className="text-xs font-semibold text-[#344054]">Email (optional)</label>
                   <input
                     type="email"
                     value={guestForm.email}
                     onChange={(e) => setGuestForm((f) => ({ ...f, email: e.target.value }))}
                     placeholder="guest@example.com"
-                    className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">Guest Group</label>
+                  <label className="text-xs font-semibold text-[#344054]">Guest Group</label>
                   <select
                     value={guestForm.groupName}
                     onChange={(e) => setGuestForm((f) => ({ ...f, groupName: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[#EAE4F1] bg-white px-3.5 py-2.5 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3.5 py-2.5 text-sm"
                   >
                     {GROUP_OPTIONS.map((grp) => (
                       <option key={grp} value={grp}>
@@ -728,25 +728,25 @@ function GuestInvitationsView({
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">Allocated Seats</label>
+                  <label className="text-xs font-semibold text-[#344054]">Allocated Seats</label>
                   <input
                     type="number"
                     min={1}
                     max={50}
                     value={guestForm.maxSeats}
                     onChange={(e) => setGuestForm((f) => ({ ...f, maxSeats: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                   />
                 </div>
               </div>
 
               {editingGuest && (
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">RSVP Status</label>
+                  <label className="text-xs font-semibold text-[#344054]">RSVP Status</label>
                   <select
                     value={guestForm.rsvpStatus}
                     onChange={(e) => setGuestForm((f) => ({ ...f, rsvpStatus: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[#EAE4F1] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#8F78A8]"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                   >
                     <option value="PENDING">Pending</option>
                     <option value="ATTENDING">Going (Attending)</option>
@@ -756,7 +756,7 @@ function GuestInvitationsView({
               )}
 
               <div>
-                <label className="text-xs font-semibold text-[#5A4B66]">
+                <label className="text-xs font-semibold text-[#344054]">
                   Personal Message (optional)
                 </label>
                 <textarea
@@ -764,14 +764,14 @@ function GuestInvitationsView({
                   value={guestForm.notes}
                   onChange={(e) => setGuestForm((f) => ({ ...f, notes: e.target.value }))}
                   placeholder="We would be honored to celebrate with you!"
-                  className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3.5 py-2 text-sm outline-none focus:border-[#8F78A8]"
+                  className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] py-2.5 text-sm font-semibold text-white shadow-xs transition hover:brightness-105 disabled:opacity-60"
+                className="w-full rounded-full bg-[#E52D43] py-2.5 text-sm font-semibold text-white shadow-xs transition hover:brightness-105 disabled:opacity-60"
               >
                 {submitting ? "Saving..." : editingGuest ? "Save Changes" : "Create Guest Invitation"}
               </button>
@@ -783,37 +783,37 @@ function GuestInvitationsView({
       {/* CSV Import Modal */}
       {showCsvModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#302544]/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/55 p-4 backdrop-blur-xs"
           onClick={() => setShowCsvModal(false)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border border-[#EAE4F1] bg-white p-6 shadow-2xl"
+            className="w-full max-w-lg rounded-[12px] border border-[#EAECF0] bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3">
-              <h3 className="text-base font-semibold text-[#302544]">Import Guests from CSV</h3>
+              <h3 className="text-base font-semibold text-[#191919]">Import Guests from CSV</h3>
               <button
                 type="button"
                 onClick={() => setShowCsvModal(false)}
-                className="grid size-8 place-items-center rounded-full border border-[#EAE4F1]"
+                className="grid size-8 place-items-center rounded-full border border-[#EAECF0]"
               >
                 <X size={15} />
               </button>
             </div>
-            <p className="text-xs text-[#9589A8]">
-              Format per line: <code className="text-[#76539A]">Full Name, Phone, Email, Group, Seats</code>
+            <p className="text-xs text-[#667085]">
+              Format per line: <code className="text-[#C91F35]">Full Name, Phone, Email, Group, Seats</code>
             </p>
             <form onSubmit={handleImportCsv} className="mt-3 space-y-4">
               <textarea
                 rows={6}
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
-                className="w-full rounded-xl border border-[#EAE4F1] p-3 font-mono text-xs outline-none focus:border-[#8F78A8]"
+                className="w-full rounded-xl border border-[#EAECF0] p-3 font-mono text-xs outline-none focus:border-[#E52D43]"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] py-2.5 text-sm font-semibold text-white"
+                className="w-full rounded-full bg-[#E52D43] py-2.5 text-sm font-semibold text-white"
               >
                 {submitting ? "Importing..." : "Import Guests"}
               </button>

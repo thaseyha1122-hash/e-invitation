@@ -31,7 +31,7 @@ function ToastNotification({ toast, onClose }) {
           type="button"
           onClick={onClose}
           aria-label="Dismiss notification"
-          className="rounded-lg p-1 text-[#9589A8] transition hover:bg-[#FAF7FD] hover:text-[#403747]"
+          className="rounded-md p-1 text-[var(--color-text-muted)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text)]"
         >
           <X size={14} />
         </button>

@@ -5,6 +5,32 @@ import asyncHandler from "../utils/asyncHandler.js";
 import { logActivity } from "../utils/activityLog.js";
 import { assertEventAccess, slugify } from "../utils/ownership.js";
 
+function buildTemplateSnapshot(template) {
+  return {
+    id: template.id,
+    slug: template.slug,
+    name: template.name,
+    category: template.category,
+    version: template.version || 1,
+    previewColor: template.previewColor,
+    accentColor: template.accentColor,
+    fontFamily: template.fontFamily,
+    coverImageUrl: template.coverImageUrl || null,
+    defaultConfigJson: template.defaultConfigJson || null,
+    capturedAt: new Date().toISOString(),
+  };
+}
+
+function attachUpdateStatus(invitation) {
+  if (!invitation) return invitation;
+  const masterVersion = invitation.template?.version || 1;
+  const lockedVersion = invitation.templateVersion || 1;
+  return {
+    ...invitation,
+    hasTemplateUpdate: masterVersion > lockedVersion,
+  };
+}
+
 async function buildUniqueSlug(baseText) {
   const base = slugify(baseText) || "evora-event";
   const candidate = `${base}-${crypto.randomBytes(2).toString("hex")}`;
@@ -24,6 +50,7 @@ export const getPublicInvitation = asyncHandler(async (req, res) => {
           slug: true,
           name: true,
           category: true,
+          version: true,
           previewColor: true,
           accentColor: true,
           fontFamily: true,
@@ -139,7 +166,7 @@ export const getInvitationByEvent = asyncHandler(async (req, res) => {
     },
   });
 
-  res.json({ success: true, data: invitation });
+  res.json({ success: true, data: attachUpdateStatus(invitation) });
 });
 
 export const upsertInvitation = asyncHandler(async (req, res) => {
@@ -156,12 +183,24 @@ export const upsertInvitation = asyncHandler(async (req, res) => {
     where: { eventId: event.id },
   });
 
+  const switchingTemplate = !existing || existing.templateId !== template.id;
+  if (switchingTemplate && req.user.role !== "ADMIN" && (!template.isPublished || template.isArchived)) {
+    throw new ApiError(403, "Only published templates can be selected for customer events");
+  }
+
   const slug = req.body.slug || existing?.slug || (await buildUniqueSlug(event.title));
+  const snapshotData = switchingTemplate
+    ? {
+        templateVersion: template.version || 1,
+        templateSnapshotJson: buildTemplateSnapshot(template),
+      }
+    : {};
 
   const invitation = await prisma.invitation.upsert({
     where: { eventId: event.id },
     update: {
       templateId: req.body.templateId,
+      ...snapshotData,
       ...(req.body.slug ? { slug: req.body.slug } : {}),
       ...(req.body.language ? { language: req.body.language } : {}),
       ...(req.body.customDataJson !== undefined ? { customDataJson: req.body.customDataJson } : {}),
@@ -174,6 +213,8 @@ export const upsertInvitation = asyncHandler(async (req, res) => {
     create: {
       eventId: event.id,
       templateId: req.body.templateId,
+      templateVersion: template.version || 1,
+      templateSnapshotJson: buildTemplateSnapshot(template),
       slug,
       language: req.body.language || "BILINGUAL",
       customDataJson: req.body.customDataJson || {},
@@ -186,7 +227,7 @@ export const upsertInvitation = asyncHandler(async (req, res) => {
     include: { template: true },
   });
 
-  res.status(existing ? 200 : 201).json({ success: true, data: invitation });
+  res.status(existing ? 200 : 201).json({ success: true, data: attachUpdateStatus(invitation) });
 });
 
 export const updateInvitation = asyncHandler(async (req, res) => {
@@ -199,13 +240,34 @@ export const updateInvitation = asyncHandler(async (req, res) => {
 
   await assertEventAccess(existing.eventId, req.user);
 
+  // Whitelist editable invitation fields so customers cannot alter ownership or template snapshot state
+  const {
+    slug,
+    language,
+    customDataJson,
+    themeOverridesJson,
+    musicUrl,
+    showCountdown,
+    showGallery,
+    showRsvp,
+  } = req.body;
+
   const updated = await prisma.invitation.update({
     where: { id: existing.id },
-    data: req.body,
+    data: {
+      ...(slug !== undefined ? { slug } : {}),
+      ...(language !== undefined ? { language } : {}),
+      ...(customDataJson !== undefined ? { customDataJson } : {}),
+      ...(themeOverridesJson !== undefined ? { themeOverridesJson } : {}),
+      ...(musicUrl !== undefined ? { musicUrl: musicUrl || null } : {}),
+      ...(showCountdown !== undefined ? { showCountdown: Boolean(showCountdown) } : {}),
+      ...(showGallery !== undefined ? { showGallery: Boolean(showGallery) } : {}),
+      ...(showRsvp !== undefined ? { showRsvp: Boolean(showRsvp) } : {}),
+    },
     include: { template: true },
   });
 
-  res.json({ success: true, data: updated });
+  res.json({ success: true, data: attachUpdateStatus(updated) });
 });
 
 export const publishInvitation = asyncHandler(async (req, res) => {

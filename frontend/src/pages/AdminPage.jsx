@@ -1,4 +1,4 @@
-﻿import {
+import {
   Activity,
   CalendarDays,
   CheckCircle2,
@@ -24,6 +24,7 @@
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import brandLogo from "../assets/logo/logo.png";
 import ToastNotification from "../components/layout/ToastNotification";
 import AdminAnalytics from "../components/admin/AdminAnalytics";
 import CustomerTable from "../components/admin/CustomerTable";
@@ -79,20 +80,46 @@ const adminCopy = {
   },
 };
 
-const navItems = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { id: "users", label: "User Management", icon: UserCog },
-  { id: "roles", label: "Roles & Permissions", icon: KeyRound },
-  { id: "customers", label: "Customers", icon: Users },
-  { id: "events", label: "Events", icon: CalendarDays },
-  { id: "categories", label: "Event Categories", icon: Layers },
-  { id: "templates", label: "Templates", icon: LayoutTemplate },
-  { id: "payments", label: "Payments", icon: CreditCard },
-  { id: "public-site", label: "Public Site", icon: Globe },
-  { id: "settings", label: "Settings", icon: Settings },
-  { id: "logs", label: "Audit Logs", icon: Activity },
-  { id: "profile", label: "My Profile", icon: User },
+const navGroups = [
+  {
+    title: "MAIN",
+    items: [{ id: "dashboard", label: "Dashboard", icon: LayoutDashboard }],
+  },
+  {
+    title: "MANAGEMENT",
+    items: [
+      { id: "users", label: "User Management", icon: UserCog },
+      { id: "roles", label: "Roles & Permissions", icon: KeyRound },
+    ],
+  },
+  {
+    title: "PLATFORM",
+    items: [
+      { id: "customers", label: "Customers", icon: Users },
+      { id: "events", label: "Events", icon: CalendarDays },
+      { id: "categories", label: "Event Categories", icon: Layers },
+      { id: "templates", label: "Templates", icon: LayoutTemplate },
+    ],
+  },
+  {
+    title: "FINANCE",
+    items: [{ id: "payments", label: "Payments", icon: CreditCard }],
+  },
+  {
+    title: "WEBSITE",
+    items: [{ id: "public-site", label: "Public Site", icon: Globe }],
+  },
+  {
+    title: "SYSTEM",
+    items: [
+      { id: "settings", label: "Settings", icon: Settings },
+      { id: "logs", label: "Audit Logs", icon: Activity },
+      { id: "profile", label: "My Profile", icon: User },
+    ],
+  },
 ];
+
+const navItems = navGroups.flatMap((g) => g.items);
 
 function AdminPage() {
   const { user, logout } = useAuth();
@@ -258,6 +285,20 @@ function AdminPage() {
     }
   };
 
+  const handleResetUserPassword = async (targetUser, password) => {
+    try {
+      await apiRequest(`/admin/users/${targetUser.id}/password`, {
+        method: "PATCH",
+        body: JSON.stringify({ password }),
+      });
+      showToast(`Password reset for ${targetUser.fullName}.`);
+      return true;
+    } catch (err) {
+      setError(err.message || "Failed to reset password");
+      return false;
+    }
+  };
+
   const handleChangeUserRole = async (targetUser, nextRole) => {
     try {
       const res = await apiRequest(`/admin/users/${targetUser.id}/role`, {
@@ -336,29 +377,31 @@ function AdminPage() {
     localizedNavItems.find((item) => item.id === activeTab)?.label || t.nav.dashboard;
 
   return (
-    <div className="flex min-h-screen bg-[#F7F4FA] text-[#302544]">
-      {/* Full-Height Desktop Sidebar */}
+    <div className="flex min-h-screen bg-[#F7F8FA] text-[#191919]">
+      {/* Dark Charcoal Desktop Sidebar */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[#EAE4F1] bg-white transition-all duration-200 lg:flex ${
-          sidebarCollapsed ? "w-[76px]" : "w-64"
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col bg-[#191919] text-[#D1D5DB] transition-all duration-200 lg:flex ${
+          sidebarCollapsed ? "w-[72px]" : "w-[256px]"
         }`}
       >
-        {/* Logo & Brand inside Sidebar Top */}
+        {/* Logo & Brand */}
         <div
-          className={`flex h-16 items-center border-b border-[#EAE4F1] px-4 ${
+          className={`flex h-16 items-center border-b border-white/10 px-4 ${
             sidebarCollapsed ? "justify-center" : "gap-3"
           }`}
         >
           <Link to="/" className="flex items-center gap-3 overflow-hidden">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#8F78A8] to-[#76539A] text-sm font-bold text-white shadow-xs">
-              E
-            </span>
+            <img
+              src={brandLogo}
+              alt="LIKHiT DIGITAL"
+              className="size-9 shrink-0 rounded-lg bg-white object-contain p-0.5"
+            />
             {!sidebarCollapsed && (
               <div className="min-w-0">
-                <span className="block truncate text-xs font-bold tracking-[0.18em] text-[#302544]">
-                  LIKHiT DIGITAL
+                <span className="block truncate font-display text-base font-extrabold tracking-[-0.01em] text-white">
+                  LIKHiT <span className="text-[#E52D43]">Digital</span>
                 </span>
-                <span className="block truncate text-[10px] font-medium tracking-[0.1em] text-[#9589A8]">
+                <span className="block truncate text-xs font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">
                   {t.subtitle}
                 </span>
               </div>
@@ -366,40 +409,57 @@ function AdminPage() {
           </Link>
         </div>
 
-        {/* Sidebar Navigation */}
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Admin navigation">
-          {localizedNavItems.map(({ id, label, icon: Icon }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveTab(id)}
-                title={sidebarCollapsed ? label : undefined}
-                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition ${
-                  active
-                    ? "bg-gradient-to-r from-[#8F78A8] to-[#76539A] font-semibold text-white shadow-[0_6px_16px_rgba(118,83,154,0.28)]"
-                    : "font-medium text-[#6F627A] hover:bg-[#F3EDF8] hover:text-[#302544]"
-                } ${sidebarCollapsed ? "justify-center px-2" : ""}`}
-              >
-                <Icon size={18} className={`shrink-0 ${active ? "text-white" : "text-[#8B79B9]"}`} />
-                {!sidebarCollapsed && <span className="truncate">{label}</span>}
-              </button>
-            );
-          })}
+        {/* Grouped Sidebar Navigation */}
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Admin navigation">
+          {navGroups.map((group) => (
+            <div key={group.title}>
+              {!sidebarCollapsed && (
+                <p className="mb-1.5 px-3 text-xs font-bold uppercase tracking-[0.14em] text-[#9CA3AF]">
+                  {group.title}
+                </p>
+              )}
+              <div className="space-y-0.5">
+                {group.items.map(({ id, label: defaultLabel, icon: Icon }) => {
+                  const label = t.nav[id] || defaultLabel;
+                  const active = activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setActiveTab(id)}
+                      title={sidebarCollapsed ? label : undefined}
+                      className={`group relative flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition ${
+                        active
+                          ? "bg-[#E52D43] font-semibold text-white"
+                          : "font-medium text-[#D1D5DB] hover:bg-white/8 hover:text-white"
+                      } ${sidebarCollapsed ? "justify-center px-0" : ""}`}
+                    >
+                      <Icon
+                        size={17}
+                        className={`shrink-0 ${
+                          active ? "text-white" : "text-[#9CA3AF] group-hover:text-white"
+                        }`}
+                      />
+                      {!sidebarCollapsed && <span className="truncate">{label}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        {/* Sidebar Bottom */}
-        <div className="border-t border-[#EAE4F1] p-3">
+        {/* Sign Out Bottom */}
+        <div className="border-t border-white/10 p-3">
           <button
             type="button"
             onClick={logout}
-            title={sidebarCollapsed ? "Sign Out" : undefined}
-            className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#7A6F8E] hover:bg-rose-50 hover:text-rose-600 ${
-              sidebarCollapsed ? "justify-center px-2" : ""
+            title={sidebarCollapsed ? t.signOut : undefined}
+            className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#D1D5DB] transition hover:bg-[#E52D43]/15 hover:text-[#E52D43] ${
+              sidebarCollapsed ? "justify-center px-0" : ""
             }`}
           >
-            <LogOut size={18} className="shrink-0" />
+            <LogOut size={17} className="shrink-0" />
             {!sidebarCollapsed && <span>{t.signOut}</span>}
           </button>
         </div>
@@ -408,95 +468,122 @@ function AdminPage() {
       {/* Mobile Drawer Sidebar */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 flex bg-[#302544]/45 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-50 flex bg-[#191919]/60 backdrop-blur-xs lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
-            className="flex h-full w-64 flex-col bg-white shadow-2xl"
+            className="flex h-full w-[260px] flex-col bg-[#191919] text-[#D1D5DB] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex h-16 items-center justify-between border-b border-[#EAE4F1] px-4">
+            <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
               <Link to="/" className="flex items-center gap-2.5">
-                <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-[#8F78A8] to-[#76539A] text-sm font-bold text-white">
-                  E
-                </span>
+                <img
+                  src={brandLogo}
+                  alt="LIKHiT DIGITAL"
+                  className="size-8 shrink-0 rounded-lg bg-white object-contain p-0.5"
+                />
                 <div>
-                  <span className="block text-xs font-bold tracking-[0.16em] text-[#302544]">
-                    LIKHiT DIGITAL
+                  <span className="block font-display text-sm font-extrabold text-white">
+                    LIKHiT <span className="text-[#E52D43]">Digital</span>
                   </span>
-                  <span className="block text-[10px] font-medium text-[#9589A8]">
-                    ADMIN CONTROL
+                  <span className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">
+                    {t.subtitle}
                   </span>
                 </div>
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg p-1 text-[#9589A8]"
+                className="rounded-md p-1.5 text-[#9CA3AF] hover:bg-white/10 hover:text-white"
                 aria-label="Close menu"
               >
                 <X size={18} />
               </button>
             </div>
-            <nav className="flex-1 space-y-1 p-3">
-              {localizedNavItems.map(({ id, label, icon: Icon }) => {
-                const active = activeTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm ${
-                      active
-                        ? "bg-gradient-to-r from-[#8F78A8] to-[#76539A] font-semibold text-white shadow-[0_6px_16px_rgba(118,83,154,0.28)]"
-                        : "font-medium text-[#6F627A] hover:bg-[#F3EDF8] hover:text-[#302544]"
-                    }`}
-                  >
-                    <Icon size={18} className={active ? "text-white" : "text-[#8B79B9]"} />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
+            <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+              {navGroups.map((group) => (
+                <div key={group.title}>
+                  <p className="mb-1.5 px-3 text-xs font-bold uppercase tracking-[0.14em] text-[#9CA3AF]">
+                    {group.title}
+                  </p>
+                  <div className="space-y-0.5">
+                    {group.items.map(({ id, label: defaultLabel, icon: Icon }) => {
+                      const label = t.nav[id] || defaultLabel;
+                      const active = activeTab === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => {
+                            setActiveTab(id);
+                            setMobileMenuOpen(false);
+                          }}
+                          className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition ${
+                            active
+                              ? "bg-[#E52D43] font-semibold text-white"
+                              : "font-medium text-[#D1D5DB] hover:bg-white/8 hover:text-white"
+                          }`}
+                        >
+                          <Icon size={17} className={active ? "text-white" : "text-[#9CA3AF]"} />
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </nav>
+            <div className="border-t border-white/10 p-3">
+              <button
+                type="button"
+                onClick={logout}
+                className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#D1D5DB] hover:bg-[#E52D43]/15 hover:text-[#E52D43]"
+              >
+                <LogOut size={17} />
+                <span>{t.signOut}</span>
+              </button>
+            </div>
           </aside>
         </div>
       )}
 
       {/* Right Column: Top Header + Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-[#EAE4F1] bg-white/95 backdrop-blur-md">
-          <div className="flex h-16 items-center justify-between gap-4 px-4 lg:px-8">
+        <header className="sticky top-0 z-30 border-b border-[#EAECF0] bg-white/95 backdrop-blur-md">
+          <div className="flex h-[68px] items-center justify-between gap-4 px-4 lg:px-8">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="grid size-9 place-items-center rounded-xl border border-[#EAE4F1] bg-white text-[#302544] hover:border-[#8B79B9] hover:bg-[#F7F4FA] lg:hidden"
+                className="grid size-10 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43] lg:hidden"
                 aria-label="Open menu"
               >
-                <Menu size={18} />
+                <Menu size={19} />
               </button>
               <button
                 type="button"
                 onClick={() => setSidebarCollapsed((c) => !c)}
-                className="hidden size-9 place-items-center rounded-xl border border-[#EAE4F1] bg-white text-[#302544] hover:border-[#8B79B9] hover:bg-[#F7F4FA] lg:grid"
+                className="hidden size-10 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43] lg:grid"
                 aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                 title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               >
-                <Menu size={18} />
+                <Menu size={19} />
               </button>
-              <span className="text-sm font-semibold text-[#302544]">{activeNavLabel}</span>
+              <span className="text-lg font-bold tracking-[-0.015em] text-[#191919]">
+                {activeNavLabel}
+              </span>
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-3">
-              <div className="inline-flex rounded-xl border border-[#EAE4F1] bg-[#F7F4FA] p-0.5 text-xs font-semibold">
+              {/* Language Switcher */}
+              <div className="inline-flex h-10 items-center rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-1 text-[13px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setLanguage("en")}
-                  className={`rounded-lg px-2.5 py-1 ${
-                    language === "en" ? "bg-white text-[#302544] shadow-xs" : "text-[#9589A8]"
+                  className={`rounded-md px-3 py-1 transition ${
+                    language === "en"
+                      ? "bg-white text-[#191919] shadow-xs"
+                      : "text-[#667085] hover:text-[#191919]"
                   }`}
                 >
                   EN
@@ -504,46 +591,54 @@ function AdminPage() {
                 <button
                   type="button"
                   onClick={() => setLanguage("km")}
-                  className={`rounded-lg px-2.5 py-1 ${
-                    language === "km" ? "bg-white text-[#302544] shadow-xs" : "text-[#9589A8]"
+                  className={`rounded-md px-3 py-1 transition ${
+                    language === "km"
+                      ? "bg-white text-[#191919] shadow-xs"
+                      : "text-[#667085] hover:text-[#191919]"
                   }`}
                 >
                   ខ្មែរ
                 </button>
               </div>
-              <Link
-                to="/dashboard"
-                className="hidden rounded-xl border border-[#EAE4F1] px-3.5 py-2 text-xs font-semibold text-[#302544] hover:border-[#8B79B9] hover:text-[#6F5A9B] sm:inline-block"
-              >
-                {t.customerView}
-              </Link>
+
+              {/* Public Site Button */}
               <Link
                 to="/"
-                className="hidden px-2.5 py-2 text-xs font-medium text-[#9589A8] hover:text-[#302544] md:inline-block"
+                className="hidden h-10 items-center gap-2 rounded-lg border border-[#EAECF0] bg-white px-4 text-[13px] font-semibold text-[#191919] transition hover:border-[#191919] md:inline-flex"
               >
-                {t.publicSiteLink}
+                <ExternalLink size={15} className="text-[#667085]" />
+                <span>{t.publicSiteLink}</span>
               </Link>
 
+              <span className="hidden h-6 w-px bg-[#EAECF0] md:block" aria-hidden="true" />
+
+              {/* Admin Profile Button */}
               <button
                 type="button"
                 onClick={() => setActiveTab("profile")}
                 title="My Profile"
-                className="flex items-center gap-2 rounded-full border border-[#EAE4F1] bg-[#F7F4FA] py-1 pl-1.5 pr-3 transition hover:border-[#8F78A8] hover:bg-[#F3EDF8]"
+                className="flex h-10 items-center gap-2.5 rounded-lg border border-[#EAECF0] bg-white py-1 pl-1.5 pr-3.5 text-left transition hover:border-[#E52D43] hover:bg-[#FFF0F1]/60"
               >
-                <span className="grid size-7 place-items-center rounded-full bg-gradient-to-br from-[#8F78A8] to-[#76539A] text-xs font-semibold text-white">
+                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-[#E52D43] text-sm font-bold text-white">
                   {userInitial}
                 </span>
-                <span className="hidden text-xs font-semibold text-[#302544] sm:inline">
-                  {user?.fullName}
-                </span>
+                <div className="hidden leading-tight sm:block">
+                  <span className="block max-w-[140px] truncate text-[13px] font-semibold text-[#191919]">
+                    {user?.fullName || "Administrator"}
+                  </span>
+                  <span className="block text-[11px] font-medium text-[#667085]">
+                    {user?.role || "ADMIN"}
+                  </span>
+                </div>
               </button>
 
               <button
                 type="button"
                 onClick={logout}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE4F1] bg-white px-3 py-2 text-xs font-semibold text-[#302544] hover:border-[#8B79B9] hover:text-[#6F5A9B] lg:hidden"
+                className="grid size-10 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43] hover:text-[#C91F35] lg:hidden"
+                aria-label={t.signOut}
               >
-                <LogOut size={14} />
+                <LogOut size={16} />
               </button>
             </div>
           </div>
@@ -552,7 +647,7 @@ function AdminPage() {
         {/* Main Content Area */}
         <main className="min-w-0 flex-1 p-5 lg:p-8">
           {error && (
-            <div className="mb-5 flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <div className="mb-5 flex items-center justify-between rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               <span>{error}</span>
               <button type="button" onClick={() => setError("")} className="text-rose-500">
                 <X size={16} />
@@ -564,10 +659,10 @@ function AdminPage() {
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {[1, 2, 3, 4].map((n) => (
-                  <div key={n} className="h-24 animate-pulse rounded-2xl border border-[#EAE4F1] bg-white" />
+                  <div key={n} className="h-24 animate-pulse rounded-[12px] border border-[#EAECF0] bg-white" />
                 ))}
               </div>
-              <div className="h-64 animate-pulse rounded-2xl border border-[#EAE4F1] bg-white" />
+              <div className="h-64 animate-pulse rounded-[12px] border border-[#EAECF0] bg-white" />
             </div>
           ) : (
             <>
@@ -575,8 +670,10 @@ function AdminPage() {
               {activeTab === "dashboard" && (
                 <div className="space-y-6">
                   <div>
-                    <h1 className="text-xl font-semibold text-[#302544]">Dashboard Overview</h1>
-                    <p className="text-xs text-[#9589A8]">
+                    <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#191919]">
+                      Dashboard Overview
+                    </h1>
+                    <p className="mt-0.5 text-sm text-[#667085]">
                       Real-time platform metrics, growth trends, and recent activity.
                     </p>
                   </div>
@@ -591,14 +688,14 @@ function AdminPage() {
                     ].map(({ label, value, icon: Icon }) => (
                       <div
                         key={label}
-                        className="flex items-center justify-between rounded-2xl border border-[#EAE4F1] bg-white p-5"
+                        className="flex items-center justify-between rounded-[12px] border border-[#EAECF0] bg-white p-5"
                       >
                         <div>
-                          <p className="text-xs font-medium text-[#9589A8]">{label}</p>
-                          <p className="mt-1.5 text-2xl font-bold text-[#302544]">{value}</p>
+                          <p className="text-[13px] font-medium text-[#667085]">{label}</p>
+                          <p className="mt-1.5 text-3xl font-bold text-[#191919]">{value}</p>
                         </div>
-                        <span className="grid size-10 place-items-center rounded-xl bg-[#F7F4FA] text-[#8B79B9]">
-                          <Icon size={19} />
+                        <span className="grid size-11 place-items-center rounded-xl bg-[#F7F8FA] text-[#E52D43]">
+                          <Icon size={20} />
                         </span>
                       </div>
                     ))}
@@ -614,13 +711,13 @@ function AdminPage() {
                     ].map(({ label, value, icon: Icon }) => (
                       <div
                         key={label}
-                        className="flex items-center justify-between rounded-2xl border border-[#EAE4F1] bg-white px-5 py-4"
+                        className="flex items-center justify-between rounded-[12px] border border-[#EAECF0] bg-white px-5 py-4"
                       >
                         <div>
-                          <p className="text-xs font-medium text-[#9589A8]">{label}</p>
-                          <p className="mt-1 text-xl font-bold text-[#302544]">{value}</p>
+                          <p className="text-[13px] font-medium text-[#667085]">{label}</p>
+                          <p className="mt-1 text-2xl font-bold text-[#191919]">{value}</p>
                         </div>
-                        <Icon size={17} className="text-[#9589A8]" />
+                        <Icon size={17} className="text-[#667085]" />
                       </div>
                     ))}
                   </div>
@@ -630,19 +727,19 @@ function AdminPage() {
 
                   {/* Recent Activity 2x2 Grid */}
                   <div className="grid gap-4 lg:grid-cols-2">
-                    <div className="rounded-2xl border border-[#EAE4F1] bg-white p-5">
-                      <h3 className="text-sm font-semibold text-[#302544]">Recent Customers</h3>
-                      <div className="mt-3 divide-y divide-[#EAE4F1]">
+                    <div className="rounded-[12px] border border-[#EAECF0] bg-white p-5">
+                      <h3 className="text-sm font-semibold text-[#191919]">Recent Customers</h3>
+                      <div className="mt-3 divide-y divide-[#EAECF0]">
                         {customers.slice(0, 4).length === 0 ? (
-                          <p className="py-4 text-xs text-[#9589A8]">No recent registrations.</p>
+                          <p className="py-4 text-[13px] text-[#667085]">No recent registrations.</p>
                         ) : (
                           customers.slice(0, 4).map((c) => (
                             <div key={c.id} className="flex items-center justify-between py-2.5 text-xs">
                               <div>
-                                <p className="font-semibold text-[#302544]">{c.fullName}</p>
-                                <p className="text-[#9589A8]">{c.email}</p>
+                                <p className="font-semibold text-[#191919]">{c.fullName}</p>
+                                <p className="text-[#667085]">{c.email}</p>
                               </div>
-                              <span className="text-[#9589A8]">
+                              <span className="text-[#667085]">
                                 {new Date(c.createdAt).toLocaleDateString()}
                               </span>
                             </div>
@@ -651,19 +748,19 @@ function AdminPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-[#EAE4F1] bg-white p-5">
-                      <h3 className="text-sm font-semibold text-[#302544]">Recent Events</h3>
-                      <div className="mt-3 divide-y divide-[#EAE4F1]">
+                    <div className="rounded-[12px] border border-[#EAECF0] bg-white p-5">
+                      <h3 className="text-sm font-semibold text-[#191919]">Recent Events</h3>
+                      <div className="mt-3 divide-y divide-[#EAECF0]">
                         {events.slice(0, 4).length === 0 ? (
-                          <p className="py-4 text-xs text-[#9589A8]">No events created yet.</p>
+                          <p className="py-4 text-[13px] text-[#667085]">No events created yet.</p>
                         ) : (
                           events.slice(0, 4).map((ev) => (
                             <div key={ev.id} className="flex items-center justify-between py-2.5 text-xs">
                               <div>
-                                <p className="font-semibold text-[#302544]">{ev.title}</p>
-                                <p className="text-[#9589A8]">{ev.user?.fullName}</p>
+                                <p className="font-semibold text-[#191919]">{ev.title}</p>
+                                <p className="text-[#667085]">{ev.user?.fullName}</p>
                               </div>
-                              <span className="rounded-full bg-[#F7F4FA] px-2.5 py-0.5 font-semibold text-[#6F5A9B]">
+                              <span className="rounded-full bg-[#F7F8FA] px-2.5 py-0.5 font-semibold text-[#C91F35]">
                                 {ev.status}
                               </span>
                             </div>
@@ -672,40 +769,40 @@ function AdminPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-[#EAE4F1] bg-white p-5">
-                      <h3 className="text-sm font-semibold text-[#302544]">Recent Payments</h3>
-                      <div className="mt-3 divide-y divide-[#EAE4F1]">
+                    <div className="rounded-[12px] border border-[#EAECF0] bg-white p-5">
+                      <h3 className="text-sm font-semibold text-[#191919]">Recent Payments</h3>
+                      <div className="mt-3 divide-y divide-[#EAECF0]">
                         {payments.slice(0, 4).length === 0 ? (
-                          <p className="py-4 text-xs text-[#9589A8]">No payment records yet.</p>
+                          <p className="py-4 text-[13px] text-[#667085]">No payment records yet.</p>
                         ) : (
                           payments.slice(0, 4).map((p) => (
                             <div key={p.id} className="flex items-center justify-between py-2.5 text-xs">
                               <div>
-                                <p className="font-semibold text-[#302544]">
+                                <p className="font-semibold text-[#191919]">
                                   ${Number(p.amount)} {p.currency} · {p.method}
                                 </p>
-                                <p className="text-[#9589A8]">{p.user?.fullName}</p>
+                                <p className="text-[#667085]">{p.user?.fullName}</p>
                               </div>
-                              <span className="font-semibold text-[#302544]">{p.status}</span>
+                              <span className="font-semibold text-[#191919]">{p.status}</span>
                             </div>
                           ))
                         )}
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-[#EAE4F1] bg-white p-5">
-                      <h3 className="text-sm font-semibold text-[#302544]">Recent Admin Activity</h3>
-                      <div className="mt-3 divide-y divide-[#EAE4F1]">
+                    <div className="rounded-[12px] border border-[#EAECF0] bg-white p-5">
+                      <h3 className="text-sm font-semibold text-[#191919]">Recent Admin Activity</h3>
+                      <div className="mt-3 divide-y divide-[#EAECF0]">
                         {logs.slice(0, 4).length === 0 ? (
-                          <p className="py-4 text-xs text-[#9589A8]">No activity logs yet.</p>
+                          <p className="py-4 text-[13px] text-[#667085]">No activity logs yet.</p>
                         ) : (
                           logs.slice(0, 4).map((log) => (
                             <div key={log.id} className="flex items-center justify-between py-2.5 text-xs">
                               <div>
-                                <p className="font-semibold text-[#302544]">{log.action}</p>
-                                <p className="text-[#9589A8]">{log.user?.email || "System"}</p>
+                                <p className="font-semibold text-[#191919]">{log.action}</p>
+                                <p className="text-[#667085]">{log.user?.email || "System"}</p>
                               </div>
-                              <span className="text-[#9589A8]">
+                              <span className="text-[#667085]">
                                 {new Date(log.createdAt).toLocaleDateString()}
                               </span>
                             </div>
@@ -719,7 +816,7 @@ function AdminPage() {
 
               {/* User Management */}
               {activeTab === "users" && (
-                <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
+                <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
                   <UserRoleManager
                     mode="users"
                     users={users}
@@ -728,13 +825,14 @@ function AdminPage() {
                     onChangeRole={handleChangeUserRole}
                     onToggleStatus={handleToggleCustomer}
                     onDeleteUser={handleDeleteCustomer}
+                    onResetPassword={handleResetUserPassword}
                   />
                 </div>
               )}
 
               {/* Roles & Permissions */}
               {activeTab === "roles" && (
-                <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
+                <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
                   <UserRoleManager
                     mode="roles"
                     users={users}
@@ -748,7 +846,7 @@ function AdminPage() {
 
               {/* 6. Customers Table */}
               {activeTab === "customers" && (
-                <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
+                <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
                   <CustomerTable
                     customers={customers}
                     onToggleStatus={handleToggleCustomer}
@@ -760,30 +858,30 @@ function AdminPage() {
 
               {/* Events */}
               {activeTab === "events" && (
-                <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
+                <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-base font-semibold text-[#302544]">All Customer Events</h2>
-                      <p className="text-xs text-[#9589A8]">{filteredEvents.length} events</p>
+                      <h2 className="text-base font-semibold text-[#191919]">All Customer Events</h2>
+                      <p className="text-[13px] text-[#667085]">{filteredEvents.length} events</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5">
                       <div className="relative">
                         <Search
                           size={14}
-                          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9589A8]"
+                          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#667085]"
                         />
                         <input
                           type="text"
                           value={eventSearch}
                           onChange={(e) => setEventSearch(e.target.value)}
                           placeholder="Search event or owner..."
-                          className="rounded-xl border border-[#EAE4F1] bg-[#F7F4FA]/60 py-2 pl-9 pr-3.5 text-xs outline-none focus:border-[#8B79B9] focus:bg-white"
+                          className="rounded-xl border border-[#EAECF0] bg-[#F7F8FA]/60 py-2 pl-9 pr-3.5 text-xs outline-none focus:border-[#E52D43] focus:bg-white"
                         />
                       </div>
                       <select
                         value={eventStatusFilter}
                         onChange={(e) => setEventStatusFilter(e.target.value)}
-                        className="rounded-xl border border-[#EAE4F1] bg-white px-3 py-2 text-xs font-medium text-[#302544]"
+                        className="rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs font-medium text-[#191919]"
                       >
                         <option value="ALL">All Status</option>
                         <option value="PUBLISHED">Published</option>
@@ -792,26 +890,26 @@ function AdminPage() {
                     </div>
                   </div>
 
-                  <div className="divide-y divide-[#EAE4F1] rounded-2xl border border-[#EAE4F1]">
+                  <div className="divide-y divide-[#EAECF0] rounded-[12px] border border-[#EAECF0]">
                     {filteredEvents.length === 0 ? (
-                      <p className="p-8 text-center text-sm text-[#9589A8]">No events found.</p>
+                      <p className="p-8 text-center text-sm text-[#667085]">No events found.</p>
                     ) : (
                       filteredEvents.map((ev) => (
                         <div key={ev.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
                           <div>
                             <div className="flex items-center gap-2">
-                              <p className="font-semibold text-[#302544]">{ev.title}</p>
+                              <p className="font-semibold text-[#191919]">{ev.title}</p>
                               <span
-                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                   ev.status === "PUBLISHED"
                                     ? "bg-emerald-50 text-emerald-700"
-                                    : "bg-[#F7F4FA] text-[#9589A8]"
+                                    : "bg-[#F7F8FA] text-[#667085]"
                                 }`}
                               >
                                 {ev.status}
                               </span>
                             </div>
-                            <p className="mt-0.5 text-xs text-[#9589A8]">
+                            <p className="mt-0.5 text-[13px] text-[#667085]">
                               Owner: {ev.user?.fullName} ({ev.user?.email}) · {ev.eventType?.nameEn} ·{" "}
                               {new Date(ev.eventDate).toLocaleDateString()}
                             </p>
@@ -821,7 +919,7 @@ function AdminPage() {
                             <Link
                               to={`/i/${ev.invitation.slug}`}
                               target="_blank"
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE4F1] px-3.5 py-2 text-xs font-semibold text-[#302544] hover:border-[#8B79B9]"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#191919] hover:border-[#E52D43]"
                             >
                               View Live ({ev.invitation.viewCount} views) <ExternalLink size={13} />
                             </Link>
@@ -835,39 +933,39 @@ function AdminPage() {
 
               {/* Event Categories */}
               {activeTab === "categories" && (
-                <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
+                <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
                   <EventCategoryManager onSuccess={showToast} onError={setError} />
                 </div>
               )}
 
               {/* 7. Templates */}
               {activeTab === "templates" && (
-                <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
+                <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
                   <TemplateManager onSuccess={showToast} onError={setError} />
                 </div>
               )}
 
               {/* Payments */}
               {activeTab === "payments" && (
-                <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
-                  <h2 className="mb-4 text-base font-semibold text-[#302544]">Payments &amp; Verification</h2>
-                  <div className="divide-y divide-[#EAE4F1] rounded-2xl border border-[#EAE4F1]">
+                <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
+                  <h2 className="mb-4 text-base font-semibold text-[#191919]">Payments &amp; Verification</h2>
+                  <div className="divide-y divide-[#EAECF0] rounded-[12px] border border-[#EAECF0]">
                     {payments.length === 0 ? (
-                      <p className="p-8 text-center text-sm text-[#9589A8]">No payment transactions recorded.</p>
+                      <p className="p-8 text-center text-sm text-[#667085]">No payment transactions recorded.</p>
                     ) : (
                       payments.map((p) => (
                         <div key={p.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
                           <div>
-                            <p className="font-semibold text-[#302544]">
+                            <p className="font-semibold text-[#191919]">
                               ${Number(p.amount).toLocaleString()} {p.currency} · {p.method}
                             </p>
-                            <p className="mt-0.5 text-xs text-[#9589A8]">
+                            <p className="mt-0.5 text-[13px] text-[#667085]">
                               {p.user?.fullName} ({p.user?.email}) · Ref: {p.referenceCode || "N/A"}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
                             <span
-                              className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                              className={`rounded-full px-3 py-1 text-xs font-semibold ${
                                 p.status === "PAID"
                                   ? "bg-emerald-50 text-emerald-700"
                                   : p.status === "PENDING"
@@ -882,7 +980,7 @@ function AdminPage() {
                                 <button
                                   type="button"
                                   onClick={() => handlePaymentStatus(p.id, "PAID")}
-                                  className="rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
+                                  className="rounded-full bg-[#E52D43] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
                                 >
                                   Verify Paid
                                 </button>
@@ -905,7 +1003,7 @@ function AdminPage() {
 
               {/* Public Site Content */}
               {activeTab === "public-site" && (
-                <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
+                <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
                   <PublicSiteEditor
                     publicSite={publicSite}
                     setPublicSite={setPublicSite}
@@ -917,56 +1015,56 @@ function AdminPage() {
 
               {/* Settings */}
               {activeTab === "settings" && (
-                <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
+                <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
                   <form onSubmit={handleSaveSettings} className="max-w-xl space-y-5">
-                    <h2 className="text-base font-semibold text-[#302544]">Platform Settings</h2>
+                    <h2 className="text-base font-semibold text-[#191919]">Platform Settings</h2>
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
+                      <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#667085]">
                         Platform Name
                       </label>
                       <input
                         type="text"
                         value={generalSettings.siteName}
                         onChange={(e) => setGeneralSettings((s) => ({ ...s, siteName: e.target.value }))}
-                        className="mt-1.5 w-full rounded-xl border border-[#EAE4F1] px-4 py-2.5 text-sm outline-none focus:border-[#8B79B9]"
+                        className="mt-1.5 w-full rounded-xl border border-[#EAECF0] px-4 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#9589A8]">
+                      <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#667085]">
                         Support Email
                       </label>
                       <input
                         type="email"
                         value={generalSettings.supportEmail}
                         onChange={(e) => setGeneralSettings((s) => ({ ...s, supportEmail: e.target.value }))}
-                        className="mt-1.5 w-full rounded-xl border border-[#EAE4F1] px-4 py-2.5 text-sm outline-none focus:border-[#8B79B9]"
+                        className="mt-1.5 w-full rounded-xl border border-[#EAECF0] px-4 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                       />
                     </div>
-                    <label className="flex items-center gap-3 text-sm text-[#302544]">
+                    <label className="flex items-center gap-3 text-sm text-[#191919]">
                       <input
                         type="checkbox"
                         checked={Boolean(generalSettings.allowPublicRegistration)}
                         onChange={(e) =>
                           setGeneralSettings((s) => ({ ...s, allowPublicRegistration: e.target.checked }))
                         }
-                        className="size-4 accent-[#8B79B9]"
+                        className="size-4 accent-[#E52D43]"
                       />
                       Allow public customer registration
                     </label>
-                    <label className="flex items-center gap-3 text-sm text-[#302544]">
+                    <label className="flex items-center gap-3 text-sm text-[#191919]">
                       <input
                         type="checkbox"
                         checked={Boolean(generalSettings.maintenanceMode)}
                         onChange={(e) =>
                           setGeneralSettings((s) => ({ ...s, maintenanceMode: e.target.checked }))
                         }
-                        className="size-4 accent-[#8B79B9]"
+                        className="size-4 accent-[#E52D43]"
                       />
                       Enable maintenance mode banner
                     </label>
                     <button
                       type="submit"
-                      className="rounded-full bg-gradient-to-r from-[#8F78A8] to-[#76539A] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
+                      className="rounded-full bg-[#E52D43] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
                     >
                       Save Settings
                     </button>
@@ -976,21 +1074,21 @@ function AdminPage() {
 
               {/* Audit Logs */}
               {activeTab === "logs" && (
-                <div className="rounded-2xl border border-[#EAE4F1] bg-white p-6">
-                  <h2 className="mb-4 text-base font-semibold text-[#302544]">Audit Logs</h2>
-                  <div className="divide-y divide-[#EAE4F1] rounded-2xl border border-[#EAE4F1]">
+                <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
+                  <h2 className="mb-4 text-base font-semibold text-[#191919]">Audit Logs</h2>
+                  <div className="divide-y divide-[#EAECF0] rounded-[12px] border border-[#EAECF0]">
                     {logs.length === 0 ? (
-                      <p className="p-8 text-center text-sm text-[#9589A8]">No activity logs yet.</p>
+                      <p className="p-8 text-center text-sm text-[#667085]">No activity logs yet.</p>
                     ) : (
                       logs.map((log) => (
                         <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-sm">
                           <div>
-                            <span className="font-semibold text-[#302544]">{log.action}</span>
-                            <span className="ml-2 text-xs text-[#9589A8]">
+                            <span className="font-semibold text-[#191919]">{log.action}</span>
+                            <span className="ml-2 text-xs text-[#667085]">
                               ({log.entityType}) · {log.user?.email || "System"}
                             </span>
                           </div>
-                          <span className="text-xs text-[#9589A8]">
+                          <span className="text-xs text-[#667085]">
                             {new Date(log.createdAt).toLocaleString()}
                           </span>
                         </div>

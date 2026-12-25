@@ -1,24 +1,37 @@
 import {
   ArrowDown,
   ArrowUp,
+  CalendarDays,
   ChevronDown,
   ExternalLink,
+  Gift,
   Globe,
   Image as ImageIcon,
+  ListChecks,
+  MapPin,
   Maximize2,
+  MessageSquare,
+  Minus,
   Monitor,
   Music,
   Palette,
   Play,
   Plus,
+  QrCode,
+  Redo2,
+  RotateCcw,
   Save,
   Smartphone,
   Sparkles,
+  Tablet,
   Trash2,
+  Type,
+  Undo2,
   Upload,
+  Users,
   X,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   DECORATIVE_ANIMATIONS,
@@ -63,31 +76,35 @@ const SECTION_LABELS = {
   footer: "Footer",
 };
 
+const STUDIO_LABEL = "mb-1 block text-xs font-semibold text-[#344054]";
+const STUDIO_INPUT =
+  "w-full min-w-0 rounded-[10px] border border-[#D0D5DD] bg-white px-3 py-2 text-[13px] text-[#191919] placeholder:text-[#98A2B3] transition focus:border-[#E52D43] focus:outline-none focus:ring-2 focus:ring-[#E52D43]/15";
+
 function StudioAccordion({ title, children }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#EAE4F1] bg-white">
-      <div className="flex items-center gap-2 border-b border-[#F1ECF6] px-4 py-3 text-xs font-bold text-[#302544]">
-        <span className="size-1.5 rounded-full bg-[#8F78A8]" />
-        <span>{title}</span>
+    <div className="min-w-0 overflow-hidden rounded-[12px] border border-[#EAECF0] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+      <div className="flex items-center gap-2.5 border-b border-[#EAECF0] bg-[#F7F8FA]/70 px-4 py-3 text-sm font-bold text-[#191919]">
+        <span className="h-3.5 w-[3px] shrink-0 rounded-full bg-[#E52D43]" aria-hidden="true" />
+        <span className="truncate">{title}</span>
       </div>
-      <div className="space-y-3.5 p-4">{children}</div>
+      <div className="min-w-0 space-y-4 overflow-x-hidden p-4">{children}</div>
     </div>
   );
 }
 
 function ImageUploadSlot({ label, imageUrl, uploading, onUpload, onRemove }) {
   return (
-    <div className="space-y-2 rounded-xl border border-[#EAE4F1] bg-[#FAF7FD]/60 p-2.5">
-      <p className="text-[11px] font-semibold text-[#5A4B66]">{label}</p>
-      <div className="flex h-24 items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#D6C7E5] bg-white">
+    <div className="space-y-2 rounded-xl border border-[#EAECF0] bg-[#F7F8FA]/60 p-2.5">
+      <p className="text-[11px] font-semibold text-[#344054]">{label}</p>
+      <div className="flex h-24 items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#EAECF0] bg-white">
         {imageUrl ? (
           <img src={imageUrl} alt={label} className="h-full w-full object-cover" />
         ) : (
-          <span className="text-[10px] text-[#9589A8]">No image</span>
+          <span className="text-[11px] text-[#667085]">No image</span>
         )}
       </div>
       <div className="flex items-center gap-1.5">
-        <label className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[#EAE4F1] bg-white py-1.5 text-[11px] font-semibold text-[#76539A] hover:bg-[#F5EFF8]">
+        <label className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-[#EAECF0] bg-white py-1.5 text-[11px] font-semibold text-[#C91F35] hover:bg-[#FFF0F1]">
           <Upload size={12} />
           <span>{uploading ? "Uploading..." : imageUrl ? "Replace" : "Upload"}</span>
           <input type="file" accept="image/*" className="hidden" onChange={onUpload} />
@@ -106,6 +123,14 @@ function ImageUploadSlot({ label, imageUrl, uploading, onUpload, onRemove }) {
     </div>
   );
 }
+
+const DEMO_TEMPLATE_SLUGS = new Set([
+  "emerald-palace",
+  "royal-angkor",
+  "royal-lavender",
+  "scratch-of-love",
+  "wedding-trifold-card",
+]);
 
 function InvitationStudioPanel({
   event,
@@ -127,16 +152,101 @@ function InvitationStudioPanel({
   copied,
 }) {
   const [previewDevice, setPreviewDevice] = useState("mobile");
-  const [previewLang, setPreviewLang] = useState("en");
+  const [previewLang, setPreviewLang] = useState("km");
+  const [previewStage, setPreviewStage] = useState("cover");
   const [showAllTemplates, setShowAllTemplates] = useState(false);
   const [uploadingPurpose, setUploadingPurpose] = useState("");
   const [agendaDraft, setAgendaDraft] = useState({ time: "", title: "" });
   const [activeSectionKey, setActiveSectionKey] = useState("");
-  const [openAccordion, setOpenAccordion] = useState("design");
+  const [openAccordion, setOpenAccordion] = useState("template");
+  const [mobileStudioView, setMobileStudioView] = useState("editor");
   const [previewZoom, setPreviewZoom] = useState(1);
   const [replayKey, setReplayKey] = useState(0);
   const [fullscreenPreview, setFullscreenPreview] = useState(false);
   const previewScrollRef = useRef(null);
+
+  // Real-time Undo / Redo history stack across invitation & event forms
+  const historyRef = useRef({ past: [], future: [], lastSnapshot: null, applying: false });
+  const [, forceHistoryTick] = useState(0);
+  const bumpHistory = useCallback(() => forceHistoryTick((n) => n + 1), []);
+
+  useEffect(() => {
+    const serialized = JSON.stringify({
+      invitationForm,
+      eventEditForm,
+    });
+    const h = historyRef.current;
+
+    if (h.applying) {
+      h.applying = false;
+      h.lastSnapshot = serialized;
+      return;
+    }
+
+    if (h.lastSnapshot === null) {
+      h.lastSnapshot = serialized;
+      return;
+    }
+
+    if (serialized === h.lastSnapshot) return;
+
+    const timer = setTimeout(() => {
+      const current = historyRef.current;
+      if (current.lastSnapshot && current.lastSnapshot !== serialized) {
+        current.past.push(current.lastSnapshot);
+        if (current.past.length > 40) current.past.shift();
+        current.future = [];
+        current.lastSnapshot = serialized;
+        bumpHistory();
+      }
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [invitationForm, eventEditForm, bumpHistory]);
+
+  const canUndo = historyRef.current.past.length > 0;
+  const canRedo = historyRef.current.future.length > 0;
+
+  const handleUndo = useCallback(() => {
+    const h = historyRef.current;
+    if (h.past.length === 0) return;
+    const prevRaw = h.past.pop();
+    if (h.lastSnapshot) h.future.push(h.lastSnapshot);
+    h.applying = true;
+    const parsed = JSON.parse(prevRaw);
+    setInvitationForm(parsed.invitationForm);
+    setEventEditForm(parsed.eventEditForm);
+    bumpHistory();
+  }, [setInvitationForm, setEventEditForm, bumpHistory]);
+
+  const handleRedo = useCallback(() => {
+    const h = historyRef.current;
+    if (h.future.length === 0) return;
+    const nextRaw = h.future.pop();
+    if (h.lastSnapshot) h.past.push(h.lastSnapshot);
+    h.applying = true;
+    const parsed = JSON.parse(nextRaw);
+    setInvitationForm(parsed.invitationForm);
+    setEventEditForm(parsed.eventEditForm);
+    bumpHistory();
+  }, [setInvitationForm, setEventEditForm, bumpHistory]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const isMod = e.ctrlKey || e.metaKey;
+      if (!isMod) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleUndo, handleRedo]);
 
   const animConfig = invitationForm.animationConfig || {
     openingStyle: "curtain",
@@ -268,27 +378,111 @@ function InvitationStudioPanel({
   };
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[400px_1fr] xl:grid-cols-[430px_1fr]">
-      {/* LEFT PANEL: Scrollable Accordion Studio Editor */}
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-3 lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto lg:pr-1"
-      >
-        {/* Compact Studio Header + Language Toggle */}
-        <div className="rounded-2xl border border-[#EAE4F1] bg-white p-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold text-[#302544]">Invitation Studio</p>
-              <p className="text-[11px] text-[#8C7FA0]">
-                Editing: {previewLang === "km" ? "ភាសាខ្មែរ" : "English"}
-              </p>
+    <div className="space-y-3">
+      {/* Mobile-only Editor / Preview Toggle */}
+      <div className="flex items-center justify-between gap-2 rounded-[12px] border border-[#EAECF0] bg-white px-3.5 py-2.5 lg:hidden">
+        <span className="truncate text-sm font-bold text-[#191919]">
+          {eventEditForm?.title || event?.title || "Invitation Studio"}
+        </span>
+        <div className="inline-flex h-8 shrink-0 rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-0.5 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setMobileStudioView("editor")}
+            className={`rounded-md px-3 py-0.5 transition ${
+              mobileStudioView === "editor" ? "bg-white text-[#191919] shadow-xs" : "text-[#667085]"
+            }`}
+          >
+            Editor
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileStudioView("preview")}
+            className={`rounded-md px-3 py-0.5 transition ${
+              mobileStudioView === "preview" ? "bg-white text-[#191919] shadow-xs" : "text-[#667085]"
+            }`}
+          >
+            Preview
+          </button>
+        </div>
+      </div>
+
+      {/* 2-Column Studio Workspace */}
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[440px_1fr] xl:grid-cols-[470px_1fr]">
+        {/* LEFT PANEL: All Editing Sections */}
+        <form
+          onSubmit={handleSubmit}
+          className={`min-w-0 space-y-3.5 lg:max-h-[calc(100vh-120px)] lg:overflow-y-auto lg:pr-1 ${
+            mobileStudioView === "preview" ? "hidden lg:block" : "block"
+          }`}
+        >
+          {/* Compact Language Card */}
+          <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[#EAECF0] bg-white px-4 py-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="truncate text-sm font-bold text-[#191919]">
+                  {eventEditForm?.title || event?.title || "Invitation Studio"}
+                </p>
+                <span
+                  className={`shrink-0 rounded-sm px-2 py-0.5 text-[11px] font-bold uppercase ${
+                    invitationForm.isPublished
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-amber-50 text-amber-700"
+                  }`}
+                >
+                  {invitationForm.isPublished ? "Published" : "Draft"}
+                </span>
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#667085]">
+                <span>
+                  Editing: {previewLang === "km" ? "ភាសាខ្មែរ" : "English"} ·{" "}
+                  <span className="font-medium text-[#344054]">
+                    v{event?.invitation?.templateVersion || selectedTemplate?.version || 1} Snapshot
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const base = event?.invitation?.templateSnapshotJson || selectedTemplate || {};
+                    setInvitationForm((f) => ({
+                      ...f,
+                      primaryColor: base.previewColor || "",
+                      accentColor: base.accentColor || "",
+                      backgroundColor: "",
+                      titleTopColor: "",
+                      titleBottomColor: "",
+                      shadowColor: "",
+                      buttonColor: "",
+                      bodyTextColor: "",
+                      guestFrameColor: "",
+                      fontFamily: base.fontFamily || "Cormorant Garamond",
+                      animation: "fade",
+                      coverImageUrl: base.coverImageUrl || "",
+                      backgroundImageUrl: "",
+                    }));
+                    setPreviewZoom(1);
+                    setPreviewStage("cover");
+                    setReplayKey((k) => k + 1);
+                    if (previewScrollRef.current) previewScrollRef.current.scrollTop = 0;
+                  }}
+                  title="Reset design colors, font & cover back to Admin template default (Undo with Ctrl+Z)"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-semibold text-[#344054] transition hover:border-[#E52D43] hover:bg-[#FFF0F1] hover:text-[#E52D43]"
+                >
+                  <RotateCcw size={10} />
+                  <span>Reset</span>
+                </button>
+              </div>
+              {event?.invitation?.hasTemplateUpdate && (
+                <p className="mt-0.5 text-[11px] font-medium text-[#C91F35]">
+                  Newer master template available — your saved design stays untouched.
+                </p>
+              )}
             </div>
-            <div className="inline-flex rounded-xl border border-[#EAE4F1] bg-[#FAF7FD] p-0.5 text-xs font-semibold">
+            <div className="inline-flex h-8 shrink-0 rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-0.5 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setPreviewLang("km")}
-                className={`rounded-lg px-2.5 py-1 ${
-                  previewLang === "km" ? "bg-white text-[#302544] shadow-xs" : "text-[#8C7FA0]"
+                className={`rounded-md px-2.5 py-0.5 transition ${
+                  previewLang === "km" ? "bg-white text-[#191919] shadow-xs" : "text-[#667085]"
                 }`}
               >
                 ភាសាខ្មែរ
@@ -296,104 +490,14 @@ function InvitationStudioPanel({
               <button
                 type="button"
                 onClick={() => setPreviewLang("en")}
-                className={`rounded-lg px-2.5 py-1 ${
-                  previewLang === "en" ? "bg-white text-[#302544] shadow-xs" : "text-[#8C7FA0]"
+                className={`rounded-md px-2.5 py-0.5 transition ${
+                  previewLang === "en" ? "bg-white text-[#191919] shadow-xs" : "text-[#667085]"
                 }`}
               >
                 English
               </button>
             </div>
           </div>
-        </div>
-
-        {/* 1. Event Type & Template */}
-        <StudioAccordion
-          id="template"
-          title="Event Type & Template"
-          openId={openAccordion}
-          onToggle={setOpenAccordion}
-        >
-          <EventTypePicker
-            eventTypes={eventTypes}
-            value={eventEditForm.eventTypeId || event.eventTypeId || ""}
-            onChange={(e) => {
-              const nextTypeId = e.target.value;
-              const nextCat = eventTypes.find((et) => et.id === nextTypeId);
-              setEventEditForm((f) => ({ ...f, eventTypeId: nextTypeId }));
-              if (nextCat?.recommendedTemplates?.[0]?.id) {
-                setInvitationForm((f) => ({
-                  ...f,
-                  templateId: nextCat.recommendedTemplates[0].id,
-                }));
-              }
-            }}
-          />
-
-          <div>
-            <div className="flex items-center justify-between">
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">
-                Template ({showAllTemplates ? "All" : "Recommended"})
-              </label>
-              <button
-                type="button"
-                onClick={() => setShowAllTemplates((v) => !v)}
-                className="text-[11px] font-semibold text-[#76539A] hover:underline"
-              >
-                {showAllTemplates ? "Recommended" : "Browse All"}
-              </button>
-            </div>
-            <select
-              value={invitationForm.templateId}
-              onChange={(e) => {
-                const nextTplId = e.target.value;
-                const nextTpl = templates.find((t) => t.id === nextTplId);
-                setInvitationForm((f) => ({
-                  ...f,
-                  templateId: nextTplId,
-                  ...(nextTpl
-                    ? {
-                        primaryColor: nextTpl.previewColor || f.primaryColor,
-                        accentColor: nextTpl.accentColor || f.accentColor,
-                        fontFamily: nextTpl.fontFamily || f.fontFamily,
-                      }
-                    : {}),
-                }));
-              }}
-              className="mt-1 w-full rounded-xl border border-[#EAE4F1] bg-white px-3 py-2 text-xs text-[#302544] outline-none focus:border-[#8F78A8]"
-            >
-              {displayedTemplates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} ({t.category})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">Default Language</label>
-              <select
-                value={invitationForm.language}
-                onChange={(e) => setInvitationForm((f) => ({ ...f, language: e.target.value }))}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] bg-white px-3 py-2 text-xs"
-              >
-                <option value="BILINGUAL">Khmer &amp; English</option>
-                <option value="KM">Khmer Only</option>
-                <option value="EN">English Only</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">Public Slug</label>
-              <input
-                type="text"
-                value={invitationForm.slug}
-                onChange={(e) => setInvitationForm((f) => ({ ...f, slug: e.target.value }))}
-                placeholder="auto-slug"
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs outline-none focus:border-[#8F78A8]"
-              />
-            </div>
-          </div>
-        </StudioAccordion>
 
         {/* 2. Design, Colors & Cover/Background */}
         <StudioAccordion
@@ -413,10 +517,10 @@ function InvitationStudioPanel({
                       ...f,
                       primaryColor: pal.primary,
                       accentColor: pal.accent,
-                      backgroundColor: pal.background || "#FAF7FD",
+                      backgroundColor: pal.background || "#F7F8FA",
                     }))
                   }
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#EAE4F1] bg-[#FAF7FD] px-2.5 py-1 text-[11px] font-medium text-[#403747] hover:border-[#8F78A8]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#EAECF0] bg-[#F7F8FA] px-2.5 py-1 text-[11px] font-medium text-[#191919] hover:border-[#E52D43]"
                 >
                   <span
                     className="size-3 rounded-full"
@@ -437,25 +541,25 @@ function InvitationStudioPanel({
               { key: "bodyTextColor", label: "Body Text" },
               { key: "guestFrameColor", label: "Guest Box" },
             ].map(({ key, label }) => (
-              <div key={key} className="rounded-xl border border-[#EAE4F1] p-2 text-center">
+              <div key={key} className="rounded-xl border border-[#EAECF0] p-2 text-center">
                 <input
                   type="color"
-                  value={invitationForm[key] || "#8F78A8"}
+                  value={invitationForm[key] || "#E52D43"}
                   onChange={(e) => setInvitationForm((f) => ({ ...f, [key]: e.target.value }))}
                   className="mx-auto h-7 w-full cursor-pointer rounded border-0 bg-transparent p-0"
                 />
-                <p className="mt-1 text-[10px] font-semibold text-[#6F627A]">{label}</p>
+                <p className="mt-1 text-[11px] font-semibold text-[#667085]">{label}</p>
               </div>
             ))}
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">Font Family</label>
+              <label className="text-[11px] font-semibold text-[#667085]">Font Family</label>
               <select
                 value={invitationForm.fontFamily || "Playfair Display"}
                 onChange={(e) => setInvitationForm((f) => ({ ...f, fontFamily: e.target.value }))}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] bg-white px-2.5 py-2 text-xs"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-2.5 py-2 text-xs"
               >
                 {fonts.map((font) => (
                   <option key={font} value={font}>
@@ -465,11 +569,11 @@ function InvitationStudioPanel({
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">Animation</label>
+              <label className="text-[11px] font-semibold text-[#667085]">Animation</label>
               <select
                 value={invitationForm.animation || "fade"}
                 onChange={(e) => setInvitationForm((f) => ({ ...f, animation: e.target.value }))}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] bg-white px-2.5 py-2 text-xs"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-2.5 py-2 text-xs"
               >
                 <option value="fade">Soft Fade</option>
                 <option value="slide">Gentle Slide</option>
@@ -503,30 +607,32 @@ function InvitationStudioPanel({
           openId={openAccordion}
           onToggle={setOpenAccordion}
         >
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">Event Title (EN)</label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
+              <label className={STUDIO_LABEL}>Event Title (EN)</label>
               <input
                 type="text"
                 value={eventEditForm.title ?? event.title ?? ""}
                 onChange={(e) => setEventEditForm((f) => ({ ...f, title: e.target.value }))}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs"
+                placeholder="e.g. My Engagement"
+                className={STUDIO_INPUT}
               />
             </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">Event Title (KM)</label>
+            <div className="min-w-0">
+              <label className={STUDIO_LABEL}>Event Title (KM)</label>
               <input
                 type="text"
                 value={eventEditForm.titleKm ?? event.titleKm ?? ""}
                 onChange={(e) => setEventEditForm((f) => ({ ...f, titleKm: e.target.value }))}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs"
+                placeholder="ឧ. ពិធីភ្ជាប់ពាក្យ"
+                className={STUDIO_INPUT}
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
+              <label className={STUDIO_LABEL}>
                 Prefix ({previewLang === "km" ? "ខ្មែរ" : "EN"})
               </label>
               <input
@@ -544,11 +650,12 @@ function InvitationStudioPanel({
                       : { hostPrefixEn: e.target.value }),
                   }))
                 }
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs"
+                placeholder={previewLang === "km" ? "កូនស្រី / កូនប្រុស" : "e.g. Wedding of"}
+                className={STUDIO_INPUT}
               />
             </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">
+            <div className="min-w-0">
+              <label className={STUDIO_LABEL}>
                 Display Name ({previewLang === "km" ? "ខ្មែរ" : "EN"})
               </label>
               <input
@@ -564,131 +671,166 @@ function InvitationStudioPanel({
                       : { coupleEn: e.target.value }),
                   }))
                 }
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs"
+                placeholder={previewLang === "km" ? "ឧ. វិច្ឆិកា & បុប្ផា" : "e.g. Vichea & Bopha"}
+                className={STUDIO_INPUT}
               />
             </div>
           </div>
 
           {(category?.slug === "wedding" || category?.slug === "engagement") && (
-            <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-[#FAF7FD] p-3">
-              <input
-                type="text"
-                value={
-                  previewLang === "km"
-                    ? invitationForm.groomNameKm || ""
-                    : invitationForm.groomNameEn || ""
-                }
-                onChange={(e) =>
-                  setInvitationForm((f) => ({
-                    ...f,
-                    ...(previewLang === "km"
-                      ? { groomNameKm: e.target.value }
-                      : { groomNameEn: e.target.value }),
-                  }))
-                }
-                placeholder={previewLang === "km" ? "ឈ្មោះកូនប្រុស" : "Groom Name"}
-                className="rounded-lg border border-[#EAE4F1] bg-white px-2.5 py-1.5 text-xs"
-              />
-              <input
-                type="text"
-                value={
-                  previewLang === "km"
-                    ? invitationForm.brideNameKm || ""
-                    : invitationForm.brideNameEn || ""
-                }
-                onChange={(e) =>
-                  setInvitationForm((f) => ({
-                    ...f,
-                    ...(previewLang === "km"
-                      ? { brideNameKm: e.target.value }
-                      : { brideNameEn: e.target.value }),
-                  }))
-                }
-                placeholder={previewLang === "km" ? "ឈ្មោះកូនស្រី" : "Bride Name"}
-                className="rounded-lg border border-[#EAE4F1] bg-white px-2.5 py-1.5 text-xs"
-              />
-              <input
-                type="text"
-                value={
-                  previewLang === "km"
-                    ? invitationForm.groomParentsKm || ""
-                    : invitationForm.groomParentsEn || ""
-                }
-                onChange={(e) =>
-                  setInvitationForm((f) => ({
-                    ...f,
-                    ...(previewLang === "km"
-                      ? { groomParentsKm: e.target.value }
-                      : { groomParentsEn: e.target.value }),
-                  }))
-                }
-                placeholder={previewLang === "km" ? "ឪពុកម្តាយកូនប្រុស" : "Groom Parents"}
-                className="rounded-lg border border-[#EAE4F1] bg-white px-2.5 py-1.5 text-xs"
-              />
-              <input
-                type="text"
-                value={
-                  previewLang === "km"
-                    ? invitationForm.brideParentsKm || ""
-                    : invitationForm.brideParentsEn || ""
-                }
-                onChange={(e) =>
-                  setInvitationForm((f) => ({
-                    ...f,
-                    ...(previewLang === "km"
-                      ? { brideParentsKm: e.target.value }
-                      : { brideParentsEn: e.target.value }),
-                  }))
-                }
-                placeholder={previewLang === "km" ? "ឪពុកម្តាយកូនស្រី" : "Bride Parents"}
-                className="rounded-lg border border-[#EAE4F1] bg-white px-2.5 py-1.5 text-xs"
-              />
+            <div className="space-y-3 rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA]/80 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[#667085]">
+                {previewLang === "km" ? "ព័ត៌មានកូនប្រុស កូនស្រី និងឪពុកម្តាយ" : "Couple & Parents"}
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <label className={STUDIO_LABEL}>
+                    {previewLang === "km" ? "ឈ្មោះកូនប្រុស" : "Groom Name"}
+                  </label>
+                  <input
+                    type="text"
+                    value={
+                      previewLang === "km"
+                        ? invitationForm.groomNameKm || ""
+                        : invitationForm.groomNameEn || ""
+                    }
+                    onChange={(e) =>
+                      setInvitationForm((f) => ({
+                        ...f,
+                        ...(previewLang === "km"
+                          ? { groomNameKm: e.target.value }
+                          : { groomNameEn: e.target.value }),
+                      }))
+                    }
+                    placeholder={previewLang === "km" ? "បញ្ចូលឈ្មោះកូនប្រុស" : "Enter groom name"}
+                    className={STUDIO_INPUT}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <label className={STUDIO_LABEL}>
+                    {previewLang === "km" ? "ឈ្មោះកូនស្រី" : "Bride Name"}
+                  </label>
+                  <input
+                    type="text"
+                    value={
+                      previewLang === "km"
+                        ? invitationForm.brideNameKm || ""
+                        : invitationForm.brideNameEn || ""
+                    }
+                    onChange={(e) =>
+                      setInvitationForm((f) => ({
+                        ...f,
+                        ...(previewLang === "km"
+                          ? { brideNameKm: e.target.value }
+                          : { brideNameEn: e.target.value }),
+                      }))
+                    }
+                    placeholder={previewLang === "km" ? "បញ្ចូលឈ្មោះកូនស្រី" : "Enter bride name"}
+                    className={STUDIO_INPUT}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <label className={STUDIO_LABEL}>
+                    {previewLang === "km" ? "ឪពុកម្តាយកូនប្រុស" : "Groom Parents"}
+                  </label>
+                  <input
+                    type="text"
+                    value={
+                      previewLang === "km"
+                        ? invitationForm.groomParentsKm || ""
+                        : invitationForm.groomParentsEn || ""
+                    }
+                    onChange={(e) =>
+                      setInvitationForm((f) => ({
+                        ...f,
+                        ...(previewLang === "km"
+                          ? { groomParentsKm: e.target.value }
+                          : { groomParentsEn: e.target.value }),
+                      }))
+                    }
+                    placeholder={previewLang === "km" ? "លោក ... & លោកស្រី ..." : "Mr. ... & Mrs. ..."}
+                    className={STUDIO_INPUT}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <label className={STUDIO_LABEL}>
+                    {previewLang === "km" ? "ឪពុកម្តាយកូនស្រី" : "Bride Parents"}
+                  </label>
+                  <input
+                    type="text"
+                    value={
+                      previewLang === "km"
+                        ? invitationForm.brideParentsKm || ""
+                        : invitationForm.brideParentsEn || ""
+                    }
+                    onChange={(e) =>
+                      setInvitationForm((f) => ({
+                        ...f,
+                        ...(previewLang === "km"
+                          ? { brideParentsKm: e.target.value }
+                          : { brideParentsEn: e.target.value }),
+                      }))
+                    }
+                    placeholder={previewLang === "km" ? "លោក ... & លោកស្រី ..." : "Mr. ... & Mrs. ..."}
+                    className={STUDIO_INPUT}
+                  />
+                </div>
+              </div>
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-2">
-            <input
-              type="date"
-              value={eventEditForm.eventDate}
-              onChange={(e) => setEventEditForm((f) => ({ ...f, eventDate: e.target.value }))}
-              className="rounded-xl border border-[#EAE4F1] px-2.5 py-2 text-xs"
-            />
-            <input
-              type="text"
-              value={eventEditForm.startTime}
-              onChange={(e) => setEventEditForm((f) => ({ ...f, startTime: e.target.value }))}
-              placeholder="05:00 PM"
-              className="rounded-xl border border-[#EAE4F1] px-2.5 py-2 text-xs"
-            />
-            <input
-              type="text"
-              value={eventEditForm.endTime}
-              onChange={(e) => setEventEditForm((f) => ({ ...f, endTime: e.target.value }))}
-              placeholder="09:30 PM"
-              className="rounded-xl border border-[#EAE4F1] px-2.5 py-2 text-xs"
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.25fr_1fr_1fr]">
+            <div className="min-w-0">
+              <label className={STUDIO_LABEL}>Event Date</label>
+              <input
+                type="date"
+                value={eventEditForm.eventDate}
+                onChange={(e) => setEventEditForm((f) => ({ ...f, eventDate: e.target.value }))}
+                className={STUDIO_INPUT}
+              />
+            </div>
+            <div className="min-w-0">
+              <label className={STUDIO_LABEL}>Start Time</label>
+              <input
+                type="text"
+                value={eventEditForm.startTime}
+                onChange={(e) => setEventEditForm((f) => ({ ...f, startTime: e.target.value }))}
+                placeholder="05:00 PM"
+                className={STUDIO_INPUT}
+              />
+            </div>
+            <div className="min-w-0">
+              <label className={STUDIO_LABEL}>End Time</label>
+              <input
+                type="text"
+                value={eventEditForm.endTime}
+                onChange={(e) => setEventEditForm((f) => ({ ...f, endTime: e.target.value }))}
+                placeholder="09:30 PM"
+                className={STUDIO_INPUT}
+              />
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-3 text-xs text-[#403747]">
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
+          <div className="flex flex-wrap gap-2.5 text-xs font-medium text-[#344054]">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#EAECF0] bg-[#F7F8FA]/70 px-3 py-2 transition hover:border-[#D0D5DD]">
               <input
                 type="checkbox"
                 checked={invitationForm.hideCoverName ?? false}
                 onChange={(e) =>
                   setInvitationForm((f) => ({ ...f, hideCoverName: e.target.checked }))
                 }
-                className="accent-[#8F78A8]"
+                className="h-3.5 w-3.5 accent-[#E52D43]"
               />
               <span>Hide Name on Cover</span>
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#EAECF0] bg-[#F7F8FA]/70 px-3 py-2 transition hover:border-[#D0D5DD]">
               <input
                 type="checkbox"
                 checked={invitationForm.showLunarDate ?? false}
                 onChange={(e) =>
                   setInvitationForm((f) => ({ ...f, showLunarDate: e.target.checked }))
                 }
-                className="accent-[#8F78A8]"
+                className="h-3.5 w-3.5 accent-[#E52D43]"
               />
               <span>Khmer Lunar Date</span>
             </label>
@@ -702,53 +844,66 @@ function InvitationStudioPanel({
           openId={openAccordion}
           onToggle={setOpenAccordion}
         >
-          <input
-            type="text"
-            value={
-              previewLang === "km"
-                ? invitationForm.greetingTitleKm || ""
-                : invitationForm.greetingTitleEn || ""
-            }
-            onChange={(e) =>
-              setInvitationForm((f) => ({
-                ...f,
-                ...(previewLang === "km"
-                  ? { greetingTitleKm: e.target.value }
-                  : { greetingTitleEn: e.target.value }),
-              }))
-            }
-            placeholder="Message Heading"
-            className="w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs"
-          />
-          <textarea
-            rows={3}
-            value={
-              previewLang === "km"
-                ? invitationForm.greetingKm || ""
-                : invitationForm.greetingEn || ""
-            }
-            onChange={(e) =>
-              setInvitationForm((f) => ({
-                ...f,
-                ...(previewLang === "km"
-                  ? { greetingKm: e.target.value }
-                  : { greetingEn: e.target.value }),
-              }))
-            }
-            placeholder="Invitation greeting message..."
-            className="w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs"
-          />
-          <input
-            type="text"
-            value={invitationForm.dressCode || ""}
-            onChange={(e) => setInvitationForm((f) => ({ ...f, dressCode: e.target.value }))}
-            placeholder="Dress Code (optional)"
-            className="w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs"
-          />
+          <div className="min-w-0">
+            <label className={STUDIO_LABEL}>
+              Message Heading ({previewLang === "km" ? "ខ្មែរ" : "EN"})
+            </label>
+            <input
+              type="text"
+              value={
+                previewLang === "km"
+                  ? invitationForm.greetingTitleKm || ""
+                  : invitationForm.greetingTitleEn || ""
+              }
+              onChange={(e) =>
+                setInvitationForm((f) => ({
+                  ...f,
+                  ...(previewLang === "km"
+                    ? { greetingTitleKm: e.target.value }
+                    : { greetingTitleEn: e.target.value }),
+                }))
+              }
+              placeholder={previewLang === "km" ? "យើងខ្ញុំមានកិត្តិយសសូមគោរពអញ្ជើញ" : "We Cordially Invite You"}
+              className={STUDIO_INPUT}
+            />
+          </div>
+          <div className="min-w-0">
+            <label className={STUDIO_LABEL}>
+              Greeting Message ({previewLang === "km" ? "ខ្មែរ" : "EN"})
+            </label>
+            <textarea
+              rows={3}
+              value={
+                previewLang === "km"
+                  ? invitationForm.greetingKm || ""
+                  : invitationForm.greetingEn || ""
+              }
+              onChange={(e) =>
+                setInvitationForm((f) => ({
+                  ...f,
+                  ...(previewLang === "km"
+                    ? { greetingKm: e.target.value }
+                    : { greetingEn: e.target.value }),
+                }))
+              }
+              placeholder="Write your invitation message..."
+              className={`${STUDIO_INPUT} resize-y leading-relaxed`}
+            />
+          </div>
+          <div className="min-w-0">
+            <label className={STUDIO_LABEL}>Dress Code (optional)</label>
+            <input
+              type="text"
+              value={invitationForm.dressCode || ""}
+              onChange={(e) => setInvitationForm((f) => ({ ...f, dressCode: e.target.value }))}
+              placeholder="e.g. Formal / Pastel Pink & Gold"
+              className={STUDIO_INPUT}
+            />
+          </div>
 
-          <div className="space-y-2 rounded-xl bg-[#FAF7FD] p-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-[#403747]">Agenda</span>
+          <div className="min-w-0 space-y-2.5 rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA]/80 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#191919]">Agenda</span>
               {(category?.slug === "wedding" || category?.slug === "engagement") && (
                 <button
                   type="button"
@@ -762,57 +917,63 @@ function InvitationStudioPanel({
                       ],
                     }))
                   }
-                  className="text-[11px] font-semibold text-[#76539A] hover:underline"
+                  className="text-xs font-semibold text-[#C91F35] hover:underline"
                 >
                   + Load Wedding Agenda
                 </button>
               )}
             </div>
-            <div className="flex gap-1.5">
+            <div className="grid min-w-0 grid-cols-[96px_1fr_auto] items-center gap-2">
               <input
                 type="text"
                 value={agendaDraft.time}
                 onChange={(e) => setAgendaDraft((d) => ({ ...d, time: e.target.value }))}
                 placeholder="05:00 PM"
-                className="w-24 rounded-lg border border-[#EAE4F1] bg-white px-2.5 py-1.5 text-xs"
+                className={STUDIO_INPUT}
               />
               <input
                 type="text"
                 value={agendaDraft.title}
                 onChange={(e) => setAgendaDraft((d) => ({ ...d, title: e.target.value }))}
                 placeholder="Activity title"
-                className="flex-1 rounded-lg border border-[#EAE4F1] bg-white px-2.5 py-1.5 text-xs"
+                className={STUDIO_INPUT}
               />
               <button
                 type="button"
                 onClick={handleAddAgendaItem}
-                className="rounded-lg bg-[#8F78A8] px-2.5 py-1.5 text-xs font-semibold text-white"
+                aria-label="Add agenda item"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#E52D43] text-white transition hover:bg-[#C91F35]"
               >
-                <Plus size={13} />
+                <Plus size={15} />
               </button>
             </div>
-            {(invitationForm.agenda || []).map((item, idx) => (
-              <div
-                key={`${item.time}-${idx}`}
-                className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-xs"
-              >
-                <span>
-                  <strong className="text-[#76539A]">{item.time}</strong> · {item.title}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setInvitationForm((f) => ({
-                      ...f,
-                      agenda: f.agenda.filter((_, i) => i !== idx),
-                    }))
-                  }
-                  className="text-[#9589A8] hover:text-rose-600"
-                >
-                  <Trash2 size={12} />
-                </button>
+            {(invitationForm.agenda || []).length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                {(invitationForm.agenda || []).map((item, idx) => (
+                  <div
+                    key={`${item.time}-${idx}`}
+                    className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[#EAECF0] bg-white px-3 py-2 text-xs"
+                  >
+                    <span className="min-w-0 truncate">
+                      <strong className="text-[#C91F35]">{item.time}</strong> · {item.title}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setInvitationForm((f) => ({
+                          ...f,
+                          agenda: f.agenda.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      aria-label="Remove agenda item"
+                      className="shrink-0 text-[#667085] transition hover:text-rose-600"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
         </StudioAccordion>
 
@@ -823,27 +984,36 @@ function InvitationStudioPanel({
           openId={openAccordion}
           onToggle={setOpenAccordion}
         >
-          <input
-            type="text"
-            value={eventEditForm.venueName}
-            onChange={(e) => setEventEditForm((f) => ({ ...f, venueName: e.target.value }))}
-            placeholder="Venue Name"
-            className="w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs"
-          />
-          <input
-            type="text"
-            value={eventEditForm.venueAddress}
-            onChange={(e) => setEventEditForm((f) => ({ ...f, venueAddress: e.target.value }))}
-            placeholder="Venue Address"
-            className="w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs"
-          />
-          <input
-            type="url"
-            value={eventEditForm.mapUrl || ""}
-            onChange={(e) => setEventEditForm((f) => ({ ...f, mapUrl: e.target.value }))}
-            placeholder="Google Maps URL"
-            className="w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs"
-          />
+          <div className="min-w-0">
+            <label className={STUDIO_LABEL}>Venue Name</label>
+            <input
+              type="text"
+              value={eventEditForm.venueName}
+              onChange={(e) => setEventEditForm((f) => ({ ...f, venueName: e.target.value }))}
+              placeholder="e.g. Sofitel Phnom Penh Phokeethra"
+              className={STUDIO_INPUT}
+            />
+          </div>
+          <div className="min-w-0">
+            <label className={STUDIO_LABEL}>Venue Address</label>
+            <input
+              type="text"
+              value={eventEditForm.venueAddress}
+              onChange={(e) => setEventEditForm((f) => ({ ...f, venueAddress: e.target.value }))}
+              placeholder="Full address"
+              className={STUDIO_INPUT}
+            />
+          </div>
+          <div className="min-w-0">
+            <label className={STUDIO_LABEL}>Google Maps URL</label>
+            <input
+              type="url"
+              value={eventEditForm.mapUrl || ""}
+              onChange={(e) => setEventEditForm((f) => ({ ...f, mapUrl: e.target.value }))}
+              placeholder="https://maps.google.com/..."
+              className={STUDIO_INPUT}
+            />
+          </div>
           <ImageUploadSlot
             label="Venue Map Image (optional)"
             imageUrl={invitationForm.venueMapImageUrl}
@@ -860,11 +1030,11 @@ function InvitationStudioPanel({
           openId={openAccordion}
           onToggle={setOpenAccordion}
         >
-          <div className="flex items-center justify-between rounded-xl bg-[#FAF7FD] px-3 py-2">
-            <span className="text-[11px] font-semibold text-[#403747]">
+          <div className="flex items-center justify-between rounded-xl bg-[#F7F8FA] px-3 py-2">
+            <span className="text-[11px] font-semibold text-[#191919]">
               Gallery ({eventMedia.filter((m) => m.purpose === "GALLERY").length}/6)
             </span>
-            <div className="inline-flex rounded-lg border border-[#EAE4F1] bg-white p-0.5 text-[11px] font-semibold">
+            <div className="inline-flex rounded-lg border border-[#EAECF0] bg-white p-0.5 text-[11px] font-semibold">
               {["grid", "carousel"].map((mode) => (
                 <button
                   key={mode}
@@ -872,8 +1042,8 @@ function InvitationStudioPanel({
                   onClick={() => setInvitationForm((f) => ({ ...f, galleryLayout: mode }))}
                   className={`rounded-md px-2.5 py-0.5 capitalize ${
                     (invitationForm.galleryLayout || "grid") === mode
-                      ? "bg-[#8F78A8] text-white"
-                      : "text-[#6F627A]"
+                      ? "bg-[#E52D43] text-white"
+                      : "text-[#667085]"
                   }`}
                 >
                   {mode}
@@ -882,7 +1052,7 @@ function InvitationStudioPanel({
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#C8B5D8] bg-[#FAF7FD] py-2.5 text-xs font-semibold text-[#76539A]">
+          <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#EAECF0] bg-[#F7F8FA] py-2.5 text-xs font-semibold text-[#C91F35]">
             <ImageIcon size={14} />
             <span>{uploadingPurpose === "GALLERY" ? "Uploading..." : "+ Add Gallery Photo"}</span>
             <input
@@ -930,8 +1100,8 @@ function InvitationStudioPanel({
           </div>
 
           {sampleImages.length > 0 && (
-            <div className="space-y-1 border-t border-[#F1ECF6] pt-2">
-              <p className="text-[10px] font-semibold text-[#8C7FA0]">
+            <div className="space-y-1 border-t border-[#F7F8FA] pt-2">
+              <p className="text-[11px] font-semibold text-[#667085]">
                 Sample Inspiration (Examples Only)
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -949,14 +1119,19 @@ function InvitationStudioPanel({
         </StudioAccordion>
 
         {/* 7. Animations & Effects */}
-        <StudioAccordion title="Animations & Effects">
+        <StudioAccordion
+          id="animations"
+          title="Animations & Effects"
+          openId={openAccordion}
+          onToggle={setOpenAccordion}
+        >
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">Opening Style</label>
+              <label className="text-[11px] font-semibold text-[#667085]">Opening Style</label>
               <select
                 value={animConfig.openingStyle || "curtain"}
                 onChange={(e) => updateAnimConfig({ openingStyle: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] bg-white px-2.5 py-2 text-xs"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-2.5 py-2 text-xs"
               >
                 {OPENING_ANIMATIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -966,11 +1141,11 @@ function InvitationStudioPanel({
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">Decorative Effect</label>
+              <label className="text-[11px] font-semibold text-[#667085]">Decorative Effect</label>
               <select
                 value={animConfig.decorativeEffect || "none"}
                 onChange={(e) => updateAnimConfig({ decorativeEffect: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] bg-white px-2.5 py-2 text-xs"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-2.5 py-2 text-xs"
               >
                 {DECORATIVE_ANIMATIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -983,11 +1158,11 @@ function InvitationStudioPanel({
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">Entrance</label>
+              <label className="text-[11px] font-semibold text-[#667085]">Entrance</label>
               <select
                 value={animConfig.entranceType || "fadeIn"}
                 onChange={(e) => updateAnimConfig({ entranceType: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] bg-white px-2.5 py-2 text-xs"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-2.5 py-2 text-xs"
               >
                 {ENTRANCE_ANIMATIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -997,11 +1172,11 @@ function InvitationStudioPanel({
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#8C7FA0]">Trigger</label>
+              <label className="text-[11px] font-semibold text-[#667085]">Trigger</label>
               <select
                 value={animConfig.trigger || "on-scroll"}
                 onChange={(e) => updateAnimConfig({ trigger: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-[#EAE4F1] bg-white px-2.5 py-2 text-xs"
+                className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-2.5 py-2 text-xs"
               >
                 <option value="on-scroll">On Scroll</option>
                 <option value="on-load">On Page Load</option>
@@ -1014,7 +1189,7 @@ function InvitationStudioPanel({
 
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="text-[10px] font-semibold text-[#8C7FA0]">
+              <label className="text-[11px] font-semibold text-[#667085]">
                 Duration ({animConfig.duration ?? 0.55}s)
               </label>
               <input
@@ -1024,11 +1199,11 @@ function InvitationStudioPanel({
                 step="0.05"
                 value={animConfig.duration ?? 0.55}
                 onChange={(e) => updateAnimConfig({ duration: Number(e.target.value) })}
-                className="mt-1.5 w-full accent-[#8F78A8]"
+                className="mt-1.5 w-full accent-[#E52D43]"
               />
             </div>
             <div>
-              <label className="text-[10px] font-semibold text-[#8C7FA0]">
+              <label className="text-[11px] font-semibold text-[#667085]">
                 Delay ({animConfig.delay ?? 0}s)
               </label>
               <input
@@ -1038,15 +1213,15 @@ function InvitationStudioPanel({
                 step="0.05"
                 value={animConfig.delay ?? 0}
                 onChange={(e) => updateAnimConfig({ delay: Number(e.target.value) })}
-                className="mt-1.5 w-full accent-[#8F78A8]"
+                className="mt-1.5 w-full accent-[#E52D43]"
               />
             </div>
             <div>
-              <label className="text-[10px] font-semibold text-[#8C7FA0]">Easing</label>
+              <label className="text-[11px] font-semibold text-[#667085]">Easing</label>
               <select
                 value={animConfig.easing || "easeOut"}
                 onChange={(e) => updateAnimConfig({ easing: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-[#EAE4F1] bg-white px-2 py-1 text-[11px]"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-white px-2 py-1 text-[11px]"
               >
                 <option value="easeOut">Ease Out</option>
                 <option value="easeInOut">Ease In-Out</option>
@@ -1065,7 +1240,7 @@ function InvitationStudioPanel({
           onToggle={setOpenAccordion}
         >
           <div className="space-y-2">
-            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8C7FA0]">
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-[#667085]">
               <Music size={12} /> Background Music URL
             </label>
             <input
@@ -1073,16 +1248,16 @@ function InvitationStudioPanel({
               value={invitationForm.musicUrl || ""}
               onChange={(e) => setInvitationForm((f) => ({ ...f, musicUrl: e.target.value }))}
               placeholder="https://..."
-              className="w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs"
+              className="w-full rounded-xl border border-[#EAECF0] px-3 py-2 text-xs"
             />
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#403747]">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#191919]">
               <input
                 type="checkbox"
                 checked={invitationForm.autoplayMusic ?? true}
                 onChange={(e) =>
                   setInvitationForm((f) => ({ ...f, autoplayMusic: e.target.checked }))
                 }
-                className="accent-[#8F78A8]"
+                className="accent-[#E52D43]"
               />
               <span>Auto-play music on open</span>
             </label>
@@ -1098,8 +1273,8 @@ function InvitationStudioPanel({
                   onClick={() => toggleSection(key)}
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
                     active
-                      ? "border-[#8F78A8] bg-[#F5EFF8] text-[#76539A]"
-                      : "border-[#EAE4F1] bg-white text-[#9589A8]"
+                      ? "border-[#E52D43] bg-[#FFF0F1] text-[#C91F35]"
+                      : "border-[#EAECF0] bg-white text-[#667085]"
                   }`}
                 >
                   {active ? "✓ " : ""}
@@ -1113,12 +1288,12 @@ function InvitationStudioPanel({
             {sectionOrder.map((key, idx) => (
               <div
                 key={key}
-                className="flex items-center justify-between rounded-lg border border-[#EAE4F1] px-2.5 py-1 text-[11px]"
+                className="flex items-center justify-between rounded-lg border border-[#EAECF0] px-2.5 py-1 text-[11px]"
               >
                 <button
                   type="button"
                   onClick={() => jumpToPreviewSection(key)}
-                  className="font-medium text-[#403747] hover:text-[#76539A]"
+                  className="font-medium text-[#191919] hover:text-[#C91F35]"
                 >
                   {idx + 1}. {SECTION_LABELS[key] || key}
                 </button>
@@ -1127,7 +1302,7 @@ function InvitationStudioPanel({
                     type="button"
                     disabled={idx === 0}
                     onClick={() => moveSection(idx, -1)}
-                    className="p-0.5 text-[#8C7FA0] disabled:opacity-30"
+                    className="p-0.5 text-[#667085] disabled:opacity-30"
                   >
                     <ArrowUp size={12} />
                   </button>
@@ -1135,7 +1310,7 @@ function InvitationStudioPanel({
                     type="button"
                     disabled={idx === sectionOrder.length - 1}
                     onClick={() => moveSection(idx, 1)}
-                    className="p-0.5 text-[#8C7FA0] disabled:opacity-30"
+                    className="p-0.5 text-[#667085] disabled:opacity-30"
                   >
                     <ArrowDown size={12} />
                   </button>
@@ -1154,138 +1329,447 @@ function InvitationStudioPanel({
         />
       </form>
 
-      {/* RIGHT PANEL: Sticky Live Preview Canvas */}
-      <div className="space-y-3 lg:sticky lg:top-20">
-        <div className="overflow-hidden rounded-2xl border border-[#EAE4F1] bg-white">
-          {/* Preview Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1ECF6] px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-[#302544]">Live Demo</span>
-              <div className="inline-flex rounded-lg border border-[#EAE4F1] bg-[#FAF7FD] p-0.5 text-[11px] font-semibold">
+      {/* PANEL 3: Sticky Live Preview Canvas */}
+      <div
+        className={`space-y-3 lg:sticky lg:top-20 ${
+          mobileStudioView === "editor" ? "hidden lg:block" : "block"
+        }`}
+      >
+        <div className="overflow-hidden rounded-[12px] border border-[#EAECF0] bg-white shadow-[0_2px_10px_rgba(25,25,25,0.03)]">
+          {/* Single Compact Preview Header & Controls Row — never wraps on desktop */}
+          <div className="flex flex-nowrap items-center justify-between gap-2 overflow-x-auto border-b border-[#EAECF0] px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span
+                className="relative mr-0.5 flex size-2 shrink-0"
+                title="Live Preview"
+                aria-label="Live Preview"
+              >
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+              </span>
+
+              {/* Device Icon Switcher: Mobile / Tablet / Desktop */}
+              <div className="inline-flex shrink-0 rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-0.5">
                 <button
                   type="button"
                   onClick={() => setPreviewDevice("mobile")}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 ${
+                  title="Mobile Preview"
+                  aria-label="Mobile Preview"
+                  className={`grid size-7 place-items-center rounded-md transition ${
                     previewDevice === "mobile"
-                      ? "bg-white text-[#302544] shadow-xs"
-                      : "text-[#9589A8]"
+                      ? "bg-[#191919] text-white"
+                      : "text-[#667085] hover:text-[#191919]"
                   }`}
                 >
-                  <Smartphone size={12} /> Mobile
+                  <Smartphone size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDevice("tablet")}
+                  title="Tablet Preview"
+                  aria-label="Tablet Preview"
+                  className={`grid size-7 place-items-center rounded-md transition ${
+                    previewDevice === "tablet"
+                      ? "bg-[#191919] text-white"
+                      : "text-[#667085] hover:text-[#191919]"
+                  }`}
+                >
+                  <Tablet size={13} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewDevice("desktop")}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 ${
+                  title="Desktop Preview"
+                  aria-label="Desktop Preview"
+                  className={`grid size-7 place-items-center rounded-md transition ${
                     previewDevice === "desktop"
-                      ? "bg-white text-[#302544] shadow-xs"
-                      : "text-[#9589A8]"
+                      ? "bg-[#191919] text-white"
+                      : "text-[#667085] hover:text-[#191919]"
                   }`}
                 >
-                  <Monitor size={12} /> Desktop
+                  <Monitor size={13} />
                 </button>
               </div>
-              <div className="inline-flex rounded-lg border border-[#EAE4F1] bg-[#FAF7FD] p-0.5 text-[11px] font-semibold">
-                {[0.85, 1, 1.15].map((z) => (
+
+              {/* Zoom & Fit Controls */}
+              <div className="inline-flex h-8 shrink-0 items-center rounded-lg border border-[#EAECF0] bg-[#F7F8FA] px-0.5 text-xs font-semibold text-[#191919]">
+                <button
+                  type="button"
+                  onClick={() => setPreviewZoom((z) => Math.max(0.65, Math.round((z - 0.1) * 100) / 100))}
+                  title="Zoom out"
+                  aria-label="Zoom out"
+                  className="grid size-6 place-items-center rounded-md text-[#667085] hover:bg-white hover:text-[#191919]"
+                >
+                  <Minus size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewZoom(1)}
+                  title="Actual Size (100%)"
+                  className="min-w-[38px] rounded-md px-1 text-center text-[11px] font-bold hover:bg-white"
+                >
+                  {Math.round(previewZoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewZoom((z) => Math.min(1.25, Math.round((z + 0.1) * 100) / 100))}
+                  title="Zoom in"
+                  aria-label="Zoom in"
+                  className="grid size-6 place-items-center rounded-md text-[#667085] hover:bg-white hover:text-[#191919]"
+                >
+                  <Plus size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreviewZoom(previewDevice === "mobile" ? 0.92 : previewDevice === "tablet" ? 0.85 : 1)
+                  }
+                  title="Fit to Screen"
+                  className="ml-0.5 rounded-md border-l border-[#EAECF0] px-1.5 text-[10px] font-semibold text-[#667085] hover:bg-white hover:text-[#191919]"
+                >
+                  Fit
+                </button>
+                {previewZoom !== 1 && (
                   <button
-                    key={z}
                     type="button"
-                    onClick={() => setPreviewZoom(z)}
-                    className={`rounded-md px-2 py-1 ${
-                      previewZoom === z ? "bg-white text-[#302544] shadow-xs" : "text-[#9589A8]"
-                    }`}
+                    onClick={() => setPreviewZoom(1)}
+                    title="Reset to 100%"
+                    aria-label="Reset zoom"
+                    className="grid size-6 place-items-center rounded-md text-[#E52D43] hover:bg-[#FFF0F1]"
                   >
-                    {Math.round(z * 100)}%
+                    <RotateCcw size={11} />
                   </button>
-                ))}
+                )}
               </div>
+
+              {/* Undo / Redo */}
+              <div className="inline-flex h-8 shrink-0 items-center rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-0.5">
+                <button
+                  type="button"
+                  disabled={!canUndo}
+                  onClick={handleUndo}
+                  title="Undo (Ctrl+Z)"
+                  aria-label="Undo"
+                  className="grid size-7 place-items-center rounded-md text-[#344054] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <Undo2 size={13} />
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRedo}
+                  onClick={handleRedo}
+                  title="Redo (Ctrl+Y)"
+                  aria-label="Redo"
+                  className="grid size-7 place-items-center rounded-md text-[#344054] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <Redo2 size={13} />
+                </button>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setReplayKey((k) => k + 1)}
-                title="Play / Restart Animations"
-                className="inline-flex items-center gap-1 rounded-xl border border-[#EAE4F1] bg-[#FAF7FD] px-2.5 py-1.5 text-[11px] font-semibold text-[#76539A] hover:border-[#C8B5D8]"
+                onClick={() => {
+                  setReplayKey((k) => k + 1);
+                  previewScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                title="Play / Replay Animations"
+                aria-label="Play Animations"
+                className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43]"
               >
-                <Play size={11} /> Play
+                <Play size={12} />
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setReplayKey((k) => k + 1);
+                  setPreviewZoom(1);
+                  if (previewScrollRef.current) previewScrollRef.current.scrollTop = 0;
+                }}
+                title="Reset Preview to First Page (Cover)"
+                aria-label="Reset Preview"
+                className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43]"
+              >
+                <RotateCcw size={12} />
+              </button>
+
               <button
                 type="button"
                 onClick={() => setFullscreenPreview(true)}
-                title="Fullscreen Demo"
-                className="inline-flex items-center gap-1 rounded-xl border border-[#EAE4F1] bg-white p-1.5 text-[#403747] hover:bg-[#FAF7FD]"
+                title="Fullscreen Preview"
+                aria-label="Fullscreen Preview"
+                className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#191919]"
               >
                 <Maximize2 size={12} />
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!event?.id) return;
+                  try {
+                    localStorage.setItem(
+                      `evora_owner_preview_${event.id}`,
+                      JSON.stringify({
+                        event: {
+                          ...event,
+                          title: eventEditForm.title || event.title,
+                          titleKm: eventEditForm.titleKm || event.titleKm,
+                          eventDate: eventEditForm.eventDate || event.eventDate,
+                          startTime: eventEditForm.startTime,
+                          endTime: eventEditForm.endTime,
+                          venueName: eventEditForm.venueName,
+                          venueAddress: eventEditForm.venueAddress,
+                          mapUrl: eventEditForm.mapUrl,
+                          hostNames: invitationForm.coupleEn || eventEditForm.hostNames,
+                        },
+                        category,
+                        template: selectedTemplate,
+                        invitationForm,
+                        enabledSections,
+                        sectionOrder,
+                        galleryMedia: eventMedia.filter((m) => m.purpose === "GALLERY"),
+                        wishes: rsvpData?.rsvps || [],
+                        language: previewLang,
+                      })
+                    );
+                  } catch {
+                    // Proceed even if storage quota is full; preview page falls back to API
+                  }
+                  window.open(`/dashboard/preview/${event.id}`, "_blank", "noopener,noreferrer");
+                }}
+                title="Preview Your Actual Invitation"
+                className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#EAECF0] bg-white px-2.5 text-xs font-semibold text-[#191919] transition hover:border-[#191919]"
+              >
+                <ExternalLink size={12} />
+                <span>Preview</span>
+              </button>
               {invitationForm.isPublished && invitationForm.slug && (
                 <Link
                   to={`/i/${invitationForm.slug}`}
                   target="_blank"
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#EAE4F1] px-3 py-1.5 text-xs font-semibold text-[#403747] hover:bg-[#FAF7FD]"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#EAECF0] bg-white px-2.5 text-xs font-semibold text-[#191919] transition hover:border-[#191919]"
                 >
-                  <ExternalLink size={12} /> Open Tab
+                  <ExternalLink size={12} />
+                  <span>Link</span>
                 </Link>
               )}
               <button
                 type="button"
-                onClick={onTogglePublish}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
-                  invitationForm.isPublished
-                    ? "border-[#EAE4F1] bg-white text-[#302544]"
-                    : "border-emerald-200 bg-emerald-50 text-emerald-700"
-                }`}
+                disabled={savingStudio}
+                onClick={onSaveStudio}
+                className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#EAECF0] bg-[#F7F8FA] px-2.5 text-xs font-semibold text-[#191919] transition hover:border-[#191919] hover:bg-white disabled:opacity-60"
               >
-                <Globe size={13} />
-                {invitationForm.isPublished ? "Unpublish" : "Publish"}
+                <Save size={12} />
+                <span>{savingStudio ? "Saving..." : "Save"}</span>
               </button>
               <button
-                type="submit"
-                disabled={savingStudio}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#8F78A8] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#7A6295] disabled:opacity-60"
+                type="button"
+                onClick={onTogglePublish}
+                className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-3 text-xs font-semibold text-white transition ${
+                  invitationForm.isPublished
+                    ? "bg-[#191919] hover:bg-[#344054]"
+                    : "bg-[#E52D43] hover:bg-[#C91F35]"
+                }`}
               >
-                <Save size={13} />
-                {savingStudio ? "Saving..." : "Save"}
+                <Globe size={12} />
+                <span>{invitationForm.isPublished ? "Unpublish" : "Publish"}</span>
               </button>
             </div>
           </div>
 
-          {/* Section Jump Bar */}
-          <div className="flex flex-wrap gap-1 border-b border-[#F1ECF6] bg-[#FAF7FD]/60 px-4 py-2">
-            {["cover", "titleDate", "host", "agenda", "location", "gallery", "khqr", "wishes"].map(
-              (key) => (
+          {/* Preview Canvas */}
+          <div className="overflow-auto bg-[#F7F8FA] p-3 sm:p-4">
+            {/* Before Open -> After Open 2-Step Process */}
+            <div className="mb-3 flex justify-center">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#EAECF0] bg-white px-2.5 py-1.5 shadow-2xs">
                 <button
-                  key={key}
                   type="button"
-                  onClick={() => jumpToPreviewSection(key)}
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition ${
-                    activeSectionKey === key
-                      ? "bg-[#8F78A8] text-white"
-                      : "bg-white text-[#76539A] hover:bg-[#EFE7F6]"
+                  onClick={() => {
+                    setPreviewStage("cover");
+                    if (previewScrollRef.current) previewScrollRef.current.scrollTop = 0;
+                  }}
+                  className={`inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-xs font-semibold transition ${
+                    previewStage === "cover"
+                      ? "bg-[#FFF0F1] text-[#E52D43]"
+                      : "text-[#667085] hover:text-[#191919]"
                   }`}
                 >
-                  {SECTION_LABELS[key]}
+                  <span
+                    className={`grid size-5 place-items-center rounded-full text-[11px] font-bold transition ${
+                      previewStage === "cover"
+                        ? "bg-[#E52D43] text-white"
+                        : "bg-emerald-500 text-white"
+                    }`}
+                  >
+                    {previewStage === "opened" ? "✓" : "1"}
+                  </span>
+                  <span>{previewLang === "km" ? "មុនពេលបើក" : "Before Open"}</span>
                 </button>
-              )
-            )}
-          </div>
 
-          {/* Preview Canvas */}
-          <div className="bg-[#F4EFF8]/70 p-4 sm:p-6">
-            <div
-              className={`mx-auto origin-top transition-all duration-300 ${
-                previewDevice === "mobile" ? "max-w-[390px]" : "w-full"
-              }`}
-              style={{ transform: `scale(${previewZoom})` }}
-            >
-              <div className="overflow-hidden rounded-2xl border border-[#EAE4F1] bg-white shadow-sm">
-                <div
-                  ref={previewScrollRef}
-                  className="max-h-[calc(100vh-260px)] min-h-[540px] overflow-y-auto"
+                <span
+                  aria-hidden="true"
+                  className={`h-[2px] w-8 rounded-full transition sm:w-10 ${
+                    previewStage === "opened" ? "bg-[#E52D43]" : "bg-[#EAECF0]"
+                  }`}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewStage("opened");
+                    if (previewScrollRef.current) previewScrollRef.current.scrollTop = 0;
+                  }}
+                  className={`inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-xs font-semibold transition ${
+                    previewStage === "opened"
+                      ? "bg-[#FFF0F1] text-[#E52D43]"
+                      : "text-[#667085] hover:text-[#191919]"
+                  }`}
                 >
+                  <span
+                    className={`grid size-5 place-items-center rounded-full text-[11px] font-bold transition ${
+                      previewStage === "opened"
+                        ? "bg-[#E52D43] text-white"
+                        : "bg-[#EAECF0] text-[#667085]"
+                    }`}
+                  >
+                    2
+                  </span>
+                  <span>{previewLang === "km" ? "ក្រោយពេលបើក" : "After Open"}</span>
+                </button>
+              </div>
+            </div>
+
+            {(() => {
+              const PHONE_W = 390;
+              const PHONE_H = 844;
+              const BEZEL_PAD = 10;
+              const OUTER_W = PHONE_W + BEZEL_PAD * 2;
+              const OUTER_H = PHONE_H + BEZEL_PAD * 2;
+              const mobileScale = Math.round(0.72 * previewZoom * 1000) / 1000;
+              const isMobile = previewDevice === "mobile";
+              const isTablet = previewDevice === "tablet";
+
+              return (
+                <div
+                  className="mx-auto flex justify-center overflow-visible"
+                  style={
+                    isMobile
+                      ? {
+                          width: `${Math.round(OUTER_W * mobileScale)}px`,
+                          height: `${Math.round(OUTER_H * mobileScale)}px`,
+                        }
+                      : undefined
+                  }
+                >
+            <div
+              className={`mx-auto origin-top transition-transform duration-200 ${
+                isMobile
+                  ? "shrink-0"
+                  : isTablet
+                    ? "w-full max-w-[580px]"
+                    : "w-full"
+              }`}
+              style={
+                isMobile
+                  ? {
+                      width: `${OUTER_W}px`,
+                      transform: `scale(${mobileScale})`,
+                    }
+                  : { transform: `scale(${previewZoom})` }
+              }
+            >
+              <div
+                className={
+                  isMobile
+                    ? "relative rounded-[48px] bg-[#191919] p-[10px] shadow-[0_24px_60px_rgba(25,25,25,0.22),inset_0_0_0_1.5px_rgba(255,255,255,0.16)]"
+                    : isTablet
+                      ? "relative rounded-[26px] bg-[#191919] p-[11px] shadow-[0_18px_40px_rgba(25,25,25,0.16),inset_0_0_0_1px_rgba(255,255,255,0.14)]"
+                      : "overflow-hidden rounded-[12px] border border-[#EAECF0] bg-white shadow-sm"
+                }
+              >
+                {/* Tablet Camera Dot */}
+                {isTablet && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 top-[4px] size-[4px] -translate-x-1/2 rounded-full bg-[#3A3A40]"
+                  />
+                )}
+                {/* Realistic iPhone hardware side buttons */}
+                {isMobile && (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -left-[2.5px] top-[90px] h-6 w-[2.5px] rounded-l-sm bg-[#2C2C30]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -left-[2.5px] top-[128px] h-10 w-[2.5px] rounded-l-sm bg-[#2C2C30]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -left-[2.5px] top-[178px] h-10 w-[2.5px] rounded-l-sm bg-[#2C2C30]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-[2.5px] top-[146px] h-14 w-[2.5px] rounded-r-sm bg-[#2C2C30]"
+                    />
+                  </>
+                )}
+
+                <div
+                  className={
+                    previewDevice === "mobile"
+                      ? "flex flex-col overflow-hidden rounded-[32px] bg-white"
+                      : previewDevice === "tablet"
+                        ? "flex flex-col overflow-hidden rounded-[16px] bg-white"
+                        : "bg-white"
+                  }
+                >
+                  {/* iPhone Status Bar + Dynamic Island */}
+                  {previewDevice === "mobile" && (
+                    <div
+                      aria-hidden="true"
+                      className="relative flex h-8 shrink-0 items-center justify-between bg-white px-6 pt-0.5 text-[11px] font-semibold text-[#191919]"
+                    >
+                      <span className="tabular-nums">9:41</span>
+                      <span className="absolute left-1/2 top-1.5 h-[20px] w-[78px] -translate-x-1/2 rounded-full bg-[#191919]" />
+                      <div className="flex items-center gap-1">
+                        <svg width="13" height="9" viewBox="0 0 16 11" fill="currentColor">
+                          <rect x="0" y="7" width="3" height="4" rx="0.8" />
+                          <rect x="4.3" y="5" width="3" height="6" rx="0.8" />
+                          <rect x="8.6" y="2.5" width="3" height="8.5" rx="0.8" />
+                          <rect x="12.9" y="0" width="3" height="11" rx="0.8" />
+                        </svg>
+                        <svg width="12" height="9" viewBox="0 0 15 11" fill="currentColor">
+                          <path d="M7.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm-3.6-2a5.2 5.2 0 0 1 7.2 0l1.2-1.3a7 7 0 0 0-9.6 0L3.9 6.5Zm-2.5-2.6a8.8 8.8 0 0 1 12.2 0L14.8 2.6a10.6 10.6 0 0 0-14.6 0l1.2 1.3Z" />
+                        </svg>
+                        <span className="relative flex h-[9px] w-[18px] items-center rounded-[2.5px] border border-[#191919]/40 p-[1.5px]">
+                          <span className="h-full w-full rounded-[1px] bg-[#191919]" />
+                          <span className="absolute -right-[2.5px] h-[4px] w-[1.5px] rounded-r-xs bg-[#191919]/40" />
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div
+                    ref={previewScrollRef}
+                    className={`overflow-y-auto ${
+                      isMobile
+                        ? "h-[792px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                        : isTablet
+                          ? "h-[calc(100vh-250px)] min-h-[460px] max-h-[620px]"
+                          : "max-h-[calc(100vh-230px)] min-h-[480px]"
+                    }`}
+                  >
+                  <div key={`${selectedTemplate?.slug || "default"}-${previewLang}-${previewStage}-${replayKey}`}>
                   {selectedTemplate?.slug === "emerald-palace" ? (
                     <EmeraldPalaceTemplate
                       embedded
+                      initialOpened={previewStage === "opened"}
                       defaultLanguage={previewLang}
                       showCountdown={enabledSections.countdown !== false}
                       showGallery={enabledSections.gallery !== false}
@@ -1294,6 +1778,12 @@ function InvitationStudioPanel({
                       autoplayMusic={Boolean(invitationForm.autoplayMusic)}
                       data={{
                         ...sampleEmeraldPalaceData,
+                        primaryColor: invitationForm.primaryColor || undefined,
+                        accentColor: invitationForm.accentColor || undefined,
+                        eventTitleEn: eventEditForm.title || event.title || "",
+                        eventTitleKm: eventEditForm.titleKm || event.titleKm || "",
+                        hostPrefixEn: invitationForm.hostPrefixEn || "",
+                        hostPrefixKm: invitationForm.hostPrefixKm || "",
                         coupleEn:
                           invitationForm.coupleEn ||
                           eventEditForm.hostNames ||
@@ -1349,6 +1839,7 @@ function InvitationStudioPanel({
                                 .filter((m) => m.purpose === "GALLERY")
                                 .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
                             : sampleEmeraldPalaceData.gallery,
+                        wishes: rsvpData?.rsvps || [],
                       }}
                     />
                   ) : selectedTemplate?.slug === "royal-lavender" ? (
@@ -1405,11 +1896,13 @@ function InvitationStudioPanel({
                                 .filter((m) => m.purpose === "GALLERY")
                                 .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
                             : sampleRoyalLavenderData.gallery,
+                        wishes: rsvpData?.rsvps || [],
                       }}
                     />
                   ) : selectedTemplate?.slug === "royal-angkor" ? (
                     <RoyalAngkorTemplate
                       embedded
+                      initialOpened={previewStage === "opened"}
                       defaultLanguage={previewLang}
                       showGallery={enabledSections.gallery !== false}
                       showRsvp={enabledSections.rsvp !== false}
@@ -1417,6 +1910,12 @@ function InvitationStudioPanel({
                       autoplayMusic={Boolean(invitationForm.autoplayMusic)}
                       data={{
                         ...sampleRoyalAngkorData,
+                        primaryColor: invitationForm.primaryColor || undefined,
+                        accentColor: invitationForm.accentColor || undefined,
+                        eventTitleEn: eventEditForm.title || event.title || "",
+                        eventTitleKm: eventEditForm.titleKm || event.titleKm || "",
+                        hostPrefixEn: invitationForm.hostPrefixEn || "",
+                        hostPrefixKm: invitationForm.hostPrefixKm || "",
                         coupleEn:
                           invitationForm.coupleEn ||
                           eventEditForm.hostNames ||
@@ -1473,6 +1972,7 @@ function InvitationStudioPanel({
                                 .filter((m) => m.purpose === "GALLERY")
                                 .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
                             : sampleRoyalAngkorData.gallery,
+                        wishes: rsvpData?.rsvps || [],
                       }}
                     />
                   ) : selectedTemplate?.slug === "scratch-of-love" ? (
@@ -1542,6 +2042,7 @@ function InvitationStudioPanel({
                                 .filter((m) => m.purpose === "GALLERY")
                                 .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
                             : sampleScratchOfLoveData.gallery,
+                        wishes: rsvpData?.rsvps || [],
                       }}
                     />
                   ) : selectedTemplate?.slug === "wedding-trifold-card" ? (
@@ -1613,6 +2114,7 @@ function InvitationStudioPanel({
                                 .filter((m) => m.purpose === "GALLERY")
                                 .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
                             : sampleTrifoldCardData.gallery,
+                        wishes: rsvpData?.rsvps || [],
                       }}
                     />
                   ) : (
@@ -1693,17 +2195,33 @@ function InvitationStudioPanel({
                       replayKey={replayKey}
                     />
                   )}
+                  </div>
                 </div>
+
+                {/* iPhone Home Indicator */}
+                {isMobile && (
+                  <div
+                    aria-hidden="true"
+                    className="flex h-5 shrink-0 items-center justify-center bg-white"
+                  >
+                    <span className="h-[4px] w-[124px] rounded-full bg-[#191919]" />
+                  </div>
+                )}
+              </div>
               </div>
             </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
+      </div>
       </div>
 
       {/* Fullscreen Preview Modal */}
       {fullscreenPreview && (
         <div
-          className="fixed inset-0 z-50 flex flex-col bg-[#1F172B]/90 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex flex-col bg-[#191919]/90 backdrop-blur-xs"
           onClick={() => setFullscreenPreview(false)}
         >
           <div
@@ -1711,7 +2229,7 @@ function InvitationStudioPanel({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2">
-              <Sparkles size={15} className="text-[#C8B5D8]" />
+              <Sparkles size={15} className="text-[#EAECF0]" />
               <span className="text-xs font-semibold">Fullscreen Invitation Preview</span>
             </div>
             <div className="flex items-center gap-2">
@@ -1735,7 +2253,7 @@ function InvitationStudioPanel({
             className="flex-1 overflow-y-auto p-4 sm:p-8"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="mx-auto max-w-2xl overflow-hidden rounded-[12px] bg-white shadow-2xl">
               <InvitationRenderer
                 event={{
                   ...event,

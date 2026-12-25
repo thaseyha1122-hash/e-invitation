@@ -20,6 +20,7 @@ const ProfilePage = lazy(() => import("./pages/dashboard/ProfilePage"));
 const SettingsPage = lazy(() => import("./pages/dashboard/SettingsPage"));
 const StudioPage = lazy(() => import("./pages/dashboard/StudioPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
+const OwnerInvitationPreviewPage = lazy(() => import("./pages/OwnerInvitationPreviewPage"));
 const PublicInvitationPage = lazy(() => import("./pages/PublicInvitationPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const RoyalAngkorDemoPage = lazy(() => import("./pages/RoyalAngkorDemoPage"));
@@ -30,7 +31,7 @@ const TrifoldCardDemoPage = lazy(() => import("./pages/TrifoldCardDemoPage"));
 
 function PageFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F5EFF8] text-xs font-semibold text-[#76539A]">
+    <div className="flex min-h-screen items-center justify-center bg-white text-sm font-semibold text-[#667085]">
       Loading...
     </div>
   );
@@ -53,6 +54,14 @@ function App() {
             <Route path="/templates/wedding-trifold-card" element={<TrifoldCardDemoPage />} />
             <Route path="/i/:slug" element={<PublicInvitationPage />} />
             <Route path="/invite/:token" element={<PublicInvitationPage />} />
+            <Route
+              path="/dashboard/preview/:eventId"
+              element={
+                <ProtectedRoute>
+                  <OwnerInvitationPreviewPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/dashboard"
               element={

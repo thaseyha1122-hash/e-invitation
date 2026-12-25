@@ -13,6 +13,7 @@ import {
   listAllPayments,
   listAllUsers,
   listCustomers,
+  resetUserPassword,
   toggleCustomerStatus,
   updateAdminEventCategory,
   updatePaymentStatus,
@@ -28,6 +29,7 @@ router.get("/stats", getPlatformStats);
 router.get("/users", listAllUsers);
 router.post("/users", createUser);
 router.patch("/users/:id/role", updateUserRole);
+router.patch("/users/:id/password", resetUserPassword);
 router.get("/customers", listCustomers);
 router.get("/customers/:id", getCustomerDetails);
 router.patch("/customers/:id/status", toggleCustomerStatus);

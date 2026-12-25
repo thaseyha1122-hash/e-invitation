@@ -2,13 +2,10 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import heroEditorial from "../assets/hero-editorial.jpg";
-import templateEmeraldPalace from "../assets/template-emerald-palace.png";
-import templateKhmerHeritage from "../assets/template-khmer-heritage.jpg";
-import templateRoyalLavender from "../assets/template-royal-lavender.jpg";
 import InvitationRenderer from "../components/invitation/InvitationRenderer";
 import PublicFooter from "../components/layout/PublicFooter";
 import PublicNavbar from "../components/layout/PublicNavbar";
+import TemplatesHeroBanner from "../components/templates/TemplatesHeroBanner";
 import EmeraldPalaceTemplate from "../components/templates/emerald-palace/EmeraldPalaceTemplate";
 import { sampleEmeraldPalaceData } from "../components/templates/emerald-palace/emeraldPalaceCopy";
 import RoyalAngkorTemplate from "../components/templates/royal-angkor/RoyalAngkorTemplate";
@@ -19,21 +16,13 @@ import ScratchOfLoveTemplate from "../components/templates/scratch-of-love/Scrat
 import { sampleScratchOfLoveData } from "../components/templates/scratch-of-love/scratchOfLoveCopy";
 import TrifoldCardTemplate from "../components/templates/wedding-trifold-card/TrifoldCardTemplate";
 import { sampleTrifoldCardData } from "../components/templates/wedding-trifold-card/trifoldCardCopy";
-import { getTemplateSampleMedia } from "../utils/templateSampleMedia";
+import {
+  getTemplateSampleMedia,
+  TEMPLATE_COVERS_BY_SLUG as fallbackCoverBySlug,
+} from "../utils/templateSampleMedia";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { apiRequest } from "../services/api";
-
-const fallbackCoverBySlug = {
-  "emerald-palace": templateEmeraldPalace,
-  "royal-angkor": templateKhmerHeritage,
-  "scratch-of-love": heroEditorial,
-  "wedding-trifold-card": templateKhmerHeritage,
-  "royal-lavender": templateRoyalLavender,
-  "lavender-promise": templateRoyalLavender,
-  "khmer-heritage": templateKhmerHeritage,
-  "golden-hour": heroEditorial,
-};
 
 const DEFAULT_CATEGORIES = [
   { id: "luxury-floral", slug: "luxury-floral", name: "Luxury Floral" },
@@ -55,7 +44,7 @@ const FALLBACK_TEMPLATES = [
       "A royal Khmer palace journey in deep emerald and antique gold with Kbach ornaments, bilingual typography, and interactive guest wishes.",
     previewColor: "#063F32",
     accentColor: "#C5A45B",
-    coverImageUrl: templateEmeraldPalace,
+    coverImageUrl: fallbackCoverBySlug["emerald-palace"],
   },
   {
     id: "royal-angkor",
@@ -69,7 +58,7 @@ const FALLBACK_TEMPLATES = [
       "Interactive 3D Khmer royal palace door reveal in deep burgundy and royal gold with traditional Kbach carvings and golden particles.",
     previewColor: "#641C32",
     accentColor: "#D4AF37",
-    coverImageUrl: templateKhmerHeritage,
+    coverImageUrl: fallbackCoverBySlug["royal-angkor"],
   },
   {
     id: "scratch-of-love",
@@ -83,7 +72,7 @@ const FALLBACK_TEMPLATES = [
       "Interactive gold-foil scratch-to-reveal wedding invitation in soft blush rose and champagne gold with full Khmer & English experience.",
     previewColor: "#B86B77",
     accentColor: "#C9A46A",
-    coverImageUrl: heroEditorial,
+    coverImageUrl: fallbackCoverBySlug["scratch-of-love"],
   },
   {
     id: "wedding-trifold-card",
@@ -97,7 +86,7 @@ const FALLBACK_TEMPLATES = [
       "Pale sage paper, cream card stock, gold foil lettering, and a wax-sealed envelope that unfolds into three traditional panels with scalloped portraits, flip countdown, and gold-thread programme.",
     previewColor: "#E4EAE1",
     accentColor: "#C6A66B",
-    coverImageUrl: templateKhmerHeritage,
+    coverImageUrl: fallbackCoverBySlug["royal-angkor"],
   },
   {
     id: "royal-lavender",
@@ -111,7 +100,7 @@ const FALLBACK_TEMPLATES = [
       "Romantic botanical wedding suite with soft lavender florals, live countdown, bilingual schedule, and guest RSVP.",
     previewColor: "#6F4E9C",
     accentColor: "#BA9C68",
-    coverImageUrl: templateRoyalLavender,
+    coverImageUrl: fallbackCoverBySlug["royal-lavender"],
   },
   {
     id: "lavender-promise",
@@ -125,7 +114,7 @@ const FALLBACK_TEMPLATES = [
       "Clean minimalist layout crafted for modern Cambodian weddings, engagements, and intimate celebrations.",
     previewColor: "#2B2438",
     accentColor: "#E6DEF2",
-    coverImageUrl: templateRoyalLavender,
+    coverImageUrl: fallbackCoverBySlug["royal-lavender"],
   },
   {
     id: "khmer-heritage",
@@ -139,7 +128,7 @@ const FALLBACK_TEMPLATES = [
       "Classic Cambodian wedding stationery honoring traditional ceremony schedules, family blessings, and Khmer display typography.",
     previewColor: "#6B2D26",
     accentColor: "#BA9C68",
-    coverImageUrl: templateKhmerHeritage,
+    coverImageUrl: fallbackCoverBySlug["royal-angkor"],
   },
   {
     id: "golden-hour",
@@ -153,7 +142,7 @@ const FALLBACK_TEMPLATES = [
       "Champagne gold editorial layout designed for evening receptions, milestone galas, and luxury celebrations.",
     previewColor: "#2C241E",
     accentColor: "#BA9C68",
-    coverImageUrl: heroEditorial,
+    coverImageUrl: fallbackCoverBySlug["scratch-of-love"],
   },
 ];
 
@@ -295,43 +284,41 @@ function TemplatesPage() {
     );
   }, [templates, selectedCategory]);
 
-  const headingFont = '"Plus Jakarta Sans", "Inter", sans-serif';
-  const bodyFont = '"Inter", "Kantumruy Pro", sans-serif';
+  const headingFont = 'var(--font-display)';
+  const bodyFont = 'var(--font-sans)';
 
   return (
-    <div className="min-h-screen bg-white text-[#2B2438]" style={{ fontFamily: bodyFont }}>
+    <div className="min-h-screen bg-white text-[var(--color-text)]" style={{ fontFamily: bodyFont }}>
       <PublicNavbar />
 
-      <main className="mx-auto max-w-[1180px] px-5 py-12 md:py-16">
-        {/* Centered Header */}
-        <header className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#6F4E9C]">
-            {t.eyebrow}
-          </p>
-          <h1
-            className="mt-3 text-3xl font-extrabold leading-tight tracking-[-0.03em] text-[#2B2438] sm:text-5xl"
-            style={{ fontFamily: headingFont }}
-          >
-            {t.titlePrefix}{" "}
-            <span className="text-[#6F4E9C]">{t.titleHighlight}</span>
-          </h1>
-          <p className="mt-3 text-base text-[#5E5870]">{t.subtitle}</p>
-        </header>
+      <TemplatesHeroBanner
+        language={language}
+        onExplore={() => {
+          document.getElementById("catalog-grid")?.scrollIntoView({ behavior: "smooth" });
+        }}
+        onDiscover={() => {
+          document.getElementById("catalog-filters")?.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
 
+      <main className="mx-auto max-w-[1280px] px-5 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         {/* Filter Chips + Live Count */}
-        <div className="mt-10 flex flex-col gap-4 border-b border-[#E6DEF2] pb-6 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          id="catalog-filters"
+          className="scroll-mt-24 flex flex-col gap-4 border-b border-[var(--color-border)] pb-5 sm:flex-row sm:items-center sm:justify-between"
+        >
           <div
-            className="flex flex-wrap items-center gap-2.5"
+            className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="group"
             aria-label="Filter templates by category"
           >
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
-              className={`min-h-[44px] rounded-[8px] px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2 ${
+              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-md px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                 selectedCategory === "all"
-                  ? "bg-[#6F4E9C] text-white"
-                  : "border border-[#E6DEF2] bg-[#F3EEFA] text-[#2B2438] hover:border-[#6F4E9C]"
+                  ? "bg-[var(--color-primary)] text-white"
+                  : "border border-[var(--color-border)] bg-white text-[var(--color-text)] hover:border-[var(--color-text)]"
               }`}
             >
               {t.allCategories}
@@ -346,10 +333,10 @@ function TemplatesPage() {
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`min-h-[44px] rounded-[8px] px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2 ${
+                  className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-md px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                     isActive
-                      ? "bg-[#6F4E9C] text-white"
-                      : "border border-[#E6DEF2] bg-[#F3EEFA] text-[#2B2438] hover:border-[#6F4E9C]"
+                      ? "bg-[var(--color-primary)] text-white"
+                      : "border border-[var(--color-border)] bg-white text-[var(--color-text)] hover:border-[var(--color-text)]"
                   }`}
                 >
                   {cat.name}
@@ -358,46 +345,49 @@ function TemplatesPage() {
             })}
           </div>
 
-          <p className="inline-flex min-h-[44px] shrink-0 items-center self-start rounded-[8px] border border-[#E6DEF2] bg-[#F3EEFA] px-4 text-sm font-semibold text-[#2B2438] sm:self-auto">
+          <p className="shrink-0 text-xs font-semibold text-[var(--color-text-muted)] sm:text-sm">
             {t.countLabel(filtered.length)}
           </p>
         </div>
 
-        {/* Responsive Grid (1 / 2 / 3 columns, 32px gap) */}
+        {/* Responsive Grid (1 / 2 / 3 columns) */}
         {loading ? (
-          <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((n) => (
+          <div className="mt-7 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="h-[520px] rounded-[6px] border border-[#E6DEF2] bg-white p-4 shadow-[0_10px_30px_rgba(111,78,156,0.08)]"
+                className="rounded-lg border border-[var(--color-border)] bg-white p-2.5 sm:p-3"
               >
-                <div className="h-[320px] w-full rounded-[6px] bg-[#F3EEFA]" />
-                <div className="mt-5 h-3 w-24 rounded bg-[#F3EEFA]" />
-                <div className="mt-3 h-6 w-2/3 rounded bg-[#F3EEFA]" />
-                <div className="mt-3 h-4 w-full rounded bg-[#F3EEFA]" />
+                <div className="aspect-[4/5] w-full rounded-md bg-[var(--color-soft-lavender)]" />
+                <div className="mt-3 h-2.5 w-20 bg-[var(--color-soft-lavender)]" />
+                <div className="mt-2 h-5 w-2/3 bg-[var(--color-soft-lavender)]" />
+                <div className="mt-2 h-3.5 w-full bg-[var(--color-soft-lavender)]" />
               </div>
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="mt-10 rounded-[6px] border border-[#E6DEF2] bg-[#F3EEFA]/55 p-14 text-center">
-            <Sparkles size={24} className="mx-auto text-[#6F4E9C]" />
+          <div className="mt-7 border border-[var(--color-border)] bg-white p-10 text-center sm:mt-10 sm:p-14">
+            <Sparkles size={24} className="mx-auto text-[var(--color-accent)]" />
             <p
-              className="mt-3 text-xl font-bold tracking-[-0.02em] text-[#2B2438]"
+              className="mt-3 text-xl font-medium text-[var(--color-text)]"
               style={{ fontFamily: headingFont }}
             >
               {t.emptyTitle}
             </p>
-            <p className="mt-1.5 text-sm text-[#5E5870]">{t.emptySub}</p>
+            <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">{t.emptySub}</p>
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
-              className="mt-6 inline-flex min-h-[46px] items-center justify-center rounded-[8px] bg-[#6F4E9C] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5E3F89] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
+              className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[var(--color-primary)] px-7 py-2.5 text-sm font-medium text-white transition hover:bg-[var(--color-primary-dark)]"
             >
               {t.clearFilters}
             </button>
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+          <div
+            id="catalog-grid"
+            className="mt-7 scroll-mt-24 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 lg:grid-cols-4"
+          >
             {filtered.map((tpl, index) => (
               <motion.article
                 key={tpl.id}
@@ -408,18 +398,18 @@ function TemplatesPage() {
                     ? { duration: 0 }
                     : { duration: 0.4, delay: Math.min(index * 0.05, 0.2) }
                 }
-                className={`group flex flex-col rounded-[6px] border border-[#E6DEF2] bg-white p-4 shadow-[0_10px_28px_rgba(111,78,156,0.08)] transition ${
+                className={`group flex flex-col rounded-lg border border-[var(--color-border)] bg-white p-2.5 transition sm:p-3 ${
                   prefersReduced
                     ? ""
-                    : "duration-300 hover:-translate-y-1 hover:border-[#6F4E9C]/45 hover:shadow-[0_18px_40px_rgba(111,78,156,0.16)]"
+                    : "duration-300 hover:border-[var(--color-primary)]/40 hover:shadow-[0_12px_28px_rgba(25,25,25,0.06)]"
                 }`}
               >
-                {/* Top: 320px Cover Area (Links directly to Interactive Demo if available) */}
+                {/* Top: Responsive Cover Area (Links directly to Interactive Demo if available) */}
                 {INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
                   <Link
                     to={INTERACTIVE_DEMO_ROUTES[tpl.slug]}
                     aria-label={`${t.interactiveDemo} ${tpl.name}`}
-                    className="relative block h-[320px] w-full overflow-hidden rounded-[6px] border border-[#E6DEF2] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
+                    className="relative block aspect-[4/5] w-full overflow-hidden border border-[var(--color-border)] text-left"
                     style={{ backgroundColor: tpl.colors.primary }}
                   >
                     {tpl.thumbnail ? (
@@ -434,15 +424,15 @@ function TemplatesPage() {
                               : "transition-transform duration-500 group-hover:scale-105"
                           }`}
                         />
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2B2438]/75 via-transparent to-black/15" />
-                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-[6px] border border-white/25 bg-[#2B2438]/65 px-3.5 py-2.5 text-center backdrop-blur-xs">
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191919]/80 via-transparent to-black/10" />
+                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-sm border border-white/20 bg-[#191919]/75 px-3.5 py-2.5 text-center backdrop-blur-xs">
                           <p
                             className="text-base font-bold text-white"
                             style={{ fontFamily: headingFont }}
                           >
                             Sokha &amp; Dara
                           </p>
-                          <p className="text-[11px] uppercase tracking-[0.18em] text-[#E6DEF2]">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/80">
                             {tpl.name}
                           </p>
                         </div>
@@ -475,16 +465,16 @@ function TemplatesPage() {
                     )}
 
                     {tpl.popular && (
-                      <span className="absolute left-3 top-3 rounded-[6px] bg-[#BA9C68] px-3 py-1 text-xs font-bold text-[#2B2438] shadow-xs">
+                      <span className="absolute left-3 top-3 rounded-sm bg-[var(--color-primary)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white">
                         {t.mostPopular}
                       </span>
                     )}
 
                     <span
-                      className={`absolute right-3 top-3 rounded-[6px] px-3 py-1 text-xs font-bold shadow-xs ${
+                      className={`absolute right-3 top-3 rounded-sm px-2.5 py-1 text-xs font-bold ${
                         tpl.isFree
-                          ? "bg-[#BA9C68] text-[#2B2438]"
-                          : "bg-[#6F4E9C] text-white"
+                          ? "bg-[var(--color-primary)] text-white"
+                          : "bg-[#191919] text-white"
                       }`}
                     >
                       {tpl.priceLabel}
@@ -495,7 +485,7 @@ function TemplatesPage() {
                     type="button"
                     onClick={() => setPreviewTemplate(tpl)}
                     aria-label={`${t.interactiveDemo} ${tpl.name}`}
-                    className="relative h-[320px] w-full overflow-hidden rounded-[6px] border border-[#E6DEF2] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
+                    className="relative aspect-[4/5] w-full overflow-hidden border border-[var(--color-border)] text-left"
                     style={{ backgroundColor: tpl.colors.primary }}
                   >
                     {tpl.thumbnail ? (
@@ -510,15 +500,15 @@ function TemplatesPage() {
                               : "transition-transform duration-500 group-hover:scale-105"
                           }`}
                         />
-                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2B2438]/75 via-transparent to-black/15" />
-                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-[6px] border border-white/25 bg-[#2B2438]/65 px-3.5 py-2.5 text-center backdrop-blur-xs">
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191919]/80 via-transparent to-black/10" />
+                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-sm border border-white/20 bg-[#191919]/75 px-3.5 py-2.5 text-center backdrop-blur-xs">
                           <p
                             className="text-base font-bold text-white"
                             style={{ fontFamily: headingFont }}
                           >
                             Sokha &amp; Dara
                           </p>
-                          <p className="text-[11px] uppercase tracking-[0.18em] text-[#E6DEF2]">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/80">
                             {tpl.name}
                           </p>
                         </div>
@@ -551,16 +541,16 @@ function TemplatesPage() {
                     )}
 
                     {tpl.popular && (
-                      <span className="absolute left-3 top-3 rounded-[6px] bg-[#BA9C68] px-3 py-1 text-xs font-bold text-[#2B2438] shadow-xs">
+                      <span className="absolute left-3 top-3 rounded-sm bg-[var(--color-primary)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white">
                         {t.mostPopular}
                       </span>
                     )}
 
                     <span
-                      className={`absolute right-3 top-3 rounded-[6px] px-3 py-1 text-xs font-bold shadow-xs ${
+                      className={`absolute right-3 top-3 rounded-sm px-2.5 py-1 text-xs font-bold ${
                         tpl.isFree
-                          ? "bg-[#BA9C68] text-[#2B2438]"
-                          : "bg-[#6F4E9C] text-white"
+                          ? "bg-[var(--color-primary)] text-white"
+                          : "bg-[#191919] text-white"
                       }`}
                     >
                       {tpl.priceLabel}
@@ -569,46 +559,46 @@ function TemplatesPage() {
                 )}
 
                 {/* Body */}
-                <div className="flex flex-1 flex-col pt-5">
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6F4E9C]">
+                <div className="flex flex-1 flex-col pt-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
                     {tpl.category}
                   </p>
                   <h2
-                    className="mt-1.5 text-xl font-bold tracking-[-0.02em] text-[#2B2438]"
+                    className="mt-1 text-base font-bold text-[var(--color-text)] sm:text-[17px]"
                     style={{ fontFamily: headingFont }}
                   >
                     {tpl.name}
                   </h2>
-                  <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#5E5870]">
+                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--color-text-muted)]">
                     {tpl.description}
                   </p>
 
                   {/* Two Buttons Pinned to Bottom: Demo + Use Template */}
-                  <div className="mt-auto flex items-center gap-3 pt-6">
+                  <div className="mt-auto flex items-center gap-2 pt-4">
                     {INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
                       <Link
                         to={INTERACTIVE_DEMO_ROUTES[tpl.slug]}
-                        className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-[#6F4E9C] bg-white px-4 py-2.5 text-sm font-semibold text-[#6F4E9C] transition hover:bg-[#F3EEFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
+                        className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)]"
                       >
                         <span>{t.interactiveDemo}</span>
-                        <ArrowUpRight size={15} />
+                        <ArrowUpRight size={13} />
                       </Link>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setPreviewTemplate(tpl)}
-                        className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-[#6F4E9C] bg-white px-4 py-2.5 text-sm font-semibold text-[#6F4E9C] transition hover:bg-[#F3EEFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
+                        className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)]"
                       >
                         <span>{t.interactiveDemo}</span>
-                        <ArrowUpRight size={15} />
+                        <ArrowUpRight size={13} />
                       </button>
                     )}
                     <Link
                       to={user ? "/dashboard" : "/register"}
-                      className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-[#6F4E9C] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5E3F89] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C] focus-visible:ring-offset-2"
+                      className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-md bg-[var(--color-primary)] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[var(--color-primary-dark)]"
                     >
                       <span>{t.useTemplate}</span>
-                      <ArrowRight size={15} />
+                      <ArrowRight size={13} />
                     </Link>
                   </div>
                 </div>
@@ -621,41 +611,41 @@ function TemplatesPage() {
       {/* Mobile-Frame Preview Modal */}
       {previewTemplate && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B2438]/65 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/65 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-label={`${previewTemplate.name} preview`}
           onClick={() => setPreviewTemplate(null)}
         >
           <div
-            className="w-full max-w-[420px] rounded-[8px] border border-[#E6DEF2] bg-white p-5 shadow-[0_24px_60px_rgba(43,36,56,0.28)]"
+            className="w-full max-w-[420px] rounded-lg border border-[var(--color-border)] bg-white p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-4">
+            <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-4">
               <div>
                 <h3
-                  className="text-xl font-bold tracking-[-0.02em] text-[#2B2438]"
+                  className="text-xl font-bold text-[var(--color-text)]"
                   style={{ fontFamily: headingFont }}
                 >
                   {previewTemplate.name}
                 </h3>
-                <p className="text-xs font-semibold text-[#6F4E9C]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-primary)]">
                   {previewTemplate.category} · {previewTemplate.priceLabel}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewTemplate(null)}
-                className="grid min-h-[44px] min-w-[44px] place-items-center rounded-[8px] border border-[#E6DEF2] bg-[#F3EEFA] text-[#2B2438] transition hover:border-[#6F4E9C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C]"
+                className="grid size-10 place-items-center rounded-md border border-[var(--color-border)] bg-white text-[var(--color-text)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
                 aria-label="Close preview"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
 
             {/* Mobile Frame */}
-            <div className="mx-auto overflow-hidden rounded-[1.75rem] border-4 border-[#2B2438] bg-white shadow-lg">
-              <div className="flex justify-center bg-[#2B2438] py-2">
+            <div className="mx-auto mt-4 overflow-hidden rounded-[1.75rem] border-4 border-[#191919] bg-white shadow-lg">
+              <div className="flex justify-center bg-[#191919] py-2">
                 <span className="h-1.5 w-14 rounded-full bg-white/30" />
               </div>
               <div className="max-h-[60vh] overflow-y-auto">
@@ -801,14 +791,14 @@ function TemplatesPage() {
                             ? "/templates/wedding-trifold-card"
                             : "/templates/royal-lavender"
                   }
-                  className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-[8px] border border-[#6F4E9C] bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#6F4E9C] transition hover:bg-[#F3EEFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C]"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center border border-[var(--color-primary)] bg-white px-4 py-2 text-center text-xs font-semibold tracking-wide text-[var(--color-primary)] transition hover:bg-[var(--color-background)]"
                 >
                   {t.interactiveDemo}
                 </Link>
               )}
               <Link
                 to={user ? "/dashboard" : "/register"}
-                className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-[8px] bg-[#6F4E9C] px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#5E3F89] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F4E9C]"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center bg-[var(--color-primary)] px-4 py-2 text-center text-xs font-semibold tracking-wide text-white transition hover:bg-[var(--color-primary-dark)]"
               >
                 {t.useTemplate}
               </Link>

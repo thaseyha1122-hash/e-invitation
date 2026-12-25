@@ -30,8 +30,8 @@ const EMPTY_FORM = {
     rsvp: true,
     khqr: false,
   },
-  primaryColor: "#8F78A8",
-  accentColor: "#C6A66B",
+  primaryColor: "#E52D43",
+  accentColor: "#E52D43",
   sampleImageUrl: "",
 };
 
@@ -84,8 +84,8 @@ function EventCategoryManager({ onSuccess, onError }) {
       isActive: cat.isActive ?? true,
       recommendedTemplateIds: (cat.recommendedTemplates || []).map((t) => t.id),
       recommendedSections: preset.recommendedSections || EMPTY_FORM.recommendedSections,
-      primaryColor: firstPalette.primary || "#8F78A8",
-      accentColor: firstPalette.accent || "#C6A66B",
+      primaryColor: firstPalette.primary || "#E52D43",
+      accentColor: firstPalette.accent || "#E52D43",
       sampleImageUrl: preset.sampleImages?.[0]?.url || "",
     });
     setShowModal(true);
@@ -105,7 +105,7 @@ function EventCategoryManager({ onSuccess, onError }) {
             name: "Category Default",
             primary: form.primaryColor,
             accent: form.accentColor,
-            background: "#FAF7FD",
+            background: "#F7F8FA",
           },
           ...(existingPreset.palettes?.slice(1) || []),
         ],
@@ -189,15 +189,15 @@ function EventCategoryManager({ onSuccess, onError }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-[#302544]">Event Categories &amp; Presets</h2>
-          <p className="text-xs text-[#8C7FA0]">
+          <h2 className="text-base font-semibold text-[#191919]">Event Categories &amp; Presets</h2>
+          <p className="text-[13px] text-[#667085]">
             Manage categories, cover images, default color presets, sections, and recommended templates.
           </p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#8F78A8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#7A6295]"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#E52D43] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C91F35]"
         >
           <Plus size={14} /> Add Category
         </button>
@@ -206,7 +206,7 @@ function EventCategoryManager({ onSuccess, onError }) {
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="h-44 animate-pulse rounded-2xl bg-[#FAF7FD]" />
+            <div key={n} className="h-44 animate-pulse rounded-[12px] bg-[#F7F8FA]" />
           ))}
         </div>
       ) : (
@@ -214,10 +214,10 @@ function EventCategoryManager({ onSuccess, onError }) {
           {categories.map((cat) => (
             <div
               key={cat.id}
-              className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#EAE4F1] bg-white"
+              className="flex flex-col justify-between overflow-hidden rounded-[12px] border border-[#EAECF0] bg-white"
             >
               <div>
-                <div className="relative h-28 bg-[#F5EFF8]">
+                <div className="relative h-28 bg-[#FFF0F1]">
                   {cat.coverImageUrl ? (
                     <img
                       src={cat.coverImageUrl}
@@ -225,12 +225,12 @@ function EventCategoryManager({ onSuccess, onError }) {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="grid h-full place-items-center text-[#8F78A8]">
+                    <div className="grid h-full place-items-center text-[#E52D43]">
                       <Sparkles size={22} />
                     </div>
                   )}
                   <span
-                    className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                    className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                       cat.isActive
                         ? "bg-emerald-500 text-white"
                         : "bg-slate-700/80 text-white"
@@ -241,21 +241,21 @@ function EventCategoryManager({ onSuccess, onError }) {
                 </div>
                 <div className="p-4">
                   <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#302544]">{cat.nameEn}</h3>
-                    <span className="text-[11px] font-medium text-[#8F78A8]">{cat.nameKm}</span>
+                    <h3 className="text-sm font-bold text-[#191919]">{cat.nameEn}</h3>
+                    <span className="text-xs font-medium text-[#E52D43]">{cat.nameKm}</span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-xs text-[#8C7FA0]">{cat.description}</p>
-                  <p className="mt-2 text-[11px] text-[#6F627A]">
+                  <p className="mt-1 line-clamp-2 text-[13px] text-[#667085]">{cat.description}</p>
+                  <p className="mt-2 text-[13px] text-[#667085]">
                     {(cat.recommendedTemplates || []).length} templates · {cat._count?.events || 0} events
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-t border-[#F1ECF6] px-4 py-2.5">
+              <div className="flex items-center justify-between border-t border-[#F7F8FA] px-4 py-2.5">
                 <button
                   type="button"
                   onClick={() => openEdit(cat)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#EAE4F1] px-2.5 py-1 text-xs font-semibold text-[#302544] hover:bg-[#FAF7FD]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#EAECF0] px-2.5 py-1 text-xs font-semibold text-[#191919] hover:bg-[#F7F8FA]"
                 >
                   <Edit3 size={12} /> Edit
                 </button>
@@ -264,7 +264,7 @@ function EventCategoryManager({ onSuccess, onError }) {
                     type="button"
                     onClick={() => handleToggleActive(cat)}
                     title={cat.isActive ? "Disable" : "Enable"}
-                    className="rounded-lg border border-[#EAE4F1] p-1.5 text-[#6F627A] hover:bg-[#FAF7FD]"
+                    className="rounded-lg border border-[#EAECF0] p-1.5 text-[#667085] hover:bg-[#F7F8FA]"
                   >
                     <Power size={13} />
                   </button>
@@ -285,21 +285,21 @@ function EventCategoryManager({ onSuccess, onError }) {
 
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#302544]/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/55 p-4 backdrop-blur-xs"
           onClick={() => setShowModal(false)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#EAE4F1] bg-white p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[12px] border border-[#EAECF0] bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-4">
-              <h3 className="text-base font-bold text-[#302544]">
+              <h3 className="text-base font-bold text-[#191919]">
                 {editingId ? "Edit Event Category" : "New Event Category"}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="rounded-lg p-1 text-[#9589A8]"
+                className="rounded-lg p-1 text-[#667085]"
               >
                 <X size={16} />
               </button>
@@ -308,102 +308,102 @@ function EventCategoryManager({ onSuccess, onError }) {
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">English Name *</label>
+                  <label className="text-xs font-semibold text-[#344054]">English Name *</label>
                   <input
                     type="text"
                     required
                     value={form.nameEn}
                     onChange={(e) => setForm((f) => ({ ...f, nameEn: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">Khmer Name</label>
+                  <label className="text-xs font-semibold text-[#344054]">Khmer Name</label>
                   <input
                     type="text"
                     value={form.nameKm}
                     onChange={(e) => setForm((f) => ({ ...f, nameKm: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">Slug *</label>
+                  <label className="text-xs font-semibold text-[#344054]">Slug *</label>
                   <input
                     type="text"
                     required
                     value={form.slug}
                     onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">Sort Order</label>
+                  <label className="text-xs font-semibold text-[#344054]">Sort Order</label>
                   <input
                     type="number"
                     value={form.sortOrder}
                     onChange={(e) => setForm((f) => ({ ...f, sortOrder: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[#5A4B66]">Description</label>
+                <label className="text-xs font-semibold text-[#344054]">Description</label>
                 <textarea
                   rows={2}
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3 py-2 text-sm"
                 />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">Cover Image URL</label>
+                  <label className="text-xs font-semibold text-[#344054]">Cover Image URL</label>
                   <input
                     type="url"
                     value={form.coverImageUrl}
                     onChange={(e) => setForm((f) => ({ ...f, coverImageUrl: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">Sample Image URL</label>
+                  <label className="text-xs font-semibold text-[#344054]">Sample Image URL</label>
                   <input
                     type="url"
                     value={form.sampleImageUrl}
                     onChange={(e) => setForm((f) => ({ ...f, sampleImageUrl: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[#EAE4F1] px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">Default Primary Color</label>
+                  <label className="text-xs font-semibold text-[#344054]">Default Primary Color</label>
                   <input
                     type="color"
                     value={form.primaryColor}
                     onChange={(e) => setForm((f) => ({ ...f, primaryColor: e.target.value }))}
-                    className="mt-1 h-9 w-full rounded-lg border border-[#EAE4F1] p-1"
+                    className="mt-1 h-9 w-full rounded-lg border border-[#EAECF0] p-1"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-[#5A4B66]">Default Accent Color</label>
+                  <label className="text-xs font-semibold text-[#344054]">Default Accent Color</label>
                   <input
                     type="color"
                     value={form.accentColor}
                     onChange={(e) => setForm((f) => ({ ...f, accentColor: e.target.value }))}
-                    className="mt-1 h-9 w-full rounded-lg border border-[#EAE4F1] p-1"
+                    className="mt-1 h-9 w-full rounded-lg border border-[#EAECF0] p-1"
                   />
                 </div>
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-[#5A4B66]">Recommended Templates</p>
+                <p className="text-xs font-semibold text-[#344054]">Recommended Templates</p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   {templates.map((tpl) => {
                     const checked = form.recommendedTemplateIds.includes(tpl.id);
@@ -414,8 +414,8 @@ function EventCategoryManager({ onSuccess, onError }) {
                         onClick={() => toggleTemplateId(tpl.id)}
                         className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium ${
                           checked
-                            ? "border-[#8F78A8] bg-[#F5EFF8] text-[#76539A]"
-                            : "border-[#EAE4F1] text-[#6F627A]"
+                            ? "border-[#E52D43] bg-[#FFF0F1] text-[#C91F35]"
+                            : "border-[#EAECF0] text-[#667085]"
                         }`}
                       >
                         {checked && <Check size={12} />}
@@ -427,7 +427,7 @@ function EventCategoryManager({ onSuccess, onError }) {
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-[#5A4B66]">Recommended Sections</p>
+                <p className="text-xs font-semibold text-[#344054]">Recommended Sections</p>
                 <div className="mt-1.5 flex flex-wrap gap-2">
                   {SECTION_KEYS.map(({ key, label }) => {
                     const active = Boolean(form.recommendedSections[key]);
@@ -446,8 +446,8 @@ function EventCategoryManager({ onSuccess, onError }) {
                         }
                         className={`rounded-full border px-3 py-1 text-xs font-medium ${
                           active
-                            ? "border-[#8F78A8] bg-[#F5EFF8] text-[#76539A]"
-                            : "border-[#EAE4F1] text-[#6F627A]"
+                            ? "border-[#E52D43] bg-[#FFF0F1] text-[#C91F35]"
+                            : "border-[#EAECF0] text-[#667085]"
                         }`}
                       >
                         {active ? "✓ " : ""}
@@ -461,7 +461,7 @@ function EventCategoryManager({ onSuccess, onError }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full rounded-xl bg-[#8F78A8] py-2.5 text-sm font-semibold text-white hover:bg-[#7A6295] disabled:opacity-60"
+                className="w-full rounded-xl bg-[#E52D43] py-2.5 text-sm font-semibold text-white hover:bg-[#C91F35] disabled:opacity-60"
               >
                 {saving ? "Saving..." : "Save Category"}
               </button>

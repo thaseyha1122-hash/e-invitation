@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Quote, Star } from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import showcaseCelebration from "../../assets/showcase-celebration.jpg";
 import { useAuth } from "../../contexts/AuthContext";
@@ -8,11 +8,12 @@ import { usePublicSiteContent } from "../../hooks/usePublicSiteContent";
 
 const copy = {
   en: {
+    eyebrow: "Testimonials",
     testimonialsHeading: "What couples",
     testimonialsAccent: "say about us",
     quotes: [
       {
-        text: "So easy to share our Khmer and English wedding invitation. Our guests loved the Google Map button and RSVP form!",
+        text: "So easy to share our Khmer and English wedding invitation. Our guests loved the Google Map button and RSVP form.",
         author: "Sokha & Dara",
         role: "Phnom Penh Wedding",
       },
@@ -22,21 +23,23 @@ const copy = {
         role: "Siem Reap Ceremony",
       },
       {
-        text: "Clean, fast, and looks great when shared on Telegram and Messenger.",
+        text: "Clean, fast, and looks sharp when shared on Telegram and Messenger.",
         author: "Rithy & Sreymom",
         role: "Koh Pich Reception",
       },
     ],
+    ctaEyebrow: "Get Started",
     ctaHeading: "Ready to create your invitation?",
     ctaSub: "Set up your event and customize your invitation in just a few minutes.",
-    ctaBtn: "Get Started",
+    ctaBtn: "Create Invitation",
   },
   km: {
+    eyebrow: "មតិអតិថិជន",
     testimonialsHeading: "មតិយោបល់ពី",
     testimonialsAccent: "អតិថិជនរបស់យើង",
     quotes: [
       {
-        text: "EVORA ធ្វើឱ្យការផ្ញើលិខិតអញ្ជើញជាភាសាខ្មែរ និងអង់គ្លេសមានភាពងាយស្រួល។ ភ្ញៀវចូលចិត្តផែនទី និង RSVP ខ្លាំងណាស់!",
+        text: "Likhit Digital ធ្វើឱ្យការផ្ញើលិខិតអញ្ជើញជាភាសាខ្មែរ និងអង់គ្លេសមានភាពងាយស្រួល។ ភ្ញៀវចូលចិត្តផែនទី និង RSVP ខ្លាំងណាស់!",
         author: "សុខា និង តារា",
         role: "ពិធីមង្គលការ ភ្នំពេញ",
       },
@@ -51,6 +54,7 @@ const copy = {
         role: "ពិធីជប់លៀង កោះពេជ្រ",
       },
     ],
+    ctaEyebrow: "ចាប់ផ្តើម",
     ctaHeading: "តោះចាប់ផ្តើមបង្កើតថ្ងៃពិសេសជាមួយគ្នា",
     ctaSub: "ចាប់ផ្តើមរចនាលិខិតអញ្ជើញឌីជីថលរបស់អ្នកក្នុងប៉ុន្មាននាទី។",
     ctaBtn: "បង្កើតសំបុត្រអញ្ជើញ",
@@ -73,54 +77,48 @@ function FinalCtaSection() {
       : base;
 
   return (
-    <section className="bg-white pt-16 md:pt-24">
-      {/* Testimonials Row */}
-      <div className="mx-auto max-w-7xl px-5 pb-20 lg:px-8">
-        <div className="flex flex-col items-center text-center">
-          <span className="grid size-11 place-items-center rounded-2xl bg-[var(--color-soft-lavender)] text-[var(--color-primary)]">
-            <Quote size={18} />
-          </span>
+    <section className="bg-[var(--color-surface-muted)] py-10 sm:py-12 lg:py-14">
+      {/* Testimonials */}
+      <div className="mx-auto max-w-[1280px] px-5 lg:px-8">
+        <div className="text-center">
+          <p className="type-label inline-flex items-center gap-2.5 uppercase tracking-[0.16em] text-[var(--color-primary)]">
+            <span className="h-[2px] w-5 bg-[var(--color-primary)]" aria-hidden="true" />
+            <span>{t.eyebrow}</span>
+          </p>
           <h2 className="type-section mt-4 text-[var(--color-text)]">
             {t.testimonialsHeading}{" "}
-            <span className="font-editorial-accent font-normal text-[var(--color-primary)]">
-              {t.testimonialsAccent}
-            </span>
+            <span className="text-[var(--color-primary)]">{t.testimonialsAccent}</span>
           </h2>
         </div>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
+        <div className="mt-8 grid gap-6 md:grid-cols-3 lg:mt-10">
           {t.quotes.map((item, idx) => (
             <motion.article
               key={item.author}
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.45, delay: idx * 0.08 }}
-              className="flex flex-col justify-between rounded-3xl border border-[var(--color-border)] bg-white p-7 shadow-[0_10px_30px_rgba(48,36,58,0.04)] transition duration-300 hover:-translate-y-1 hover:border-[var(--color-secondary)] hover:shadow-[0_18px_45px_rgba(48,36,58,0.08)]"
+              transition={{ duration: 0.45, delay: idx * 0.07 }}
+              className="flex flex-col justify-between rounded-lg border border-[var(--color-border)] bg-white p-7"
             >
               <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-[var(--color-gold)]">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <Star key={n} size={13} className="fill-current" />
-                    ))}
-                  </div>
-                  <span className="grid size-8 place-items-center rounded-full bg-[var(--color-soft-lavender)] text-[var(--color-primary)]">
-                    <Quote size={13} />
-                  </span>
+                <div className="flex items-center gap-1 text-[var(--color-primary)]">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Star key={n} size={13} className="fill-current" />
+                  ))}
                 </div>
-                <p className="type-body mt-5 leading-relaxed text-[var(--color-text-body)]">
+                <p className="type-body mt-5 text-[15px] leading-relaxed text-[var(--color-text)]">
                   &ldquo;{item.text}&rdquo;
                 </p>
               </div>
 
               <div className="mt-6 flex items-center gap-3 border-t border-[var(--color-border)] pt-4">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#8F78A8] to-[#76539A] text-xs font-bold text-white">
+                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-[#191919] text-xs font-bold text-white">
                   {item.author.charAt(0)}
                 </span>
                 <div>
-                  <p className="text-xs font-bold text-[var(--color-text)]">{item.author}</p>
-                  <p className="text-[11px] text-[var(--color-text-muted)]">{item.role}</p>
+                  <p className="text-sm font-bold text-[var(--color-text)]">{item.author}</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">{item.role}</p>
                 </div>
               </div>
             </motion.article>
@@ -128,25 +126,29 @@ function FinalCtaSection() {
         </div>
       </div>
 
-      {/* Clean Light Banner CTA */}
-      <div className="mx-auto max-w-7xl px-5 pb-16 lg:px-8">
-        <div className="grid items-center gap-8 overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[#F7F4FA] p-6 shadow-[0_16px_45px_rgba(64,55,71,0.06)] sm:p-10 lg:grid-cols-12 lg:p-12">
+      {/* High-Contrast CTA Banner */}
+      <div className="mx-auto mt-10 max-w-[1280px] px-5 lg:mt-12 lg:px-8">
+        <div className="grid items-center gap-10 overflow-hidden rounded-lg bg-[#191919] p-8 text-white sm:p-10 lg:grid-cols-12 lg:p-14">
           <div className="lg:col-span-7">
-            <h2 className="type-section text-[var(--color-text)]">{t.ctaHeading}</h2>
-            <p className="type-body mt-3 max-w-xl text-[var(--color-text-body)]">{t.ctaSub}</p>
+            <p className="type-label inline-flex rounded-sm bg-[var(--color-primary)] px-3 py-1 uppercase tracking-[0.14em] text-white">
+              {t.ctaEyebrow}
+            </p>
+            <h2 className="type-section mt-4 text-white">{t.ctaHeading}</h2>
+            <p className="type-body mt-3 max-w-xl text-white/75">{t.ctaSub}</p>
             <Link
               to={user ? "/dashboard" : "/register"}
-              className="type-nav mt-7 inline-flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-7 py-3.5 font-semibold text-white shadow-[0_10px_25px_rgba(143,120,168,0.28)] transition hover:bg-[var(--color-primary-dark)]"
+              className="type-nav mt-8 inline-flex min-h-[48px] items-center gap-2 rounded-md bg-[var(--color-primary)] px-7 py-3 font-semibold text-white transition hover:bg-[var(--color-primary-dark)]"
             >
-              {t.ctaBtn} <ArrowRight size={16} />
+              <span>{t.ctaBtn}</span>
+              <ArrowRight size={16} />
             </Link>
           </div>
 
           <div className="lg:col-span-5">
             <img
               src={siteContent.ctaImage || showcaseCelebration}
-              alt="Luxury wedding reception"
-              className="aspect-[16/10] w-full rounded-2xl object-cover shadow-sm"
+              alt="Event celebration"
+              className="aspect-[16/10] w-full rounded-md border border-white/10 object-cover"
             />
           </div>
         </div>

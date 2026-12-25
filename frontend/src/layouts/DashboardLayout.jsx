@@ -1,7 +1,8 @@
-﻿import {
+import {
   Bell,
   CalendarDays,
   CreditCard,
+  ExternalLink,
   Gift,
   LayoutDashboard,
   LogOut,
@@ -14,6 +15,7 @@
 } from "lucide-react";
 import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import brandLogo from "../assets/logo/logo.png";
 import CreateEventWizard from "../components/dashboard/CreateEventWizard";
 import ToastNotification from "../components/layout/ToastNotification";
 import { useAuth } from "../contexts/AuthContext";
@@ -86,28 +88,30 @@ function DashboardLayout() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F7F4FA] text-[#302544]">
+    <div className="flex min-h-screen bg-[#F7F8FA] text-[#191919]">
       {/* Full-Height Desktop Sidebar */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[#EAE4F1] bg-white transition-all duration-200 lg:flex ${
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[#EAECF0] bg-white transition-all duration-200 lg:flex ${
           sidebarCollapsed ? "w-[76px]" : "w-64"
         }`}
       >
         <div
-          className={`flex h-16 items-center border-b border-[#EAE4F1] px-4 ${
+          className={`flex h-16 items-center border-b border-[#EAECF0] px-4 ${
             sidebarCollapsed ? "justify-center" : "gap-3"
           }`}
         >
           <Link to="/" className="flex items-center gap-3 overflow-hidden">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#8F78A8] to-[#76539A] text-sm font-bold text-white shadow-xs">
-              E
-            </span>
+            <img
+              src={brandLogo}
+              alt="LIKHiT DIGITAL"
+              className="size-9 shrink-0 rounded-xl object-contain"
+            />
             {!sidebarCollapsed && (
               <div className="min-w-0">
-                <span className="block truncate text-xs font-bold tracking-[0.18em] text-[#302544]">
+                <span className="block truncate text-xs font-bold tracking-[0.18em] text-[#191919]">
                   LIKHiT DIGITAL
                 </span>
-                <span className="block truncate text-[10px] font-medium tracking-[0.1em] text-[#9589A8]">
+                <span className="block truncate text-[11px] font-medium tracking-[0.1em] text-[#667085]">
                   CUSTOMER STUDIO
                 </span>
               </div>
@@ -117,7 +121,7 @@ function DashboardLayout() {
 
         <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Customer navigation">
           {!sidebarCollapsed && (
-            <p className="px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9589A8]">
+            <p className="px-3.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#667085]">
               {t.workspaceGroup}
             </p>
           )}
@@ -131,18 +135,18 @@ function DashboardLayout() {
                 title={sidebarCollapsed ? label : undefined}
                 className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition ${
                   active
-                    ? "bg-gradient-to-r from-[#8F78A8] to-[#76539A] font-semibold text-white shadow-[0_6px_16px_rgba(118,83,154,0.28)]"
-                    : "font-medium text-[#6F627A] hover:bg-[#F3EDF8] hover:text-[#302544]"
+                    ? "bg-[#E52D43] font-semibold text-white shadow-xs"
+                    : "font-medium text-[#667085] hover:bg-[#FFF0F1] hover:text-[#191919]"
                 } ${sidebarCollapsed ? "justify-center px-2" : ""}`}
               >
-                <Icon size={18} className={`shrink-0 ${active ? "text-white" : "text-[#8B79B9]"}`} />
+                <Icon size={18} className={`shrink-0 ${active ? "text-white" : "text-[#E52D43]"}`} />
                 {!sidebarCollapsed && <span className="truncate">{label}</span>}
               </button>
             );
           })}
 
           {!sidebarCollapsed && (
-            <p className="px-3.5 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9589A8]">
+            <p className="px-3.5 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#667085]">
               {t.accountGroup}
             </p>
           )}
@@ -156,11 +160,11 @@ function DashboardLayout() {
                 title={sidebarCollapsed ? label : undefined}
                 className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition ${
                   active
-                    ? "bg-gradient-to-r from-[#8F78A8] to-[#76539A] font-semibold text-white shadow-[0_6px_16px_rgba(118,83,154,0.28)]"
-                    : "font-medium text-[#6F627A] hover:bg-[#F3EDF8] hover:text-[#302544]"
+                    ? "bg-[#E52D43] font-semibold text-white shadow-xs"
+                    : "font-medium text-[#667085] hover:bg-[#FFF0F1] hover:text-[#191919]"
                 } ${sidebarCollapsed ? "justify-center px-2" : ""}`}
               >
-                <Icon size={18} className={`shrink-0 ${active ? "text-white" : "text-[#8B79B9]"}`} />
+                <Icon size={18} className={`shrink-0 ${active ? "text-white" : "text-[#E52D43]"}`} />
                 {!sidebarCollapsed && <span className="truncate">{label}</span>}
               </button>
             );
@@ -168,7 +172,7 @@ function DashboardLayout() {
 
           {!sidebarCollapsed && events.length > 0 && (
             <div className="pt-4">
-              <p className="px-3.5 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9589A8]">
+              <p className="px-3.5 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#667085]">
                 My Events ({events.length})
               </p>
               <div className="space-y-1">
@@ -179,14 +183,14 @@ function DashboardLayout() {
                     onClick={() => openEventWorkspace(ev.id, "invitation")}
                     className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-left text-xs transition ${
                       ev.id === selectedEventId
-                        ? "bg-[#F7F4FA] font-semibold text-[#302544]"
-                        : "text-[#9589A8] hover:bg-[#F7F4FA] hover:text-[#302544]"
+                        ? "bg-[#F7F8FA] font-semibold text-[#191919]"
+                        : "text-[#667085] hover:bg-[#F7F8FA] hover:text-[#191919]"
                     }`}
                   >
                     <span className="truncate">{ev.title}</span>
                     <span
                       className={`ml-2 size-2 shrink-0 rounded-full ${
-                        ev.status === "PUBLISHED" ? "bg-emerald-500" : "bg-[#D3C7E6]"
+                        ev.status === "PUBLISHED" ? "bg-emerald-500" : "bg-[#D0D5DD]"
                       }`}
                     />
                   </button>
@@ -196,12 +200,12 @@ function DashboardLayout() {
           )}
         </nav>
 
-        <div className="border-t border-[#EAE4F1] p-3">
+        <div className="border-t border-[#EAECF0] p-3">
           <button
             type="button"
             onClick={logout}
             title={sidebarCollapsed ? "Sign Out" : undefined}
-            className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#7A6F8E] hover:bg-rose-50 hover:text-rose-600 ${
+            className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#667085] hover:bg-rose-50 hover:text-rose-600 ${
               sidebarCollapsed ? "justify-center px-2" : ""
             }`}
           >
@@ -214,23 +218,25 @@ function DashboardLayout() {
       {/* Mobile Drawer Sidebar */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 flex bg-[#302544]/45 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-50 flex bg-[#191919]/45 backdrop-blur-xs lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
             className="flex h-full w-64 flex-col bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex h-16 items-center justify-between border-b border-[#EAE4F1] px-4">
+            <div className="flex h-16 items-center justify-between border-b border-[#EAECF0] px-4">
               <Link to="/" className="flex items-center gap-2.5">
-                <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-[#8F78A8] to-[#76539A] text-sm font-bold text-white">
-                  E
-                </span>
+                <img
+                  src={brandLogo}
+                  alt="LIKHiT DIGITAL"
+                  className="size-8 shrink-0 rounded-xl object-contain"
+                />
                 <div>
-                  <span className="block text-xs font-bold tracking-[0.16em] text-[#302544]">
+                  <span className="block text-xs font-bold tracking-[0.16em] text-[#191919]">
                     LIKHiT DIGITAL
                   </span>
-                  <span className="block text-[10px] font-medium text-[#9589A8]">
+                  <span className="block text-[11px] font-medium text-[#667085]">
                     CUSTOMER STUDIO
                   </span>
                 </div>
@@ -238,7 +244,7 @@ function DashboardLayout() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg p-1 text-[#9589A8]"
+                className="rounded-lg p-1 text-[#667085]"
                 aria-label="Close menu"
               >
                 <X size={18} />
@@ -254,11 +260,11 @@ function DashboardLayout() {
                     onClick={() => handleNavClick(id)}
                     className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm ${
                       active
-                        ? "bg-gradient-to-r from-[#8F78A8] to-[#76539A] font-semibold text-white shadow-[0_6px_16px_rgba(118,83,154,0.28)]"
-                        : "font-medium text-[#6F627A] hover:bg-[#F3EDF8] hover:text-[#302544]"
+                        ? "bg-[#E52D43] font-semibold text-white shadow-xs"
+                        : "font-medium text-[#667085] hover:bg-[#FFF0F1] hover:text-[#191919]"
                     }`}
                   >
-                    <Icon size={18} className={active ? "text-white" : "text-[#8B79B9]"} />
+                    <Icon size={18} className={active ? "text-white" : "text-[#E52D43]"} />
                     <span>{label}</span>
                   </button>
                 );
@@ -270,13 +276,13 @@ function DashboardLayout() {
 
       {/* Right Column: Top Header + Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-[#EAE4F1] bg-white/95 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-[#EAECF0] bg-white/95 backdrop-blur-md">
           <div className="flex h-16 items-center justify-between gap-4 px-4 lg:px-8">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                className="grid size-9 place-items-center rounded-xl border border-[#EAE4F1] bg-white text-[#302544] hover:border-[#8B79B9] hover:bg-[#F7F4FA] lg:hidden"
+                className="grid size-9 place-items-center rounded-xl border border-[#EAECF0] bg-white text-[#191919] hover:border-[#E52D43] hover:bg-[#F7F8FA] lg:hidden"
                 aria-label="Open menu"
               >
                 <Menu size={18} />
@@ -284,12 +290,14 @@ function DashboardLayout() {
               <button
                 type="button"
                 onClick={() => setSidebarCollapsed((c) => !c)}
-                className="hidden size-9 place-items-center rounded-xl border border-[#EAE4F1] bg-white text-[#302544] hover:border-[#8B79B9] hover:bg-[#F7F4FA] lg:grid"
+                className="hidden size-10 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43] lg:grid"
                 aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               >
-                <Menu size={18} />
+                <Menu size={19} />
               </button>
-              <span className="text-sm font-semibold text-[#302544]">{currentSectionLabel}</span>
+              <span className="text-lg font-bold tracking-[-0.015em] text-[#191919]">
+                {currentSectionLabel}
+              </span>
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-3">
@@ -312,7 +320,7 @@ function DashboardLayout() {
                     }
                   }}
                   aria-label="Switch active event"
-                  className="hidden max-w-[180px] truncate rounded-xl border border-[#EAE4F1] bg-[#FAF7FD] px-3 py-1.5 text-xs font-semibold text-[#302544] outline-none focus:border-[#8F78A8] md:block"
+                  className="hidden h-10 max-w-[180px] truncate rounded-lg border border-[#EAECF0] bg-[#F7F8FA] px-3 text-[13px] font-semibold text-[#191919] outline-none transition focus:border-[#E52D43] xl:block"
                 >
                   <option value="">All Events</option>
                   {events.map((ev) => (
@@ -326,7 +334,7 @@ function DashboardLayout() {
               {user?.role === "ADMIN" && (
                 <Link
                   to="/admin"
-                  className="hidden rounded-xl border border-[#EAE4F1] px-3 py-2 text-xs font-semibold text-[#6F5A9B] hover:border-[#8B79B9] sm:inline-block"
+                  className="hidden h-10 items-center rounded-lg border border-[#E52D43]/25 bg-[#FFF0F1] px-3.5 text-[13px] font-semibold text-[#E52D43] transition hover:bg-[#E52D43] hover:text-white sm:inline-flex"
                 >
                   {t.adminPanel}
                 </Link>
@@ -341,40 +349,40 @@ function DashboardLayout() {
                     setNotificationsRead(true);
                   }}
                   aria-label="Notifications"
-                  className="relative grid size-9 place-items-center rounded-xl border border-[#EAE4F1] bg-white text-[#302544] hover:border-[#8F78A8]"
+                  className="relative grid size-10 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43]"
                 >
-                  <Bell size={16} />
+                  <Bell size={17} />
                   {!notificationsRead && activityFeed.length > 0 && (
-                    <span className="absolute right-2 top-2 size-2 rounded-full bg-[#76539A]" />
+                    <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-[#E52D43]" />
                   )}
                 </button>
                 {notificationsOpen && (
-                  <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#EAE4F1] bg-white p-4 shadow-2xl">
+                  <div className="absolute right-0 mt-2 w-80 rounded-[12px] border border-[#EAECF0] bg-white p-4 shadow-2xl">
                     <div className="flex items-center justify-between pb-3">
-                      <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#302544]">
+                      <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#191919]">
                         Notifications
                       </p>
                       <button
                         type="button"
                         onClick={() => setNotificationsOpen(false)}
-                        className="text-xs text-[#9589A8] hover:text-[#302544]"
+                        className="text-xs text-[#667085] hover:text-[#191919]"
                       >
                         Close
                       </button>
                     </div>
                     <div className="max-h-64 space-y-2 overflow-y-auto">
                       {activityFeed.length === 0 ? (
-                        <p className="py-4 text-center text-xs text-[#9589A8]">
+                        <p className="py-4 text-center text-xs text-[#667085]">
                           No notifications yet.
                         </p>
                       ) : (
                         activityFeed.slice(0, 6).map((item) => (
                           <div
                             key={item.id}
-                            className="rounded-xl border border-[#EAE4F1] bg-[#FAF7FD] px-3 py-2"
+                            className="rounded-xl border border-[#EAECF0] bg-[#F7F8FA] px-3 py-2"
                           >
-                            <p className="text-xs font-semibold text-[#302544]">{item.title}</p>
-                            <p className="text-[11px] text-[#8C7FA0]">
+                            <p className="text-xs font-semibold text-[#191919]">{item.title}</p>
+                            <p className="text-[11px] text-[#667085]">
                               {item.subtitle} · {new Date(item.createdAt).toLocaleDateString()}
                             </p>
                           </div>
@@ -385,12 +393,14 @@ function DashboardLayout() {
                 )}
               </div>
 
-              <div className="inline-flex rounded-xl border border-[#EAE4F1] bg-[#F7F4FA] p-0.5 text-xs font-semibold">
+              <div className="inline-flex h-10 items-center rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-1 text-[13px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setLanguage("en")}
-                  className={`rounded-lg px-2.5 py-1 ${
-                    language === "en" ? "bg-white text-[#302544] shadow-xs" : "text-[#9589A8]"
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    language === "en"
+                      ? "bg-white text-[#191919] shadow-xs"
+                      : "text-[#667085] hover:text-[#191919]"
                   }`}
                 >
                   EN
@@ -398,29 +408,54 @@ function DashboardLayout() {
                 <button
                   type="button"
                   onClick={() => setLanguage("km")}
-                  className={`rounded-lg px-2.5 py-1 ${
-                    language === "km" ? "bg-white text-[#302544] shadow-xs" : "text-[#9589A8]"
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    language === "km"
+                      ? "bg-white text-[#191919] shadow-xs"
+                      : "text-[#667085] hover:text-[#191919]"
                   }`}
                 >
                   ខ្មែរ
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 rounded-full border border-[#EAE4F1] bg-[#F7F4FA] py-1 pl-1.5 pr-3">
-                <span className="grid size-7 place-items-center rounded-full bg-gradient-to-br from-[#8F78A8] to-[#76539A] text-xs font-semibold text-white">
+              {/* Public Site Button */}
+              <Link
+                to="/"
+                className="hidden h-10 items-center gap-2 rounded-lg border border-[#EAECF0] bg-white px-4 text-[13px] font-semibold text-[#191919] transition hover:border-[#191919] md:inline-flex"
+              >
+                <ExternalLink size={15} className="text-[#667085]" />
+                <span>{language === "km" ? "គេហទំព័រសាធារណៈ" : "Public Site"}</span>
+              </Link>
+
+              <span className="hidden h-6 w-px bg-[#EAECF0] md:block" aria-hidden="true" />
+
+              {/* Profile Button */}
+              <button
+                type="button"
+                onClick={() => navigateToSection("profile")}
+                title="My Profile"
+                className="flex h-10 items-center gap-2.5 rounded-lg border border-[#EAECF0] bg-white py-1 pl-1.5 pr-3.5 text-left transition hover:border-[#E52D43] hover:bg-[#FFF0F1]/60"
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-[#E52D43] text-sm font-bold text-white">
                   {userInitial}
                 </span>
-                <span className="hidden text-xs font-semibold text-[#302544] sm:inline">
-                  {user?.fullName}
-                </span>
-              </div>
+                <div className="hidden leading-tight sm:block">
+                  <span className="block max-w-[130px] truncate text-[13px] font-semibold text-[#191919]">
+                    {user?.fullName || "Account"}
+                  </span>
+                  <span className="block text-[11px] font-medium text-[#667085]">
+                    {user?.role === "ADMIN" ? "ADMIN" : "CUSTOMER"}
+                  </span>
+                </div>
+              </button>
 
               <button
                 type="button"
                 onClick={logout}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE4F1] bg-white px-3 py-2 text-xs font-semibold text-[#302544] lg:hidden"
+                aria-label="Sign Out"
+                className="grid size-10 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43] hover:text-[#C91F35] lg:hidden"
               >
-                <LogOut size={14} />
+                <LogOut size={16} />
               </button>
             </div>
           </div>
@@ -428,7 +463,7 @@ function DashboardLayout() {
 
         <main className="min-w-0 flex-1 p-4 lg:p-5">
           {error && (
-            <div className="mb-6 flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <div className="mb-6 flex items-center justify-between rounded-[12px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               <span>{error}</span>
               <button type="button" onClick={() => setError("")} className="text-rose-500">
                 <X size={16} />
@@ -453,26 +488,26 @@ function DashboardLayout() {
       {/* Delete Event Confirmation Modal */}
       {deleteConfirmEvent && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#302544]/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/55 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           onClick={() => setDeleteConfirmEvent(null)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-[#EAE4F1] bg-white p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-[12px] border border-[#EAECF0] bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-base font-semibold text-[#302544]">Delete Event</h3>
-            <p className="mt-2 text-sm text-[#7A6F8E]">
+            <h3 className="text-base font-semibold text-[#191919]">Delete Event</h3>
+            <p className="mt-2 text-sm text-[#667085]">
               Are you sure you want to delete{" "}
-              <span className="font-semibold text-[#302544]">{deleteConfirmEvent.title}</span>? All
+              <span className="font-semibold text-[#191919]">{deleteConfirmEvent.title}</span>? All
               its guests, RSVPs, gifts, and expenses will be permanently removed.
             </p>
             <div className="mt-5 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setDeleteConfirmEvent(null)}
-                className="flex-1 rounded-full border border-[#EAE4F1] py-2 text-xs font-semibold text-[#302544]"
+                className="flex-1 rounded-full border border-[#EAECF0] py-2 text-xs font-semibold text-[#191919]"
               >
                 Cancel
               </button>

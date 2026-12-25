@@ -18,6 +18,7 @@ export const listTemplates = asyncHandler(async (req, res) => {
   const where = {
     isActive: true,
     isPublished: true,
+    isArchived: false,
     ...(category && category !== "all"
       ? {
           OR: [
@@ -58,7 +59,7 @@ export const listPublicCategories = asyncHandler(async (req, res) => {
       _count: {
         select: {
           templates: {
-            where: { isActive: true, isPublished: true },
+            where: { isActive: true, isPublished: true, isArchived: false },
           },
         },
       },
@@ -76,6 +77,7 @@ export const getTemplate = asyncHandler(async (req, res) => {
       OR: [{ id: idOrSlug }, { slug: idOrSlug }],
       isActive: true,
       isPublished: true,
+      isArchived: false,
     },
     include: {
       templateCategory: true,
@@ -104,8 +106,9 @@ export const listAdminTemplates = asyncHandler(async (req, res) => {
 
   const stats = {
     total: templates.length,
-    published: templates.filter((t) => t.isPublished).length,
-    draft: templates.filter((t) => !t.isPublished).length,
+    published: templates.filter((t) => t.isPublished && !t.isArchived).length,
+    draft: templates.filter((t) => !t.isPublished && !t.isArchived).length,
+    archived: templates.filter((t) => t.isArchived).length,
     free: templates.filter((t) => !t.isPremium).length,
     premium: templates.filter((t) => t.isPremium).length,
   };
@@ -238,6 +241,14 @@ export const updateTemplate = asyncHandler(async (req, res) => {
   const nextIsPremium = isPremium !== undefined ? Boolean(isPremium) : existing.isPremium;
   const nextPrice = !nextIsPremium ? 0 : price !== undefined ? Number(price) : existing.price;
 
+  const designChanged =
+    (previewColor !== undefined && previewColor !== existing.previewColor) ||
+    (accentColor !== undefined && accentColor !== existing.accentColor) ||
+    (fontFamily !== undefined && fontFamily !== existing.fontFamily) ||
+    (coverImageUrl !== undefined && coverImageUrl !== existing.coverImageUrl) ||
+    defaultConfigJson !== undefined ||
+    Array.isArray(previewImages);
+
   const updated = await prisma.$transaction(async (tx) => {
     if (Array.isArray(previewImages)) {
       await tx.templateImage.deleteMany({ where: { templateId: existing.id } });
@@ -267,6 +278,7 @@ export const updateTemplate = asyncHandler(async (req, res) => {
         ...(accentColor !== undefined ? { accentColor } : {}),
         ...(fontFamily !== undefined ? { fontFamily } : {}),
         ...(defaultConfigJson !== undefined ? { defaultConfigJson } : {}),
+        ...(designChanged ? { version: { increment: 1 } } : {}),
         isPremium: nextIsPremium,
         price: nextPrice,
         ...(isFeatured !== undefined ? { isFeatured: Boolean(isFeatured) } : {}),
@@ -291,7 +303,7 @@ export const updateTemplate = asyncHandler(async (req, res) => {
 export const publishTemplate = asyncHandler(async (req, res) => {
   const updated = await prisma.template.update({
     where: { id: req.params.id },
-    data: { isPublished: true },
+    data: { isPublished: true, isArchived: false },
     include: { templateCategory: true, images: true },
   });
 
@@ -316,6 +328,102 @@ export const unpublishTemplate = asyncHandler(async (req, res) => {
   await logActivity({
     userId: req.user.id,
     action: "TEMPLATE_UNPUBLISHED",
+    entityType: "Template",
+    entityId: updated.id,
+    ipAddress: req.ip,
+  });
+
+  res.json({ success: true, data: updated });
+});
+
+export const duplicateTemplate = asyncHandler(async (req, res) => {
+  const source = await prisma.template.findUnique({
+    where: { id: req.params.id },
+    include: { images: { orderBy: { sortOrder: "asc" } } },
+  });
+  if (!source) throw new ApiError(404, "Template not found");
+
+  const copySlug = `${source.slug}-copy-${crypto.randomBytes(2).toString("hex")}`;
+
+  const duplicated = await prisma.template.create({
+    data: {
+      name: `${source.name} (Copy)`,
+      slug: copySlug,
+      category: source.category,
+      categoryId: source.categoryId,
+      description: source.description,
+      coverImageUrl: source.coverImageUrl,
+      price: source.price,
+      previewColor: source.previewColor,
+      accentColor: source.accentColor,
+      fontFamily: source.fontFamily,
+      defaultConfigJson: source.defaultConfigJson || undefined,
+      isPremium: source.isPremium,
+      isFeatured: false,
+      isPublished: false,
+      isArchived: false,
+      version: 1,
+      displayOrder: source.displayOrder + 1,
+      ...(source.images.length > 0
+        ? {
+            images: {
+              create: source.images.map((img, idx) => ({
+                url: img.url,
+                caption: img.caption || null,
+                sortOrder: idx,
+              })),
+            },
+          }
+        : {}),
+    },
+    include: { templateCategory: true, images: true },
+  });
+
+  await logActivity({
+    userId: req.user.id,
+    action: "TEMPLATE_DUPLICATED",
+    entityType: "Template",
+    entityId: duplicated.id,
+    ipAddress: req.ip,
+  });
+
+  res.status(201).json({ success: true, data: duplicated });
+});
+
+export const archiveTemplate = asyncHandler(async (req, res) => {
+  const existing = await prisma.template.findUnique({ where: { id: req.params.id } });
+  if (!existing) throw new ApiError(404, "Template not found");
+
+  const updated = await prisma.template.update({
+    where: { id: existing.id },
+    data: { isArchived: true, isPublished: false, isFeatured: false },
+    include: { templateCategory: true, images: true },
+  });
+
+  await logActivity({
+    userId: req.user.id,
+    action: "TEMPLATE_ARCHIVED",
+    entityType: "Template",
+    entityId: updated.id,
+    ipAddress: req.ip,
+  });
+
+  res.json({ success: true, data: updated });
+});
+
+export const restoreTemplate = asyncHandler(async (req, res) => {
+  const existing = await prisma.template.findUnique({ where: { id: req.params.id } });
+  if (!existing) throw new ApiError(404, "Template not found");
+
+  const updated = await prisma.template.update({
+    where: { id: existing.id },
+    data: { isArchived: false },
+    include: { templateCategory: true, images: true },
+  });
+
+  await logActivity({
+    userId: req.user.id,
+    action: "TEMPLATE_RESTORED",
     entityType: "Template",
     entityId: updated.id,
     ipAddress: req.ip,

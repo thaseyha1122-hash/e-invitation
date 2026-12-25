@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Lock, User } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthShell, { AuthInput } from "../components/auth/AuthShell";
@@ -7,32 +7,34 @@ import { useLanguage } from "../contexts/LanguageContext";
 
 const copy = {
   en: {
-    heroTitle: "Welcome back!",
-    heroSubtitle: "Log in to manage your invitations, guest list, and RSVPs.",
-    cardTitle: "Log in to your account",
-    cardSubtitle: "We're happy to see you again!",
+    heroTitle: "Welcome",
+    heroHighlight: "Back.",
+    heroSubtitle: "Sign in to continue creating and managing your digital experiences.",
+    cardTitle: "Welcome back",
+    cardSubtitle: "Enter your account details to access your workspace.",
     emailLabel: "Email, phone, or username",
-    emailPlaceholder: "Enter your email, phone, or username",
+    emailPlaceholder: "you@example.com",
     passwordLabel: "Password",
     passwordPlaceholder: "Enter your password",
-    submit: "Log in",
-    submitting: "Logging in...",
+    submit: "Sign In",
+    submitting: "Signing in...",
     noAccount: "Don't have an account?",
-    createOne: "Sign up",
+    createOne: "Create one.",
   },
   km: {
-    heroTitle: "សូមស្វាគមន៍មកវិញ!",
-    heroSubtitle: "ចូលគណនីដើម្បីគ្រប់គ្រងសំបុត្រអញ្ជើញ បញ្ជីភ្ញៀវ និងការបញ្ជាក់ការចូលរួម។",
-    cardTitle: "ចូលគណនីរបស់អ្នក",
-    cardSubtitle: "រីករាយដែលបានជួបអ្នកម្តងទៀត!",
+    heroTitle: "សូមស្វាគមន៍",
+    heroHighlight: "មកវិញ។",
+    heroSubtitle: "ចូលគណនីដើម្បីបន្តបង្កើត និងគ្រប់គ្រងសំបុត្រអញ្ជើញឌីជីថលរបស់អ្នក។",
+    cardTitle: "សូមស្វាគមន៍មកវិញ",
+    cardSubtitle: "បញ្ចូលព័ត៌មានគណនីរបស់អ្នកដើម្បីចូលទៅផ្ទាំងគ្រប់គ្រង។",
     emailLabel: "អ៊ីមែល លេខទូរស័ព្ទ ឬឈ្មោះអ្នកប្រើ",
-    emailPlaceholder: "បញ្ចូលអ៊ីមែល លេខទូរស័ព្ទ ឬឈ្មោះ",
+    emailPlaceholder: "you@example.com",
     passwordLabel: "ពាក្យសម្ងាត់",
     passwordPlaceholder: "បញ្ចូលពាក្យសម្ងាត់របស់អ្នក",
     submit: "ចូលគណនី",
     submitting: "កំពុងចូល...",
     noAccount: "មិនទាន់មានគណនីមែនទេ?",
-    createOne: "ចុះឈ្មោះ",
+    createOne: "បង្កើតគណនីថ្មី។",
   },
 };
 
@@ -66,6 +68,7 @@ function LoginPage() {
   return (
     <AuthShell
       heroTitle={t.heroTitle}
+      heroHighlight={t.heroHighlight}
       heroSubtitle={t.heroSubtitle}
       cardTitle={t.cardTitle}
       cardSubtitle={t.cardSubtitle}
@@ -90,6 +93,7 @@ function LoginPage() {
           label={t.passwordLabel}
           icon={Lock}
           type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -98,10 +102,10 @@ function LoginPage() {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="rounded-lg p-1.5 text-[#9B8FAE] transition-colors hover:bg-[#F5EFF8] hover:text-[var(--color-text)]"
+              className="rounded-md p-1.5 text-[#666B75] transition hover:bg-[#F8F8FA] hover:text-[#191919]"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           }
         />
@@ -109,9 +113,10 @@ function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="mt-2 w-full rounded-xl bg-gradient-to-r from-[#9B82B8] to-[#846BA3] px-5 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(143,120,168,0.28)] transition-all hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
+          className="mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#E52D43] px-5 text-sm font-semibold text-white transition hover:bg-[#C91F35] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
         >
-          {submitting ? t.submitting : t.submit}
+          {submitting && <Loader2 size={16} className="animate-spin" />}
+          <span>{submitting ? t.submitting : t.submit}</span>
         </button>
       </form>
     </AuthShell>
