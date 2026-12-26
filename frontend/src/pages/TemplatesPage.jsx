@@ -199,9 +199,10 @@ function TemplatesPage() {
   const t = pageCopy[language] || pageCopy.en;
 
   const [searchParams] = useSearchParams();
-  const initialCategory = searchParams.get("category") || "all";
+  const initialCategory = searchParams.get("event") || searchParams.get("category") || "all";
   const [rawTemplates, setRawTemplates] = useState(FALLBACK_TEMPLATES);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+  const [eventTypes, setEventTypes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [previewTemplate, setPreviewTemplate] = useState(null);
@@ -210,9 +211,10 @@ function TemplatesPage() {
     let active = true;
     async function load() {
       try {
-        const [tplRes, catRes] = await Promise.all([
+        const [tplRes, catRes, evtRes] = await Promise.all([
           apiRequest("/templates"),
           apiRequest("/templates/categories"),
+          apiRequest("/event-types").catch(() => ({ data: [] })),
         ]);
         if (!active) return;
         const apiList =
@@ -230,10 +232,12 @@ function TemplatesPage() {
             : DEFAULT_CATEGORIES;
         setRawTemplates(apiTemplates);
         setCategories(apiCategories);
+        setEventTypes(Array.isArray(evtRes?.data) ? evtRes.data : []);
       } catch {
         if (active) {
           setRawTemplates(FALLBACK_TEMPLATES);
           setCategories(DEFAULT_CATEGORIES);
+          setEventTypes([]);
         }
       } finally {
         if (active) setLoading(false);
@@ -245,18 +249,39 @@ function TemplatesPage() {
     };
   }, []);
 
+  const useEventFilters = eventTypes.length > 0;
+  const filterItems = useMemo(() => {
+    if (useEventFilters) {
+      return eventTypes.map((et) => ({
+        id: et.id,
+        slug: et.slug,
+        name: language === "km" && et.nameKm ? et.nameKm : et.nameEn,
+        rawNameEn: et.nameEn,
+      }));
+    }
+    return categories;
+  }, [useEventFilters, eventTypes, categories, language]);
+
   // Unified normalized templates array
   const templates = useMemo(() => {
     return rawTemplates.map((tpl) => {
-      const categoryName = tpl.templateCategory?.name || tpl.category || "Luxury";
+      const styleName = tpl.templateCategory?.name || tpl.category || "Luxury";
+      const assignedEvents = Array.isArray(tpl.eventTypes) ? tpl.eventTypes : [];
+      const primaryEventLabel = assignedEvents[0]
+        ? language === "km" && assignedEvents[0].nameKm
+          ? assignedEvents[0].nameKm
+          : assignedEvents[0].nameEn
+        : "";
       const priceValue = tpl.isPremium ? Number(tpl.price || 18) : 0;
       return {
         ...tpl,
         name: tpl.name,
-        category: categoryName,
+        category: primaryEventLabel || styleName,
+        styleCategory: styleName,
+        eventTypes: assignedEvents,
         categoryId: tpl.categoryId || tpl.templateCategory?.id || "",
         categorySlug:
-          tpl.templateCategory?.slug || categoryName.toLowerCase().replace(/\s+/g, "-"),
+          tpl.templateCategory?.slug || styleName.toLowerCase().replace(/\s+/g, "-"),
         price: priceValue,
         isFree: priceValue === 0,
         priceLabel: priceValue > 0 ? `$${priceValue}` : t.free,
@@ -271,18 +296,28 @@ function TemplatesPage() {
         popular: Boolean(tpl.popular || tpl.slug === "emerald-palace"),
       };
     });
-  }, [rawTemplates, t.free]);
+  }, [rawTemplates, t.free, language]);
 
   const filtered = useMemo(() => {
     if (selectedCategory === "all") return templates;
     const target = selectedCategory.toLowerCase();
-    return templates.filter(
-      (tpl) =>
+    return templates.filter((tpl) => {
+      if (useEventFilters) {
+        return tpl.eventTypes.some(
+          (et) =>
+            et.id === selectedCategory ||
+            String(et.slug || "").toLowerCase() === target ||
+            String(et.nameEn || "").toLowerCase() === target
+        );
+      }
+      return (
         tpl.categoryId === selectedCategory ||
         tpl.categorySlug === target ||
+        tpl.styleCategory.toLowerCase() === target ||
         tpl.category.toLowerCase() === target
-    );
-  }, [templates, selectedCategory]);
+      );
+    });
+  }, [templates, selectedCategory, useEventFilters]);
 
   const headingFont = 'var(--font-display)';
   const bodyFont = 'var(--font-sans)';
@@ -323,11 +358,12 @@ function TemplatesPage() {
             >
               {t.allCategories}
             </button>
-            {categories.map((cat) => {
+            {filterItems.map((cat) => {
               const isActive =
                 selectedCategory === cat.id ||
                 selectedCategory === cat.slug ||
-                selectedCategory === cat.name;
+                selectedCategory === cat.name ||
+                (cat.rawNameEn && selectedCategory === cat.rawNameEn);
               return (
                 <button
                   key={cat.id}

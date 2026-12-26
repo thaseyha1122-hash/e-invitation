@@ -25,7 +25,7 @@ const ALLOWED_AUDIO_TYPES = new Set([
 
 // Public: only published & active templates
 export const listTemplates = asyncHandler(async (req, res) => {
-  const { category, featured, search, pricing } = req.query;
+  const { category, eventType, featured, search, pricing } = req.query;
 
   const where = {
     isActive: true,
@@ -37,6 +37,18 @@ export const listTemplates = asyncHandler(async (req, res) => {
             { category: String(category) },
             { templateCategory: { slug: String(category) } },
           ],
+        }
+      : {}),
+    ...(eventType && eventType !== "all"
+      ? {
+          eventTypes: {
+            some: {
+              OR: [
+                { slug: String(eventType) },
+                { id: String(eventType) },
+              ],
+            },
+          },
         }
       : {}),
     ...(featured === "true" ? { isFeatured: true } : {}),
@@ -56,6 +68,7 @@ export const listTemplates = asyncHandler(async (req, res) => {
     where,
     include: {
       templateCategory: { select: { id: true, name: true, slug: true } },
+      eventTypes: { select: { id: true, slug: true, nameEn: true, nameKm: true } },
       images: { orderBy: { sortOrder: "asc" } },
     },
     orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
@@ -93,6 +106,7 @@ export const getTemplate = asyncHandler(async (req, res) => {
     },
     include: {
       templateCategory: true,
+      eventTypes: { select: { id: true, slug: true, nameEn: true, nameKm: true } },
       images: { orderBy: { sortOrder: "asc" } },
     },
   });
@@ -110,6 +124,7 @@ export const listAdminTemplates = asyncHandler(async (req, res) => {
     where: { isActive: true },
     include: {
       templateCategory: { select: { id: true, name: true, slug: true } },
+      eventTypes: { select: { id: true, slug: true, nameEn: true, nameKm: true } },
       images: { orderBy: { sortOrder: "asc" } },
       _count: { select: { invitations: true } },
     },
@@ -134,6 +149,7 @@ export const createTemplate = asyncHandler(async (req, res) => {
     slug,
     category,
     categoryId,
+    eventTypeIds,
     description,
     coverImageUrl,
     previewImages,
@@ -182,6 +198,13 @@ export const createTemplate = asyncHandler(async (req, res) => {
       isFeatured: Boolean(isFeatured),
       isPublished: isPublished !== undefined ? Boolean(isPublished) : false,
       displayOrder: Number(displayOrder) || 0,
+      ...(Array.isArray(eventTypeIds) && eventTypeIds.length > 0
+        ? {
+            eventTypes: {
+              connect: eventTypeIds.filter(Boolean).map((id) => ({ id: String(id) })),
+            },
+          }
+        : {}),
       ...(Array.isArray(previewImages) && previewImages.length > 0
         ? {
             images: {
@@ -196,7 +219,11 @@ export const createTemplate = asyncHandler(async (req, res) => {
           }
         : {}),
     },
-    include: { templateCategory: true, images: true },
+    include: {
+      templateCategory: true,
+      eventTypes: { select: { id: true, slug: true, nameEn: true, nameKm: true } },
+      images: true,
+    },
   });
 
   await logActivity({
@@ -219,6 +246,7 @@ export const updateTemplate = asyncHandler(async (req, res) => {
     slug,
     category,
     categoryId,
+    eventTypeIds,
     description,
     coverImageUrl,
     previewImages,
@@ -284,6 +312,13 @@ export const updateTemplate = asyncHandler(async (req, res) => {
         ...(resolvedSlug !== undefined ? { slug: resolvedSlug } : {}),
         ...(resolvedCategoryName !== undefined ? { category: resolvedCategoryName } : {}),
         ...(categoryId !== undefined ? { categoryId: categoryId || null } : {}),
+        ...(Array.isArray(eventTypeIds)
+          ? {
+              eventTypes: {
+                set: eventTypeIds.filter(Boolean).map((id) => ({ id: String(id) })),
+              },
+            }
+          : {}),
         ...(description !== undefined ? { description: description || null } : {}),
         ...(coverImageUrl !== undefined ? { coverImageUrl: coverImageUrl || null } : {}),
         ...(previewColor !== undefined ? { previewColor } : {}),
@@ -297,7 +332,11 @@ export const updateTemplate = asyncHandler(async (req, res) => {
         ...(isPublished !== undefined ? { isPublished: Boolean(isPublished) } : {}),
         ...(displayOrder !== undefined ? { displayOrder: Number(displayOrder) || 0 } : {}),
       },
-      include: { templateCategory: true, images: { orderBy: { sortOrder: "asc" } } },
+      include: {
+        templateCategory: true,
+        eventTypes: { select: { id: true, slug: true, nameEn: true, nameKm: true } },
+        images: { orderBy: { sortOrder: "asc" } },
+      },
     });
   });
 

@@ -11,6 +11,7 @@ import {
   Music,
   Palette,
   Plus,
+  RotateCcw,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -101,8 +102,14 @@ const emptyTemplateForm = {
   eventDate: "",
   startTime: "",
   mapUrl: "",
+  mapQrImageUrl: "",
   contactPhone: "",
   contactTelegram: "",
+  hostPrefixKm: "",
+  hostPrefixEn: "",
+  guestFallbackKm: "",
+  guestFallbackEn: "",
+  eventTypeIds: [],
   isFeatured: false,
   isPublished: false,
   displayOrder: 0,
@@ -112,6 +119,7 @@ function TemplateManager({ onSuccess, onError }) {
   const [templates, setTemplates] = useState([]);
   const [stats, setStats] = useState({ total: 0, published: 0, draft: 0, archived: 0, free: 0, premium: 0 });
   const [categories, setCategories] = useState([]);
+  const [eventTypes, setEventTypes] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
@@ -152,13 +160,15 @@ function TemplateManager({ onSuccess, onError }) {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [tplRes, catRes] = await Promise.all([
+      const [tplRes, catRes, evtRes] = await Promise.all([
         apiRequest("/templates/admin/all"),
         apiRequest("/templates/admin/categories"),
+        apiRequest("/event-types").catch(() => ({ data: [] })),
       ]);
       setTemplates(tplRes.data?.templates || []);
       setStats(tplRes.data?.stats || { total: 0, published: 0, draft: 0, archived: 0, free: 0, premium: 0 });
       setCategories(catRes.data || []);
+      setEventTypes(Array.isArray(evtRes?.data) ? evtRes.data : []);
     } catch (err) {
       onError?.(err.message || "Failed to load templates");
     } finally {
@@ -214,6 +224,9 @@ function TemplateManager({ onSuccess, onError }) {
 
   const openEditModal = (tpl) => {
     const cfg = tpl.defaultConfigJson || {};
+    const demo = sampleEmeraldPalaceData;
+    const pick = (val, fallback = "") =>
+      typeof val === "string" && val.trim() !== "" ? val : fallback;
     setForm({
       id: tpl.id,
       name: tpl.name,
@@ -239,29 +252,35 @@ function TemplateManager({ onSuccess, onError }) {
       decorativeEffect: cfg.decorativeEffect || "none",
       animationSpeed: cfg.animationSpeed || "normal",
       musicUrl: cfg.musicUrl || "",
-      eventTitleKm: cfg.eventTitleKm || "",
-      eventTitleEn: cfg.eventTitleEn || "",
-      coupleKm: cfg.coupleKm || "",
-      coupleEn: cfg.coupleEn || "",
-      groomNameKm: cfg.groomNameKm || "",
-      groomNameEn: cfg.groomNameEn || "",
-      brideNameKm: cfg.brideNameKm || "",
-      brideNameEn: cfg.brideNameEn || "",
-      groomParentsKm: cfg.groomParentsKm || "",
-      groomParentsEn: cfg.groomParentsEn || "",
-      brideParentsKm: cfg.brideParentsKm || "",
-      brideParentsEn: cfg.brideParentsEn || "",
-      messageKm: cfg.messageKm || "",
-      messageEn: cfg.messageEn || "",
-      venueNameKm: cfg.venueNameKm || "",
-      venueNameEn: cfg.venueNameEn || "",
-      venueAddressKm: cfg.venueAddressKm || "",
-      venueAddressEn: cfg.venueAddressEn || "",
-      eventDate: cfg.eventDate || "",
-      startTime: cfg.startTime || "",
-      mapUrl: cfg.mapUrl || "",
-      contactPhone: cfg.contactPhone || "",
-      contactTelegram: cfg.contactTelegram || "",
+      eventTitleKm: pick(cfg.eventTitleKm, demo.eventTitleKm),
+      eventTitleEn: pick(cfg.eventTitleEn, demo.eventTitleEn),
+      coupleKm: pick(cfg.coupleKm, demo.coupleKm),
+      coupleEn: pick(cfg.coupleEn, demo.coupleEn),
+      groomNameKm: pick(cfg.groomNameKm, demo.groomNameKm),
+      groomNameEn: pick(cfg.groomNameEn, demo.groomNameEn),
+      brideNameKm: pick(cfg.brideNameKm, demo.brideNameKm),
+      brideNameEn: pick(cfg.brideNameEn, demo.brideNameEn),
+      groomParentsKm: pick(cfg.groomParentsKm, demo.groomParentsKm),
+      groomParentsEn: pick(cfg.groomParentsEn, demo.groomParentsEn),
+      brideParentsKm: pick(cfg.brideParentsKm, demo.brideParentsKm),
+      brideParentsEn: pick(cfg.brideParentsEn, demo.brideParentsEn),
+      messageKm: pick(cfg.messageKm, demo.messageKm),
+      messageEn: pick(cfg.messageEn, demo.messageEn),
+      venueNameKm: pick(cfg.venueNameKm, demo.venueNameKm),
+      venueNameEn: pick(cfg.venueNameEn, demo.venueNameEn),
+      venueAddressKm: pick(cfg.venueAddressKm, demo.venueAddressKm),
+      venueAddressEn: pick(cfg.venueAddressEn, demo.venueAddressEn),
+      eventDate: pick(cfg.eventDate, demo.eventDate),
+      startTime: pick(cfg.startTime, demo.startTime),
+      mapUrl: pick(cfg.mapUrl, demo.mapUrl),
+      mapQrImageUrl: cfg.mapQrImageUrl || "",
+      contactPhone: pick(cfg.contactPhone, demo.contactPhone),
+      contactTelegram: pick(cfg.contactTelegram, demo.contactTelegram),
+      hostPrefixKm: pick(cfg.hostPrefixKm, demo.hostPrefixKm || "សូមគោរពអញ្ជើញ"),
+      hostPrefixEn: pick(cfg.hostPrefixEn, demo.hostPrefixEn || "Cordially Inviting"),
+      guestFallbackKm: pick(cfg.guestFallbackKm, "ភ្ញៀវកិត្តិយស"),
+      guestFallbackEn: pick(cfg.guestFallbackEn, "Honored Guest"),
+      eventTypeIds: Array.isArray(tpl.eventTypes) ? tpl.eventTypes.map((et) => et.id) : [],
       isFeatured: Boolean(tpl.isFeatured),
       isPublished: Boolean(tpl.isPublished),
       displayOrder: tpl.displayOrder || 0,
@@ -285,6 +304,7 @@ function TemplateManager({ onSuccess, onError }) {
         description: form.description,
         categoryId: form.categoryId || undefined,
         category: form.category,
+        eventTypeIds: Array.isArray(form.eventTypeIds) ? form.eventTypeIds : [],
         coverImageUrl: form.coverImageUrl || null,
         previewImages: form.previewImages,
         isPremium: form.isPremium,
@@ -325,8 +345,13 @@ function TemplateManager({ onSuccess, onError }) {
           eventDate: form.eventDate?.trim() || null,
           startTime: form.startTime?.trim() || null,
           mapUrl: form.mapUrl?.trim() || null,
+          mapQrImageUrl: form.mapQrImageUrl?.trim() || null,
           contactPhone: form.contactPhone?.trim() || null,
           contactTelegram: form.contactTelegram?.trim() || null,
+          hostPrefixKm: form.hostPrefixKm?.trim() || null,
+          hostPrefixEn: form.hostPrefixEn?.trim() || null,
+          guestFallbackKm: form.guestFallbackKm?.trim() || null,
+          guestFallbackEn: form.guestFallbackEn?.trim() || null,
         },
         isFeatured: form.isFeatured,
         isPublished: form.isPublished,
@@ -721,6 +746,19 @@ function TemplateManager({ onSuccess, onError }) {
                   </span>
                 </div>
 
+                {Array.isArray(tpl.eventTypes) && tpl.eventTypes.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {tpl.eventTypes.map((et) => (
+                      <span
+                        key={et.id}
+                        className="rounded-md bg-[#F2F4F7] px-2 py-0.5 text-[10px] font-semibold text-[#344054]"
+                      >
+                        {et.nameEn}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 {tpl.description && (
                   <p className="mt-2 line-clamp-2 text-xs leading-5 text-[var(--color-text-body)]">
                     {tpl.description}
@@ -728,14 +766,14 @@ function TemplateManager({ onSuccess, onError }) {
                 )}
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
+              <div className="mt-4 space-y-2 border-t border-[var(--color-border)] pt-3">
                 <div className="flex items-center gap-1.5">
                   {ADMIN_DEMO_ROUTES[tpl.slug] ? (
                     <Link
                       to={ADMIN_DEMO_ROUTES[tpl.slug]}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-background)]"
+                      className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-white px-2.5 text-xs font-semibold text-[var(--color-text)] transition hover:border-[#191919]"
                     >
                       <Eye size={13} /> Demo
                     </Link>
@@ -743,7 +781,7 @@ function TemplateManager({ onSuccess, onError }) {
                     <button
                       type="button"
                       onClick={() => setPreviewTemplate(tpl)}
-                      className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-background)]"
+                      className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-white px-2.5 text-xs font-semibold text-[var(--color-text)] transition hover:border-[#191919]"
                     >
                       <Eye size={13} /> Demo
                     </button>
@@ -751,53 +789,59 @@ function TemplateManager({ onSuccess, onError }) {
                   <button
                     type="button"
                     onClick={() => openEditModal(tpl)}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-background)]"
+                    className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#E52D43] px-2.5 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
                   >
                     <Edit3 size={13} /> Edit
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDuplicateTemplate(tpl)}
-                    title="Duplicate template as draft"
-                    aria-label={`Duplicate ${tpl.name}`}
-                    className="rounded-full border border-[var(--color-border)] p-1.5 text-[var(--color-text-muted)] hover:border-[#191919] hover:text-[#191919]"
-                  >
-                    <Copy size={13} />
-                  </button>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  {!tpl.isArchived && (
+                <div className="flex items-center justify-between gap-2">
+                  {!tpl.isArchived ? (
                     <button
                       type="button"
                       onClick={() => handleTogglePublish(tpl)}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                      className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition ${
                         tpl.isPublished
-                          ? "bg-[var(--color-background)] text-[var(--color-text-secondary)]"
+                          ? "border border-[#D0D5DD] bg-[#F9FAFB] text-[#344054] hover:border-[#191919]"
                           : "bg-emerald-600 text-white hover:bg-emerald-700"
                       }`}
                     >
-                      <Globe size={12} />
+                      <Globe size={11} />
                       {tpl.isPublished ? "Unpublish" : "Publish"}
                     </button>
+                  ) : (
+                    <span className="text-[11px] font-medium text-[#667085]">Archived</span>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => handleToggleArchive(tpl)}
-                    title={tpl.isArchived ? "Restore to Drafts" : "Archive template"}
-                    aria-label={tpl.isArchived ? `Restore ${tpl.name}` : `Archive ${tpl.name}`}
-                    className="rounded-full p-1.5 text-[var(--color-text-muted)] hover:bg-[#F2F4F7] hover:text-[#191919]"
-                  >
-                    {tpl.isArchived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(tpl)}
-                    className="rounded-full p-1.5 text-[var(--color-text-muted)] hover:bg-rose-50 hover:text-rose-600"
-                    aria-label={`Delete ${tpl.name}`}
-                  >
-                    <Trash2 size={15} />
-                  </button>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleDuplicateTemplate(tpl)}
+                      title="Duplicate template as draft"
+                      aria-label={`Duplicate ${tpl.name}`}
+                      className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--color-border)] bg-white text-[var(--color-text-muted)] transition hover:border-[#191919] hover:text-[#191919]"
+                    >
+                      <Copy size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleArchive(tpl)}
+                      title={tpl.isArchived ? "Restore to Drafts" : "Archive template"}
+                      aria-label={tpl.isArchived ? `Restore ${tpl.name}` : `Archive ${tpl.name}`}
+                      className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--color-border)] bg-white text-[var(--color-text-muted)] transition hover:border-[#191919] hover:text-[#191919]"
+                    >
+                      {tpl.isArchived ? <ArchiveRestore size={13} /> : <Archive size={13} />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(tpl)}
+                      title="Delete template"
+                      aria-label={`Delete ${tpl.name}`}
+                      className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--color-border)] bg-white text-[var(--color-text-muted)] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
                 </div>
               </div>
             </article>
@@ -923,7 +967,7 @@ function TemplateManager({ onSuccess, onError }) {
                         </div>
                         <div>
                           <label className="type-label block uppercase tracking-[0.12em] text-[var(--color-text-secondary)]">
-                            Category
+                            Design Style
                           </label>
                           <select
                             value={form.categoryId}
@@ -945,6 +989,44 @@ function TemplateManager({ onSuccess, onError }) {
                           </select>
                         </div>
                       </div>
+
+                      {eventTypes.length > 0 && (
+                        <div>
+                          <label className="type-label block uppercase tracking-[0.12em] text-[var(--color-text-secondary)]">
+                            Event Categories (for /templates filter)
+                          </label>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {eventTypes.map((et) => {
+                              const selected = Array.isArray(form.eventTypeIds) && form.eventTypeIds.includes(et.id);
+                              return (
+                                <button
+                                  key={et.id}
+                                  type="button"
+                                  onClick={() =>
+                                    setForm((f) => {
+                                      const prev = Array.isArray(f.eventTypeIds) ? f.eventTypeIds : [];
+                                      return {
+                                        ...f,
+                                        eventTypeIds: selected
+                                          ? prev.filter((id) => id !== et.id)
+                                          : [...prev, et.id],
+                                      };
+                                    })
+                                  }
+                                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                                    selected
+                                      ? "border-[#E52D43] bg-[#E52D43] text-white"
+                                      : "border-[var(--color-border)] bg-white text-[#344054] hover:border-[#191919]"
+                                  }`}
+                                >
+                                  {et.nameEn}
+                                  {et.nameKm ? ` · ${et.nameKm}` : ""}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
                       <div>
                         <label className="type-label block uppercase tracking-[0.12em] text-[var(--color-text-secondary)]">
@@ -1398,10 +1480,56 @@ function TemplateManager({ onSuccess, onError }) {
                   )}
 
                   {editorTab === "content" && (
-                    <div className="space-y-3.5">
-                      <p className="text-[11px] text-[var(--color-text-muted)]">
-                        Customize default Khmer (ខ្មែរ) and English (EN) text for this template. Leave blank to keep built-in sample text.
-                      </p>
+                    <div
+                      className="space-y-3.5"
+                      style={{ fontFamily: '"Kantumruy Pro", "Battambang", "Inter", sans-serif' }}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#EAECF0] bg-[#F9FAFB] px-3.5 py-2.5">
+                        <p className="text-[11px] leading-relaxed text-[#475467]">
+                          Pre-filled with live demo text. Edit any field to update both the preview and published template.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const demo = sampleEmeraldPalaceData;
+                            setForm((f) => ({
+                              ...f,
+                              eventTitleKm: demo.eventTitleKm || "",
+                              eventTitleEn: demo.eventTitleEn || "",
+                              coupleKm: demo.coupleKm || "",
+                              coupleEn: demo.coupleEn || "",
+                              groomNameKm: demo.groomNameKm || "",
+                              groomNameEn: demo.groomNameEn || "",
+                              brideNameKm: demo.brideNameKm || "",
+                              brideNameEn: demo.brideNameEn || "",
+                              groomParentsKm: demo.groomParentsKm || "",
+                              groomParentsEn: demo.groomParentsEn || "",
+                              brideParentsKm: demo.brideParentsKm || "",
+                              brideParentsEn: demo.brideParentsEn || "",
+                              messageKm: demo.messageKm || "",
+                              messageEn: demo.messageEn || "",
+                              venueNameKm: demo.venueNameKm || "",
+                              venueNameEn: demo.venueNameEn || "",
+                              venueAddressKm: demo.venueAddressKm || "",
+                              venueAddressEn: demo.venueAddressEn || "",
+                              eventDate: demo.eventDate || "",
+                              startTime: demo.startTime || "",
+                              mapUrl: demo.mapUrl || "",
+                              contactPhone: demo.contactPhone || "",
+                              contactTelegram: demo.contactTelegram || "",
+                              hostPrefixKm: demo.hostPrefixKm || "សូមគោរពអញ្ជើញ",
+                              hostPrefixEn: demo.hostPrefixEn || "Cordially Inviting",
+                              guestFallbackKm: "ភ្ញៀវកិត្តិយស",
+                              guestFallbackEn: "Honored Guest",
+                            }));
+                            notifyEditorSuccess("Demo content restored in the editor. Click Save to apply.");
+                          }}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D0D5DD] bg-white px-3 py-1 text-[11px] font-semibold text-[#344054] transition hover:border-[#E52D43] hover:text-[#E52D43]"
+                        >
+                          <RotateCcw size={12} />
+                          <span>Reset to Demo</span>
+                        </button>
+                      </div>
 
                       {/* Event Title & Couple Names */}
                       <div className="space-y-2.5 rounded-2xl border border-[var(--color-border)] bg-white p-3.5">
@@ -1636,6 +1764,68 @@ function TemplateManager({ onSuccess, onError }) {
                               className="mt-1 w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs"
                             />
                           </div>
+                          <div className="sm:col-span-2">
+                            <label className="text-[11px] font-semibold text-[#667085]">
+                              Map QR Image (Optional)
+                            </label>
+                            <div className="mt-1 flex items-center gap-2">
+                              <input
+                                type="url"
+                                value={form.mapQrImageUrl}
+                                onChange={(e) => setForm((f) => ({ ...f, mapQrImageUrl: e.target.value }))}
+                                placeholder="https://... or upload QR image"
+                                className="min-w-0 flex-1 rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs"
+                              />
+                              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-semibold text-[#344054] transition hover:border-[#E52D43] hover:text-[#E52D43]">
+                                <ImagePlus size={13} />
+                                <span>Upload</span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    try {
+                                      const fd = new FormData();
+                                      fd.append("file", file);
+                                      const res = await apiRequest("/templates/upload-image", {
+                                        method: "POST",
+                                        body: fd,
+                                      });
+                                      if (res?.data?.url) {
+                                        setForm((f) => ({ ...f, mapQrImageUrl: res.data.url }));
+                                        notifyEditorSuccess("Map QR image uploaded.");
+                                      }
+                                    } catch (err) {
+                                      notifyEditorError(err.message || "Failed to upload Map QR image.");
+                                    } finally {
+                                      e.target.value = "";
+                                    }
+                                  }}
+                                />
+                              </label>
+                              {form.mapQrImageUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => setForm((f) => ({ ...f, mapQrImageUrl: "" }))}
+                                  className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-[var(--color-border)] text-[#667085] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+                                  aria-label="Remove Map QR image"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              )}
+                            </div>
+                            {form.mapQrImageUrl && (
+                              <div className="mt-2 inline-flex rounded-xl border border-[var(--color-border)] bg-white p-1.5">
+                                <img
+                                  src={form.mapQrImageUrl}
+                                  alt="Map QR preview"
+                                  className="h-20 w-20 rounded-lg object-contain"
+                                />
+                              </div>
+                            )}
+                          </div>
                           <div>
                             <label className="text-[11px] font-semibold text-[#667085]">Host Phone</label>
                             <input
@@ -1653,6 +1843,54 @@ function TemplateManager({ onSuccess, onError }) {
                               value={form.contactTelegram}
                               onChange={(e) => setForm((f) => ({ ...f, contactTelegram: e.target.value }))}
                               placeholder="@odom_sowon"
+                              className="mt-1 w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3 rounded-2xl border border-[var(--color-border)] bg-white p-4">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--color-primary-dark)]">
+                          Guest Invite Greeting &amp; Default Name
+                        </p>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className="text-[11px] font-semibold text-[#667085]">Greeting (KM)</label>
+                            <input
+                              type="text"
+                              value={form.hostPrefixKm}
+                              onChange={(e) => setForm((f) => ({ ...f, hostPrefixKm: e.target.value }))}
+                              placeholder="សូមគោរពអញ្ជើញ"
+                              className="mt-1 w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-semibold text-[#667085]">Greeting (EN)</label>
+                            <input
+                              type="text"
+                              value={form.hostPrefixEn}
+                              onChange={(e) => setForm((f) => ({ ...f, hostPrefixEn: e.target.value }))}
+                              placeholder="Cordially Inviting"
+                              className="mt-1 w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-semibold text-[#667085]">Default Guest Name (KM)</label>
+                            <input
+                              type="text"
+                              value={form.guestFallbackKm}
+                              onChange={(e) => setForm((f) => ({ ...f, guestFallbackKm: e.target.value }))}
+                              placeholder="ភ្ញៀវកិត្តិយស"
+                              className="mt-1 w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-semibold text-[#667085]">Default Guest Name (EN)</label>
+                            <input
+                              type="text"
+                              value={form.guestFallbackEn}
+                              onChange={(e) => setForm((f) => ({ ...f, guestFallbackEn: e.target.value }))}
+                              placeholder="Honored Guest"
                               className="mt-1 w-full rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs"
                             />
                           </div>
@@ -1894,8 +2132,13 @@ function TemplateManager({ onSuccess, onError }) {
                         eventDate: form.eventDate || sampleEmeraldPalaceData.eventDate,
                         startTime: form.startTime || sampleEmeraldPalaceData.startTime,
                         mapUrl: form.mapUrl || sampleEmeraldPalaceData.mapUrl,
+                        mapQrImageUrl: form.mapQrImageUrl || "",
                         contactPhone: form.contactPhone || sampleEmeraldPalaceData.contactPhone,
                         contactTelegram: form.contactTelegram || sampleEmeraldPalaceData.contactTelegram,
+                        hostPrefixKm: form.hostPrefixKm || sampleEmeraldPalaceData.hostPrefixKm,
+                        hostPrefixEn: form.hostPrefixEn || sampleEmeraldPalaceData.hostPrefixEn,
+                        guestFallbackKm: form.guestFallbackKm || undefined,
+                        guestFallbackEn: form.guestFallbackEn || undefined,
                         coverImageUrl:
                           form.coverImageUrl || sampleEmeraldPalaceData.coverImageUrl,
                         groomImageUrl: form.groomImageUrl || undefined,

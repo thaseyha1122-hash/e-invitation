@@ -1501,20 +1501,26 @@ function EmeraldPalaceTemplate({
                 )}
 
                 {/* Royal Crest + Couple Names + Date Reveal */}
-                <div className="relative z-10 mx-auto flex max-w-[340px] flex-col items-center px-6 text-center text-[#F8F4E9]">
+                <div className="relative z-10 mx-auto flex max-w-[380px] flex-col items-center px-6 text-center text-[#F8F4E9]">
                   <motion.div
                     initial={{ opacity: 0, scale: 0.7 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: 0.22, duration: 0.7, ease: EASE_OUT }}
                   >
-                    <LotusDivider className="mb-3 h-6 w-40 text-[#F5DC9B]" />
+                    <LotusDivider className="mb-3 h-7 w-48 text-[#F5DC9B]" />
                   </motion.div>
 
                   <motion.p
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.35, duration: 0.65, ease: EASE_OUT }}
-                    className="text-[13px] font-semibold tracking-[0.08em] text-[#E8D296]"
+                    className={`font-semibold tracking-[0.06em] text-[#F0D58C] ${
+                      embedded ? "text-[15px]" : "text-[16px] sm:text-[18px]"
+                    }`}
+                    style={{
+                      fontFamily: isKm ? titleFont : bodyFont,
+                      textShadow: "0 2px 10px rgba(0,0,0,0.45)",
+                    }}
                   >
                     {(isKm ? data.eventTitleKm : data.eventTitleEn) || t.eyebrow}
                   </motion.p>
@@ -1523,13 +1529,13 @@ function EmeraldPalaceTemplate({
                     initial={{ opacity: 0, scale: 0.9, filter: "blur(10px)" }}
                     animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
                     transition={{ delay: 0.5, duration: 0.85, ease: EASE_OUT }}
-                    className={`mt-2 ${
-                      embedded ? "text-[26px]" : "text-[32px] sm:text-[36px]"
+                    className={`mt-3 leading-[1.45] ${
+                      embedded ? "text-[30px]" : "text-[36px] sm:text-[42px]"
                     } ${titleWeightClass}`}
                     style={{
                       fontFamily: titleFont,
-                      color: "#FFF1C4",
-                      textShadow: "0 4px 20px rgba(0,0,0,0.45), 0 0 24px rgba(232,195,116,0.45)",
+                      color: "#FFF4CC",
+                      textShadow: "0 4px 22px rgba(0,0,0,0.5), 0 0 26px rgba(232,195,116,0.48)",
                     }}
                   >
                     {coupleName}
@@ -1539,7 +1545,7 @@ function EmeraldPalaceTemplate({
                     initial={{ opacity: 0, scale: 0.85 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: 0.65, duration: 0.65, ease: EASE_OUT }}
-                    className="mt-3 w-full max-w-[230px]"
+                    className="mt-3.5 w-full max-w-[260px]"
                   >
                     <GoldFloralDivider accentHex={accentHex} />
                   </motion.div>
@@ -1548,7 +1554,10 @@ function EmeraldPalaceTemplate({
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.82, duration: 0.65, ease: EASE_OUT }}
-                    className="mt-2 text-[13px] font-medium text-[#E8D296]/95"
+                    className={`mt-2.5 font-medium text-[#F1DDA2] ${
+                      embedded ? "text-[14px]" : "text-[15px] sm:text-[16px]"
+                    }`}
+                    style={{ textShadow: "0 2px 8px rgba(0,0,0,0.4)" }}
                   >
                     {coverDateDisplay}
                   </motion.p>
@@ -1831,8 +1840,11 @@ function EmeraldPalaceTemplate({
 
                     {/* Traditional Khmer Ornamental Guest Name Plaque */}
                     <KhmerGuestPlaque
-                      label={isKm ? "ភ្ញៀវកិត្តិយស៖" : "Honored Guest:"}
-                      guestName={resolvedGuestName || t.guestFallback}
+                      guestName={
+                        resolvedGuestName ||
+                        (isKm ? data.guestFallbackKm : data.guestFallbackEn) ||
+                        t.guestFallback
+                      }
                       accentHex={accentHex}
                       isKm={isKm}
                       titleFont={titleFont}
@@ -2115,8 +2127,11 @@ function EmeraldPalaceTemplate({
               <GoldFloralDivider accentHex={accentHex} className="max-w-[220px]" />
 
               <KhmerGuestPlaque
-                label={isKm ? "ភ្ញៀវកិត្តិយស៖" : "Honored Guest:"}
-                guestName={resolvedGuestName || t.guestFallback}
+                guestName={
+                  resolvedGuestName ||
+                  (isKm ? data.guestFallbackKm : data.guestFallbackEn) ||
+                  t.guestFallback
+                }
                 accentHex={accentHex}
                 isKm={isKm}
                 titleFont={titleFont}
@@ -2706,6 +2721,22 @@ function EmeraldPalaceTemplate({
                   <span className="truncate">{copiedAddress ? t.copiedAddress : t.copyAddress}</span>
                 </button>
               </div>
+
+              {/* Optional Uploaded Map QR Code Card */}
+              {data.mapQrImageUrl && (
+                <div className="mt-4 flex flex-col items-center rounded-2xl border border-[#D5B16A]/55 bg-white/10 p-4 text-center backdrop-blur-xs">
+                  <p className="text-[12px] font-semibold tracking-wide text-[#E8D296]">
+                    {isKm ? "ស្កេន QR ដើម្បីមើលផែនទី" : "Scan QR for Map Directions"}
+                  </p>
+                  <div className="mt-2.5 overflow-hidden rounded-xl border-2 border-[#D5B16A]/75 bg-white p-2 shadow-md">
+                    <img
+                      src={data.mapQrImageUrl}
+                      alt={isKm ? "QR ផែនទី" : "Map QR Code"}
+                      className="h-36 w-36 object-contain"
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* Owner Event Contact (Phone & Official Telegram Blue) */}
               {(contactPhoneHref || contactTelegramUrl) && (

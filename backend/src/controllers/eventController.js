@@ -43,7 +43,24 @@ export const listEvents = asyncHandler(async (req, res) => {
           publishedAt: true,
           viewCount: true,
           templateId: true,
+          customDataJson: true,
+          template: {
+            select: {
+              id: true,
+              slug: true,
+              name: true,
+              coverImageUrl: true,
+              previewColor: true,
+              accentColor: true,
+            },
+          },
         },
+      },
+      media: {
+        where: { purpose: "COVER" },
+        select: { id: true, url: true, purpose: true },
+        orderBy: { createdAt: "desc" },
+        take: 1,
       },
       _count: {
         select: {

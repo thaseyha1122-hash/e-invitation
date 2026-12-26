@@ -18,8 +18,9 @@ import { getTemplateSampleMedia } from "../../utils/templateSampleMedia";
 function getEventCoverImage(ev) {
   const customCover = ev?.invitation?.customDataJson?.coverImageUrl;
   const mediaCover = ev?.media?.find((m) => m.purpose === "COVER")?.url;
+  const templateCover = ev?.invitation?.template?.coverImageUrl;
   const templateSample = getTemplateSampleMedia(ev?.invitation?.template?.slug)?.cover;
-  return customCover || mediaCover || templateSample || "";
+  return customCover || mediaCover || templateCover || templateSample || "";
 }
 
 const STATUS_BADGE = {

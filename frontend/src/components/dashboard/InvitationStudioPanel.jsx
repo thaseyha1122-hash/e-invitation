@@ -330,6 +330,8 @@ function InvitationStudioPanel({
         setInvitationForm((f) => ({ ...f, backgroundImageUrl: uploaded.url }));
       } else if (stateKey === "VENUE_MAP") {
         setInvitationForm((f) => ({ ...f, venueMapImageUrl: uploaded.url }));
+      } else if (stateKey === "MAP_QR") {
+        setInvitationForm((f) => ({ ...f, mapQrImageUrl: uploaded.url }));
       } else if (stateKey === "KHQR_USD") {
         setInvitationForm((f) => ({
           ...f,
@@ -1029,6 +1031,13 @@ function InvitationStudioPanel({
             uploading={uploadingPurpose === "VENUE_MAP"}
             onUpload={(e) => handleUpload(e, "VENUE_MAP", "GALLERY")}
             onRemove={() => setInvitationForm((f) => ({ ...f, venueMapImageUrl: "" }))}
+          />
+          <ImageUploadSlot
+            label="Map QR Code Image (optional)"
+            imageUrl={invitationForm.mapQrImageUrl}
+            uploading={uploadingPurpose === "MAP_QR"}
+            onUpload={(e) => handleUpload(e, "MAP_QR", "GALLERY")}
+            onRemove={() => setInvitationForm((f) => ({ ...f, mapQrImageUrl: "" }))}
           />
         </StudioAccordion>
 
@@ -1832,6 +1841,7 @@ function InvitationStudioPanel({
                         venueAddressKm:
                           eventEditForm.venueAddress || sampleEmeraldPalaceData.venueAddressKm,
                         mapUrl: eventEditForm.mapUrl || sampleEmeraldPalaceData.mapUrl,
+                        mapQrImageUrl: invitationForm.mapQrImageUrl || "",
                         coverImageUrl:
                           invitationForm.coverImageUrl || sampleEmeraldPalaceData.coverImageUrl,
                         schedule:

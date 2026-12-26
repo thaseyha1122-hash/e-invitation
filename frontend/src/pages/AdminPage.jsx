@@ -33,6 +33,7 @@ import PublicSiteEditor from "../components/admin/PublicSiteEditor";
 import TemplateManager from "../components/admin/TemplateManager";
 import UserRoleManager from "../components/admin/UserRoleManager";
 import CustomerAccountViews from "../components/dashboard/CustomerAccountViews";
+import GuestInvitationsView from "../components/dashboard/GuestInvitationsView";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { apiRequest } from "../services/api";
@@ -170,8 +171,83 @@ function AdminPage() {
 
   const [eventSearch, setEventSearch] = useState("");
   const [eventStatusFilter, setEventStatusFilter] = useState("ALL");
+  const [managingEvent, setManagingEvent] = useState(null);
+  const [managedGuests, setManagedGuests] = useState([]);
+  const [loadingManagedGuests, setLoadingManagedGuests] = useState(false);
 
   const toastTimerRef = useRef(null);
+
+  const refreshManagedGuests = useCallback(async (eventId) => {
+    if (!eventId) return;
+    setLoadingManagedGuests(true);
+    try {
+      const [guestRes, invRes] = await Promise.all([
+        apiRequest(`/guests/event/${eventId}`),
+        apiRequest(`/invitations/event/${eventId}`).catch(() => ({ data: null })),
+      ]);
+      setManagedGuests(Array.isArray(guestRes?.data) ? guestRes.data : []);
+      if (invRes?.data) {
+        setManagingEvent((prev) =>
+          prev && prev.id === eventId ? { ...prev, invitation: invRes.data } : prev
+        );
+      }
+    } catch (err) {
+      setError(err.message || "Failed to load guests for this event");
+    } finally {
+      setLoadingManagedGuests(false);
+    }
+  }, []);
+
+  const openManageGuests = (ev) => {
+    setManagingEvent(ev);
+    setManagedGuests([]);
+    refreshManagedGuests(ev.id);
+  };
+
+  const handleAdminAddGuest = async (payload) => {
+    if (!managingEvent?.id) return false;
+    try {
+      await apiRequest(`/guests`, {
+        method: "POST",
+        body: JSON.stringify({ ...payload, eventId: managingEvent.id }),
+      });
+      showToast("Guest added.");
+      await refreshManagedGuests(managingEvent.id);
+      return true;
+    } catch (err) {
+      setError(err.message || "Failed to add guest");
+      return false;
+    }
+  };
+
+  const handleAdminUpdateGuest = async (guestId, payload) => {
+    if (!managingEvent?.id) return false;
+    try {
+      await apiRequest(`/guests/${guestId}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      showToast("Guest updated.");
+      await refreshManagedGuests(managingEvent.id);
+      return true;
+    } catch (err) {
+      setError(err.message || "Failed to update guest");
+      return false;
+    }
+  };
+
+  const handleAdminDeleteGuest = async (guestId) => {
+    if (!managingEvent?.id) return false;
+    try {
+      await apiRequest(`/guests/${guestId}`, { method: "DELETE" });
+      showToast("Guest removed.");
+      await refreshManagedGuests(managingEvent.id);
+      return true;
+    } catch (err) {
+      setError(err.message || "Failed to delete guest");
+      return false;
+    }
+  };
 
   const showToast = useCallback((message, type = "success") => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -915,15 +991,24 @@ function AdminPage() {
                             </p>
                           </div>
 
-                          {ev.invitation?.isPublished && (
-                            <Link
-                              to={`/i/${ev.invitation.slug}`}
-                              target="_blank"
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#191919] hover:border-[#E52D43]"
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openManageGuests(ev)}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-[#E52D43] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
                             >
-                              View Live ({ev.invitation.viewCount} views) <ExternalLink size={13} />
-                            </Link>
-                          )}
+                              <Users size={13} /> Manage Guests
+                            </button>
+                            {ev.invitation?.isPublished && (
+                              <Link
+                                to={`/i/${ev.invitation.slug}`}
+                                target="_blank"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#191919] hover:border-[#E52D43]"
+                              >
+                                View Live ({ev.invitation.viewCount} views) <ExternalLink size={13} />
+                              </Link>
+                            )}
+                          </div>
                         </div>
                       ))
                     )}
@@ -1110,6 +1195,61 @@ function AdminPage() {
           )}
         </main>
       </div>
+
+      {/* Admin Manage Event Guests Modal */}
+      {managingEvent && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/60 p-3 backdrop-blur-xs sm:p-5"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Manage Guests - ${managingEvent.title}`}
+          onClick={() => setManagingEvent(null)}
+        >
+          <div
+            className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#EAECF0] bg-[#F7F8FA] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[#EAECF0] bg-white px-5 py-3.5">
+              <div className="min-w-0">
+                <h3 className="truncate text-base font-bold text-[#191919]">
+                  Manage Guests — {managingEvent.title}
+                </h3>
+                <p className="truncate text-xs text-[#667085]">
+                  Owner: {managingEvent.user?.fullName || "Customer"}
+                  {managingEvent.user?.email ? ` (${managingEvent.user.email})` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setManagingEvent(null)}
+                aria-label="Close manage guests modal"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#EAECF0] bg-white text-[#344054] transition hover:border-[#E52D43] hover:text-[#E52D43]"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+              {loadingManagedGuests && managedGuests.length === 0 ? (
+                <div className="py-12 text-center text-sm text-[#667085]">
+                  Loading guests...
+                </div>
+              ) : (
+                <GuestInvitationsView
+                  event={managingEvent}
+                  guests={managedGuests}
+                  onRefreshGuests={() => refreshManagedGuests(managingEvent.id)}
+                  onAddGuest={handleAdminAddGuest}
+                  onUpdateGuest={handleAdminUpdateGuest}
+                  onDeleteGuest={handleAdminDeleteGuest}
+                  onToast={showToast}
+                  onError={setError}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Notification */}
       <ToastNotification toast={toast} onClose={() => setToast(null)} />
