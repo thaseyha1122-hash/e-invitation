@@ -1,8 +1,6 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const MUTE_STORAGE_KEY = "evora_music_muted";
-
 function EqualizerBars({ playing, accentColor }) {
   const prefersReduced = useReducedMotion();
   const bars = [
@@ -36,30 +34,14 @@ function EqualizerBars({ playing, accentColor }) {
 
 function TemplateMusicPlayer({
   musicUrl,
-  autoplay = false,
-  opened = false,
+  autoplay = true,
   accentColor = "#C6A66B",
   primaryColor = "#8F78A8",
 }) {
   const audioRef = useRef(null);
   const fadeTimerRef = useRef(null);
+  const userPausedRef = useRef(false);
   const [playing, setPlaying] = useState(false);
-
-  const getIsMutedPref = () => {
-    try {
-      return window.localStorage.getItem(MUTE_STORAGE_KEY) === "true";
-    } catch {
-      return false;
-    }
-  };
-
-  const saveMutedPref = (muted) => {
-    try {
-      window.localStorage.setItem(MUTE_STORAGE_KEY, String(muted));
-    } catch {
-      // ignore storage errors
-    }
-  };
 
   const clearFade = useCallback(() => {
     if (fadeTimerRef.current) {
@@ -73,7 +55,7 @@ function TemplateMusicPlayer({
       clearFade();
       audio.volume = 0;
       const start = performance.now();
-      const duration = 1000;
+      const duration = 900;
       fadeTimerRef.current = setInterval(() => {
         const progress = Math.min(1, (performance.now() - start) / duration);
         audio.volume = progress;
@@ -88,7 +70,7 @@ function TemplateMusicPlayer({
       clearFade();
       const startVol = audio.volume || 1;
       const start = performance.now();
-      const duration = 1000;
+      const duration = 600;
       fadeTimerRef.current = setInterval(() => {
         const progress = Math.min(1, (performance.now() - start) / duration);
         audio.volume = Math.max(0, startVol * (1 - progress));
@@ -107,28 +89,64 @@ function TemplateMusicPlayer({
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!musicUrl || !opened || !autoplay || !audio || getIsMutedPref()) return;
-    audio.volume = 0;
-    audio
-      .play()
-      .then(() => {
-        setPlaying(true);
-        fadeIn(audio);
-      })
-      .catch(() => setPlaying(false));
-  }, [musicUrl, opened, autoplay, fadeIn]);
+    if (!musicUrl || !audio || !autoplay) return undefined;
+
+    userPausedRef.current = false;
+
+    const tryPlay = () => {
+      if (userPausedRef.current || !audio.paused) return;
+      audio
+        .play()
+        .then(() => {
+          setPlaying(true);
+          fadeIn(audio);
+        })
+        .catch(() => {
+          setPlaying(false);
+        });
+    };
+
+    // 1. Attempt immediate autoplay on load
+    tryPlay();
+
+    // 2. If browser blocked autoplay, start automatically on the first tap/click/key anywhere
+    const handleFirstInteraction = () => {
+      if (userPausedRef.current) return;
+      if (audio.paused) {
+        tryPlay();
+      }
+      if (!audio.paused) {
+        cleanup();
+      }
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("pointerdown", handleFirstInteraction);
+      window.removeEventListener("touchstart", handleFirstInteraction);
+      window.removeEventListener("keydown", handleFirstInteraction);
+    };
+
+    window.addEventListener("pointerdown", handleFirstInteraction, { passive: true });
+    window.addEventListener("touchstart", handleFirstInteraction, { passive: true });
+    window.addEventListener("keydown", handleFirstInteraction, { passive: true });
+
+    return () => {
+      cleanup();
+    };
+  }, [musicUrl, autoplay, fadeIn]);
 
   if (!musicUrl) return null;
 
-  const togglePlay = () => {
+  const togglePlay = (e) => {
+    e.stopPropagation();
     const audio = audioRef.current;
     if (!audio) return;
-    if (playing) {
+    if (playing || !audio.paused) {
+      userPausedRef.current = true;
       setPlaying(false);
-      saveMutedPref(true);
       fadeOutAndPause(audio);
     } else {
-      saveMutedPref(false);
+      userPausedRef.current = false;
       audio
         .play()
         .then(() => {
@@ -141,7 +159,14 @@ function TemplateMusicPlayer({
 
   return (
     <>
-      <audio ref={audioRef} src={musicUrl} loop preload="none" />
+      <audio
+        ref={audioRef}
+        src={musicUrl}
+        loop
+        autoPlay
+        playsInline
+        preload="auto"
+      />
       <button
         type="button"
         onClick={togglePlay}

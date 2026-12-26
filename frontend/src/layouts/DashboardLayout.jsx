@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import brandLogo from "../assets/logo/logo.png";
+import brandLogo from "../assets/logo/second-logo.png";
 import CreateEventWizard from "../components/dashboard/CreateEventWizard";
 import ToastNotification from "../components/layout/ToastNotification";
 import { useAuth } from "../contexts/AuthContext";

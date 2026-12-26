@@ -45,6 +45,46 @@ export function AuthProvider({ children }) {
       method: "POST",
       body: JSON.stringify({ fullName, email, phone, password }),
     });
+    if (res.data?.token && res.data?.user) {
+      setStoredToken(res.data.token);
+      setUser(res.data.user);
+    }
+    return { ...res.data, message: res.message };
+  };
+
+  const verifyOtp = async ({ email, code }) => {
+    const res = await apiRequest("/auth/verify-otp", {
+      method: "POST",
+      body: JSON.stringify({ email, code }),
+    });
+    setStoredToken(res.data.token);
+    setUser(res.data.user);
+    return res.data.user;
+  };
+
+  const resendOtp = async (email) => {
+    const res = await apiRequest("/auth/resend-otp", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+    return { ...res.data, message: res.message };
+  };
+
+  const loginWithGoogle = async (credential) => {
+    const res = await apiRequest("/auth/google", {
+      method: "POST",
+      body: JSON.stringify({ credential }),
+    });
+    setStoredToken(res.data.token);
+    setUser(res.data.user);
+    return res.data.user;
+  };
+
+  const loginWithTelegram = async (telegramPayload) => {
+    const res = await apiRequest("/auth/telegram", {
+      method: "POST",
+      body: JSON.stringify(telegramPayload),
+    });
     setStoredToken(res.data.token);
     setUser(res.data.user);
     return res.data.user;
@@ -56,7 +96,20 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        register,
+        verifyOtp,
+        resendOtp,
+        loginWithGoogle,
+        loginWithTelegram,
+        logout,
+        refreshUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -1,7 +1,9 @@
-import { Eye, EyeOff, Loader2, Lock, Mail, Phone, User } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail, Phone, User } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import AuthShell, { AuthInput } from "../components/auth/AuthShell";
+import GoogleSignInButton from "../components/auth/GoogleSignInButton";
+import TelegramSignInButton from "../components/auth/TelegramSignInButton";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
 
@@ -27,9 +29,21 @@ const copy = {
     passwordMatched: "Passwords match",
     strengthLabels: ["", "Weak", "Fair", "Strong"],
     submit: "Create Account",
-    submitting: "Creating account...",
+    submitting: "Sending code...",
+    googleCta: "Sign up with Google",
+    telegramCta: "Continue with Telegram",
+    or: "OR",
     hasAccount: "Already have an account?",
     signIn: "Sign In",
+    otpTitle: "Verify your email",
+    otpSubtitle: "Enter the 6-digit verification code we sent to",
+    verifyBtn: "Verify & Continue",
+    verifying: "Verifying...",
+    resendBtn: "Resend code",
+    resendWait: "Resend in",
+    backToForm: "Change email",
+    otpErrorLength: "Please enter all 6 digits.",
+    devHintPrefix: "Dev mode code (SMTP not configured):",
   },
   km: {
     heroTitle: "ចាប់ផ្តើម",
@@ -52,9 +66,21 @@ const copy = {
     passwordMatched: "ពាក្យសម្ងាត់ដូចគ្នា",
     strengthLabels: ["", "ខ្សោយ", "មធ្យម", "រឹងមាំ"],
     submit: "បង្កើតគណនី",
-    submitting: "កំពុងបង្កើតគណនី...",
+    submitting: "កំពុងផ្ញើលេខកូដ...",
+    googleCta: "ចុះឈ្មោះជាមួយ Google",
+    telegramCta: "បន្តជាមួយ Telegram",
+    or: "ឬ",
     hasAccount: "មានគណនីរួចហើយមែនទេ?",
     signIn: "ចូលគណនី",
+    otpTitle: "បញ្ជាក់អ៊ីមែលរបស់អ្នក",
+    otpSubtitle: "បញ្ចូលលេខកូដ ៦ ខ្ទង់ ដែលបានផ្ញើទៅកាន់",
+    verifyBtn: "បញ្ជាក់ និងបន្ត",
+    verifying: "កំពុងបញ្ជាក់...",
+    resendBtn: "ផ្ញើលេខកូដម្តងទៀត",
+    resendWait: "ផ្ញើម្តងទៀតក្នុង",
+    backToForm: "ប្ដូរអ៊ីមែល",
+    otpErrorLength: "សូមបញ្ចូលលេខកូដទាំង ៦ ខ្ទង់។",
+    devHintPrefix: "លេខកូដសាកល្បង (មិនទាន់ដំឡើង SMTP):",
   },
 };
 
@@ -68,10 +94,19 @@ function getPasswordStrength(pw) {
 }
 
 function RegisterPage() {
-  const { register } = useAuth();
+  const { register, verifyOtp, resendOtp, loginWithGoogle, loginWithTelegram } = useAuth();
   const { language } = useLanguage();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const t = copy[language] || copy.en;
+
+  const [step, setStep] = useState(() => (searchParams.get("verify") ? "otp" : "form"));
+  const [pendingEmail, setPendingEmail] = useState(() => searchParams.get("verify") || "");
+  const [otpDigits, setOtpDigits] = useState(["", "", "", "", "", ""]);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [infoNotice, setInfoNotice] = useState("");
+  const [devOtpHint, setDevOtpHint] = useState("");
+  const otpRefs = useRef([]);
 
   const [form, setForm] = useState({ fullName: "", email: "", phone: "", password: "" });
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -79,6 +114,12 @@ function RegisterPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return undefined;
+    const timer = setInterval(() => setResendCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
 
   const strength = useMemo(() => getPasswordStrength(form.password), [form.password]);
   const hasConfirm = confirmPassword.length > 0;
@@ -91,6 +132,7 @@ function RegisterPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    setInfoNotice("");
 
     if (form.password !== confirmPassword) {
       setError(t.mismatchError);
@@ -100,14 +142,213 @@ function RegisterPage() {
     setSubmitting(true);
 
     try {
-      await register(form);
-      navigate("/dashboard");
+      const result = await register(form);
+      if (result?.requiresVerification) {
+        setPendingEmail(result.email || form.email);
+        setOtpDigits(["", "", "", "", "", ""]);
+        setResendCooldown(60);
+        setDevOtpHint(result.devOtp || "");
+        setInfoNotice(result.message || "");
+        setStep("otp");
+        setTimeout(() => otpRefs.current[0]?.focus(), 80);
+      } else {
+        navigate("/dashboard");
+      }
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleOtpChange = (index, rawValue) => {
+    const cleaned = rawValue.replace(/\D/g, "");
+    if (!cleaned) {
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        next[index] = "";
+        return next;
+      });
+      return;
+    }
+
+    if (cleaned.length > 1) {
+      const next = ["", "", "", "", "", ""];
+      cleaned.slice(0, 6).split("").forEach((ch, i) => {
+        next[i] = ch;
+      });
+      setOtpDigits(next);
+      otpRefs.current[Math.min(cleaned.length, 5)]?.focus();
+      return;
+    }
+
+    setOtpDigits((prev) => {
+      const next = [...prev];
+      next[index] = cleaned;
+      return next;
+    });
+    if (index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index, event) => {
+    if (event.key === "Backspace" && !otpDigits[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleVerifyOtp = async (event) => {
+    event.preventDefault();
+    setError("");
+    const code = otpDigits.join("");
+    if (code.length !== 6) {
+      setError(t.otpErrorLength);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await verifyOtp({ email: pendingEmail, code });
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.message || "Invalid verification code");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || !pendingEmail) return;
+    setError("");
+    setInfoNotice("");
+    setSubmitting(true);
+    try {
+      const result = await resendOtp(pendingEmail);
+      setResendCooldown(60);
+      setDevOtpHint(result.devOtp || "");
+      setInfoNotice(result.message || "Verification code resent.");
+    } catch (err) {
+      setError(err.message || "Unable to resend code");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleGoogleCredential = useCallback(
+    async (credential) => {
+      setError("");
+      setSubmitting(true);
+      try {
+        const loggedInUser = await loginWithGoogle(credential);
+        navigate(loggedInUser?.role === "ADMIN" ? "/admin" : "/dashboard");
+      } catch (err) {
+        setError(err.message || "Google sign-in failed");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [loginWithGoogle, navigate]
+  );
+
+  const handleTelegramAuth = useCallback(
+    async (telegramPayload) => {
+      setError("");
+      setSubmitting(true);
+      try {
+        const loggedInUser = await loginWithTelegram(telegramPayload);
+        navigate(loggedInUser?.role === "ADMIN" ? "/admin" : "/dashboard");
+      } catch (err) {
+        setError(err.message || "Telegram sign-in failed");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [loginWithTelegram, navigate]
+  );
+
+  if (step === "otp") {
+    return (
+      <AuthShell
+        heroTitle={t.heroTitle}
+        heroHighlight={t.heroHighlight}
+        heroSubtitle={t.heroSubtitle}
+        cardTitle={t.otpTitle}
+        cardSubtitle={`${t.otpSubtitle} ${pendingEmail}`}
+        error={error}
+        footerPrompt={t.hasAccount}
+        footerLinkText={t.signIn}
+        footerLinkTo="/login"
+      >
+        <form onSubmit={handleVerifyOtp} className="space-y-4">
+          {infoNotice && (
+            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
+              {infoNotice}
+            </p>
+          )}
+          {devOtpHint && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-800">
+              {t.devHintPrefix}{" "}
+              <span className="font-mono text-sm tracking-[0.2em]">{devOtpHint}</span>
+            </p>
+          )}
+
+          <div className="grid grid-cols-6 gap-2 pt-1">
+            {otpDigits.map((digit, index) => (
+              <input
+                key={index}
+                ref={(el) => {
+                  otpRefs.current[index] = el;
+                }}
+                type="text"
+                inputMode="numeric"
+                autoComplete={index === 0 ? "one-time-code" : "off"}
+                maxLength={6}
+                value={digit}
+                onChange={(e) => handleOtpChange(index, e.target.value)}
+                onKeyDown={(e) => handleOtpKeyDown(index, e)}
+                aria-label={`Digit ${index + 1}`}
+                className="h-12 w-full rounded-lg border border-[#D0D5DD] bg-white text-center text-lg font-bold text-[#191919] outline-none transition focus:border-[#E52D43] focus:ring-2 focus:ring-[#E52D43]/20"
+              />
+            ))}
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#E52D43] px-5 text-sm font-semibold text-white transition hover:bg-[#C91F35] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
+          >
+            {submitting && <Loader2 size={16} className="animate-spin" />}
+            <span>{submitting ? t.verifying : t.verifyBtn}</span>
+          </button>
+
+          <div className="flex items-center justify-between pt-1 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                setStep("form");
+                setError("");
+                setInfoNotice("");
+                setDevOtpHint("");
+              }}
+              className="inline-flex items-center gap-1 text-[#666B75] transition hover:text-[#191919]"
+            >
+              <ArrowLeft size={13} />
+              <span>{t.backToForm}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={resendCooldown > 0 || submitting}
+              onClick={handleResendOtp}
+              className="text-[#E52D43] transition hover:underline disabled:cursor-not-allowed disabled:text-[#98A2B3] disabled:no-underline"
+            >
+              {resendCooldown > 0 ? `${t.resendWait} ${resendCooldown}s` : t.resendBtn}
+            </button>
+          </div>
+        </form>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell
@@ -229,6 +470,21 @@ function RegisterPage() {
           {submitting && <Loader2 size={16} className="animate-spin" />}
           <span>{submitting ? t.submitting : t.submit}</span>
         </button>
+
+        <GoogleSignInButton
+          label={t.googleCta}
+          orLabel={t.or}
+          disabled={submitting}
+          onCredential={handleGoogleCredential}
+          onError={(msg) => setError(msg)}
+        />
+
+        <TelegramSignInButton
+          label={t.telegramCta}
+          disabled={submitting}
+          onAuth={handleTelegramAuth}
+          onError={(msg) => setError(msg)}
+        />
       </form>
     </AuthShell>
   );

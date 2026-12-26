@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import authIllustration from "../../assets/auth-illustration.jpg";
-import brandLogo from "../../assets/logo/logo.png";
+import brandLogo from "../../assets/logo/second-logo.png";
 import { useLanguage } from "../../contexts/LanguageContext";
 
 export function AuthInput({

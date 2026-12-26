@@ -16,7 +16,7 @@ const sectionCopy = {
     viewAll: "View All",
     free: "Free",
     preview: "Preview",
-    useTemplate: "Use Template",
+    useTemplate: "Use",
     interactiveDemo: "Live Demo",
   },
   km: {

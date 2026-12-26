@@ -2,7 +2,7 @@ import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import brandLogo from "../../assets/logo/logo.png";
+import brandLogo from "../../assets/logo/second-logo.png";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 

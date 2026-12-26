@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
-import brandLogo from "../../assets/logo/logo.png";
+import brandLogo from "../../assets/logo/second-logo.png";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { usePublicSiteContent } from "../../hooks/usePublicSiteContent";
 

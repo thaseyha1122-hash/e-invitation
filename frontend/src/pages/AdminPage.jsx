@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import brandLogo from "../assets/logo/logo.png";
+import brandLogo from "../assets/logo/second-logo.png";
 import ToastNotification from "../components/layout/ToastNotification";
 import AdminAnalytics from "../components/admin/AdminAnalytics";
 import CustomerTable from "../components/admin/CustomerTable";

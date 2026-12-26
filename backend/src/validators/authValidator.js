@@ -27,3 +27,29 @@ export const updateProfileSchema = z.object({
   fullName: z.string().min(2).max(120).trim().optional(),
   phone: z.string().max(30).trim().optional().nullable(),
 });
+
+export const verifyOtpSchema = z.object({
+  email: z.string().email("Valid email is required").toLowerCase().trim(),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Please enter the 6-digit verification code"),
+});
+
+export const resendOtpSchema = z.object({
+  email: z.string().email("Valid email is required").toLowerCase().trim(),
+});
+
+export const googleAuthSchema = z.object({
+  credential: z.string().min(20, "Google credential token is required"),
+});
+
+export const telegramAuthSchema = z.object({
+  id: z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]),
+  first_name: z.string().min(1, "Telegram first name is required").max(120),
+  last_name: z.string().max(120).optional().nullable(),
+  username: z.string().max(120).optional().nullable(),
+  photo_url: z.string().url().optional().nullable(),
+  auth_date: z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]),
+  hash: z.string().regex(/^[a-fA-F0-9]{64}$/, "Invalid Telegram authentication hash"),
+});

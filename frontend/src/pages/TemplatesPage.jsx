@@ -160,7 +160,7 @@ const pageCopy = {
     emptySub: "Try selecting another category to view all available designs.",
     clearFilters: "Show all templates",
     preview: "Preview",
-    useTemplate: "Use Template",
+    useTemplate: "Use",
     interactiveDemo: "Demo",
     countLabel: (n) => `${n} ${n === 1 ? "template" : "templates"}`,
   },
@@ -177,7 +177,7 @@ const pageCopy = {
     emptySub: "សាកល្បងជ្រើសរើសប្រភេទផ្សេង ឬមើលគំរូទាំងអស់។",
     clearFilters: "បង្ហាញគំរូទាំងអស់",
     preview: "Preview",
-    useTemplate: "Use Template",
+    useTemplate: "Use",
     interactiveDemo: "Demo",
     countLabel: (n) => `${n} ${n === 1 ? "template" : "templates"}`,
   },
@@ -352,7 +352,7 @@ function TemplatesPage() {
 
         {/* Responsive Grid (1 / 2 / 3 columns) */}
         {loading ? (
-          <div className="mt-7 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4">
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
@@ -386,7 +386,7 @@ function TemplatesPage() {
         ) : (
           <div
             id="catalog-grid"
-            className="mt-7 scroll-mt-24 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 lg:grid-cols-4"
+            className="mt-6 scroll-mt-24 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4"
           >
             {filtered.map((tpl, index) => (
               <motion.article
@@ -425,14 +425,14 @@ function TemplatesPage() {
                           }`}
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191919]/80 via-transparent to-black/10" />
-                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-sm border border-white/20 bg-[#191919]/75 px-3.5 py-2.5 text-center backdrop-blur-xs">
+                        <div className="pointer-events-none absolute inset-x-2 bottom-2 rounded-sm border border-white/20 bg-[#191919]/75 px-2.5 py-1.5 text-center backdrop-blur-xs sm:inset-x-4 sm:bottom-4 sm:px-3.5 sm:py-2.5">
                           <p
-                            className="text-base font-bold text-white"
+                            className="truncate text-xs font-bold text-white sm:text-base"
                             style={{ fontFamily: headingFont }}
                           >
                             Sokha &amp; Dara
                           </p>
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/80">
+                          <p className="truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-white/80 sm:text-[10px] sm:tracking-[0.18em]">
                             {tpl.name}
                           </p>
                         </div>
@@ -501,14 +501,14 @@ function TemplatesPage() {
                           }`}
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191919]/80 via-transparent to-black/10" />
-                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-sm border border-white/20 bg-[#191919]/75 px-3.5 py-2.5 text-center backdrop-blur-xs">
+                        <div className="pointer-events-none absolute inset-x-2 bottom-2 rounded-sm border border-white/20 bg-[#191919]/75 px-2.5 py-1.5 text-center backdrop-blur-xs sm:inset-x-4 sm:bottom-4 sm:px-3.5 sm:py-2.5">
                           <p
-                            className="text-base font-bold text-white"
+                            className="truncate text-xs font-bold text-white sm:text-base"
                             style={{ fontFamily: headingFont }}
                           >
                             Sokha &amp; Dara
                           </p>
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/80">
+                          <p className="truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-white/80 sm:text-[10px] sm:tracking-[0.18em]">
                             {tpl.name}
                           </p>
                         </div>

@@ -42,6 +42,22 @@ const env = {
     bucketName: process.env.R2_BUCKET_NAME || "evora-invite-media",
     publicUrl: process.env.R2_PUBLIC_URL || "",
   },
+  smtp: {
+    host: process.env.SMTP_HOST || "",
+    port: Number(process.env.SMTP_PORT) || 587,
+    secure: String(process.env.SMTP_SECURE).toLowerCase() === "true",
+    user: process.env.SMTP_USER || "",
+    pass: process.env.SMTP_PASS || "",
+    from: process.env.EMAIL_FROM || process.env.SMTP_USER || "no-reply@evorainvite.com",
+  },
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID || "",
+  },
+  telegram: {
+    botToken: process.env.TELEGRAM_BOT_TOKEN || "",
+    botUsername: process.env.TELEGRAM_BOT_USERNAME || "",
+    authMaxAgeSeconds: Number(process.env.TELEGRAM_AUTH_MAX_AGE_SECONDS) || 86400,
+  },
 };
 
 if (!process.env.DATABASE_URL && !process.env.DB_PASSWORD && env.nodeEnv === "production") {

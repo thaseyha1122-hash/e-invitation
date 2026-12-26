@@ -1,7 +1,9 @@
 import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthShell, { AuthInput } from "../components/auth/AuthShell";
+import GoogleSignInButton from "../components/auth/GoogleSignInButton";
+import TelegramSignInButton from "../components/auth/TelegramSignInButton";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
 
@@ -18,6 +20,9 @@ const copy = {
     passwordPlaceholder: "Enter your password",
     submit: "Sign In",
     submitting: "Signing in...",
+    googleCta: "Continue with Google",
+    telegramCta: "Continue with Telegram",
+    or: "OR",
     noAccount: "Don't have an account?",
     createOne: "Create one.",
   },
@@ -33,13 +38,16 @@ const copy = {
     passwordPlaceholder: "បញ្ចូលពាក្យសម្ងាត់របស់អ្នក",
     submit: "ចូលគណនី",
     submitting: "កំពុងចូល...",
+    googleCta: "បន្តជាមួយ Google",
+    telegramCta: "បន្តជាមួយ Telegram",
+    or: "ឬ",
     noAccount: "មិនទាន់មានគណនីមែនទេ?",
     createOne: "បង្កើតគណនីថ្មី។",
   },
 };
 
 function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle, loginWithTelegram } = useAuth();
   const { language } = useLanguage();
   const navigate = useNavigate();
   const t = copy[language] || copy.en;
@@ -59,11 +67,47 @@ function LoginPage() {
       const loggedInUser = await login(email, password);
       navigate(loggedInUser?.role === "ADMIN" ? "/admin" : "/dashboard");
     } catch (err) {
+      if (err.details?.code === "EMAIL_NOT_VERIFIED" && err.details?.email) {
+        navigate(`/register?verify=${encodeURIComponent(err.details.email)}`);
+        return;
+      }
       setError(err.message || "Unable to sign in");
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleGoogleCredential = useCallback(
+    async (credential) => {
+      setError("");
+      setSubmitting(true);
+      try {
+        const loggedInUser = await loginWithGoogle(credential);
+        navigate(loggedInUser?.role === "ADMIN" ? "/admin" : "/dashboard");
+      } catch (err) {
+        setError(err.message || "Google sign-in failed");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [loginWithGoogle, navigate]
+  );
+
+  const handleTelegramAuth = useCallback(
+    async (telegramPayload) => {
+      setError("");
+      setSubmitting(true);
+      try {
+        const loggedInUser = await loginWithTelegram(telegramPayload);
+        navigate(loggedInUser?.role === "ADMIN" ? "/admin" : "/dashboard");
+      } catch (err) {
+        setError(err.message || "Telegram sign-in failed");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [loginWithTelegram, navigate]
+  );
 
   return (
     <AuthShell
@@ -118,6 +162,21 @@ function LoginPage() {
           {submitting && <Loader2 size={16} className="animate-spin" />}
           <span>{submitting ? t.submitting : t.submit}</span>
         </button>
+
+        <GoogleSignInButton
+          label={t.googleCta}
+          orLabel={t.or}
+          disabled={submitting}
+          onCredential={handleGoogleCredential}
+          onError={(msg) => setError(msg)}
+        />
+
+        <TelegramSignInButton
+          label={t.telegramCta}
+          disabled={submitting}
+          onAuth={handleTelegramAuth}
+          onError={(msg) => setError(msg)}
+        />
       </form>
     </AuthShell>
   );

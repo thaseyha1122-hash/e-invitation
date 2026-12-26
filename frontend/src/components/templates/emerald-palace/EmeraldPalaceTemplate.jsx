@@ -31,7 +31,7 @@ import {
   ZoomIn,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import brandLogo from "../../../assets/logo/logo.png";
+import brandLogo from "../../../assets/logo/second-logo.png";
 import { usePublicSiteContent } from "../../../hooks/usePublicSiteContent";
 import { EASE_IN_OUT, EASE_OUT } from "../../../motion/config";
 import { Reveal } from "../../../motion/Reveal";
@@ -254,6 +254,75 @@ function GoldFloralDivider({ accentHex = "#D5B16A", className = "" }) {
       <circle cx="294" cy="13" r="1.4" fill={accentHex} />
       <circle cx="302" cy="13" r="2" fill={accentHex} />
     </svg>
+  );
+}
+
+function KhmerGuestPlaque({ guestName, accentHex = "#B48E48", isKm = true, titleFont }) {
+  return (
+    <div className="relative mx-auto w-full max-w-[330px] px-2">
+      <div
+        className="relative flex min-h-[50px] items-center justify-center rounded-[4px] px-10 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.24)]"
+        style={{
+          background: "linear-gradient(180deg, #FDF9F0 0%, #F4ECDA 100%)",
+        }}
+      >
+        {/* Decorated Khmer Ornamental Gold Frame SVG */}
+        <svg
+          viewBox="0 0 360 56"
+          preserveAspectRatio="none"
+          fill="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          aria-hidden="true"
+        >
+          {/* Outer curved pointed bracket left & right */}
+          <path
+            d="M26 3 H334 C338 3, 341 7, 344 13 C347 19, 352 25, 357 28 C352 31, 347 37, 344 43 C341 49, 338 53, 334 53 H26 C22 53, 19 49, 16 43 C13 37, 8 31, 3 28 C8 25, 13 19, 16 13 C19 7, 22 3, 26 3 Z"
+            fill="none"
+            stroke={accentHex}
+            strokeWidth="2.2"
+          />
+          {/* Inner thin ornamental border */}
+          <path
+            d="M31 7.5 H329 C332.5 7.5, 335 11, 338 16.5 C341 21.5, 345 25.5, 349.5 28 C345 30.5, 341 34.5, 338 39.5 C335 45, 332.5 48.5, 329 48.5 H31 C27.5 48.5, 25 45, 22 39.5 C19 34.5, 15 30.5, 10.5 28 C15 25.5, 19 21.5, 22 16.5 C25 11, 27.5 7.5, 31 7.5 Z"
+            fill="none"
+            stroke={accentHex}
+            strokeWidth="1"
+            opacity="0.72"
+          />
+          {/* Corner accent dots */}
+          <circle cx="32" cy="11" r="1.4" fill={accentHex} opacity="0.85" />
+          <circle cx="32" cy="45" r="1.4" fill={accentHex} opacity="0.85" />
+          <circle cx="328" cy="11" r="1.4" fill={accentHex} opacity="0.85" />
+          <circle cx="328" cy="45" r="1.4" fill={accentHex} opacity="0.85" />
+          {/* Left lotus diamond ornament */}
+          <path
+            d="M19 22 L24 28 L19 34 L14 28 Z"
+            fill={accentHex}
+            opacity="0.92"
+          />
+          <circle cx="19" cy="28" r="1.4" fill="#FDF9F0" />
+          {/* Right lotus diamond ornament */}
+          <path
+            d="M341 22 L346 28 L341 34 L336 28 Z"
+            fill={accentHex}
+            opacity="0.92"
+          />
+          <circle cx="341" cy="28" r="1.4" fill="#FDF9F0" />
+        </svg>
+
+        <p
+          className="relative z-10 text-center text-[16px] font-bold leading-[1.6] tracking-[0.01em] sm:text-[17.5px]"
+          style={{
+            color: "#9A742E",
+            fontFamily: isKm
+              ? '"Moul", "Noto Serif Khmer", "Battambang", serif'
+              : titleFont,
+          }}
+        >
+          {guestName}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -1760,19 +1829,14 @@ function EmeraldPalaceTemplate({
                       />
                     </svg>
 
-                    {/* Frosted VIP Guest Name Plaque */}
-                    <div className="mx-auto inline-flex max-w-[300px] items-center justify-center rounded-full border border-[#D5B16A]/55 bg-black/20 px-6 py-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,244,210,0.16)] backdrop-blur-xs">
-                      <p
-                        className="truncate text-[18px] leading-[1.5]"
-                        style={{
-                          fontFamily: titleFont,
-                          color: "#FFF6DE",
-                          textShadow: "0 2px 8px rgba(0,0,0,0.35)",
-                        }}
-                      >
-                        {resolvedGuestName || t.guestFallback}
-                      </p>
-                    </div>
+                    {/* Traditional Khmer Ornamental Guest Name Plaque */}
+                    <KhmerGuestPlaque
+                      label={isKm ? "ភ្ញៀវកិត្តិយស៖" : "Honored Guest:"}
+                      guestName={resolvedGuestName || t.guestFallback}
+                      accentHex={accentHex}
+                      isKm={isKm}
+                      titleFont={titleFont}
+                    />
 
                     <p
                       className="pt-0.5 text-[13px] font-medium leading-[1.7] tracking-[0.02em]"
@@ -2050,14 +2114,13 @@ function EmeraldPalaceTemplate({
 
               <GoldFloralDivider accentHex={accentHex} className="max-w-[220px]" />
 
-              <div className="mx-auto inline-flex max-w-[290px] items-center justify-center rounded-full border border-[#D5B16A]/55 bg-black/20 px-6 py-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.22)] backdrop-blur-xs">
-                <p
-                  className="truncate text-[18px] leading-[1.5]"
-                  style={{ fontFamily: titleFont, color: "#FFF6DE", textShadow: "0 2px 8px rgba(0,0,0,0.35)" }}
-                >
-                  {resolvedGuestName || t.guestFallback}
-                </p>
-              </div>
+              <KhmerGuestPlaque
+                label={isKm ? "ភ្ញៀវកិត្តិយស៖" : "Honored Guest:"}
+                guestName={resolvedGuestName || t.guestFallback}
+                accentHex={accentHex}
+                isKm={isKm}
+                titleFont={titleFont}
+              />
 
               <p
                 className="pt-0.5 text-[13px] font-medium leading-[1.7]"
@@ -2820,20 +2883,12 @@ function EmeraldPalaceTemplate({
                 <span aria-hidden="true" className="pointer-events-none absolute -bottom-1.5 -right-1.5 h-5 w-5 rounded-br-xl border-b border-r border-[#E8C374]/35" />
 
                 <div className="flex items-center justify-center gap-4">
-                  <div className="flex items-center gap-2">
+                  <div className="rounded-xl bg-white px-2.5 py-1.5 shadow-sm">
                     <img
                       src={brandLogo}
-                      alt="EVORA INVITE"
-                      className="size-10 shrink-0 rounded-lg object-contain drop-shadow-sm"
+                      alt="Likhit Digital"
+                      className="h-10 w-auto shrink-0 object-contain"
                     />
-                    <span className="text-left leading-tight">
-                      <span className="block text-[13px] font-extrabold tracking-wide text-white">
-                        LIKHiT
-                      </span>
-                      <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F1D48A]">
-                        Digital
-                      </span>
-                    </span>
                   </div>
 
                   <span className="text-lg font-bold text-[#F1D48A]/90" aria-hidden="true">×</span>
@@ -3138,11 +3193,10 @@ function EmeraldPalaceTemplate({
         )}
       </AnimatePresence>
 
-      {/* Floating Equalizer Music Player (never autoplays before gate tap) */}
+      {/* Floating Equalizer Music Player (plays by default until user pauses) */}
       <TemplateMusicPlayer
         musicUrl={musicUrl}
-        autoplay={opened}
-        opened={opened}
+        autoplay
         primaryColor={primaryHex}
         accentColor={accentHex}
       />
