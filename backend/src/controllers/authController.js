@@ -454,13 +454,6 @@ export const login = asyncHandler(async (req, res) => {
     throw new ApiError(401, "Invalid email, phone, username, or password");
   }
 
-  if (!user.isEmailVerified) {
-    throw new ApiError(403, "Please verify your email address before signing in.", {
-      code: "EMAIL_NOT_VERIFIED",
-      email: user.email,
-    });
-  }
-
   await logActivity({
     userId: user.id,
     action: "USER_LOGIN",
