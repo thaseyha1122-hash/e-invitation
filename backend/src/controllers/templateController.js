@@ -10,6 +10,18 @@ import { logActivity } from "../utils/activityLog.js";
 import { slugify } from "../utils/ownership.js";
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const ALLOWED_AUDIO_TYPES = new Set([
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/mp4",
+  "audio/m4a",
+  "audio/x-m4a",
+  "audio/ogg",
+  "audio/aac",
+  "audio/webm",
+]);
 
 // Public: only published & active templates
 export const listTemplates = asyncHandler(async (req, res) => {
@@ -522,6 +534,45 @@ export const uploadTemplateImage = asyncHandler(async (req, res) => {
 
   const ext = path.extname(req.file.originalname) || ".jpg";
   const objectKey = `templates/${crypto.randomUUID()}${ext}`;
+  const r2 = getR2Client();
+
+  await r2.send(
+    new PutObjectCommand({
+      Bucket: env.r2.bucketName,
+      Key: objectKey,
+      Body: req.file.buffer,
+      ContentType: req.file.mimetype,
+    })
+  );
+
+  const baseUrl = env.r2.publicUrl
+    ? env.r2.publicUrl.replace(/\/+$/, "")
+    : `https://${env.r2.accountId}.r2.cloudflarestorage.com/${env.r2.bucketName}`;
+
+  res.status(201).json({
+    success: true,
+    data: { url: `${baseUrl}/${objectKey}`, objectKey },
+  });
+});
+
+// Admin: Template Background Song Upload to Cloudflare R2
+export const uploadTemplateAudio = asyncHandler(async (req, res) => {
+  if (!req.file) throw new ApiError(400, "No audio file uploaded");
+  if (!ALLOWED_AUDIO_TYPES.has(req.file.mimetype)) {
+    throw new ApiError(
+      400,
+      "Invalid audio format. Allowed: MP3, WAV, M4A, AAC, OGG, WEBM"
+    );
+  }
+  if (!isR2Configured()) {
+    throw new ApiError(
+      503,
+      "Cloudflare R2 is not configured. Add R2 credentials in backend/.env or paste an audio URL."
+    );
+  }
+
+  const ext = path.extname(req.file.originalname) || ".mp3";
+  const objectKey = `templates/audio/${crypto.randomUUID()}${ext}`;
   const r2 = getR2Client();
 
   await r2.send(

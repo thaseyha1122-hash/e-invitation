@@ -402,6 +402,66 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
               className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
             />
           </div>
+          <div>
+            <label className="text-xs font-semibold text-[#344054]">Footer Contact Phone</label>
+            <input
+              type="tel"
+              value={publicSite.contactPhone || ""}
+              onChange={(e) => setField("contactPhone", e.target.value)}
+              placeholder="+855 12 345 678"
+              className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-[#344054]">Footer Telegram (@username or URL)</label>
+            <input
+              type="text"
+              value={publicSite.contactTelegram || ""}
+              onChange={(e) => setField("contactTelegram", e.target.value)}
+              placeholder="@evorainvite"
+              className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-semibold text-[#344054]">Website URL (for View Website button)</label>
+            <input
+              type="url"
+              value={publicSite.websiteUrl || ""}
+              onChange={(e) => setField("websiteUrl", e.target.value)}
+              placeholder="https://evorainvite.com"
+              className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-[#344054]">Facebook URL</label>
+            <input
+              type="url"
+              value={publicSite.facebookUrl || ""}
+              onChange={(e) => setField("facebookUrl", e.target.value)}
+              placeholder="https://facebook.com/..."
+              className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-[#344054]">TikTok URL</label>
+            <input
+              type="url"
+              value={publicSite.tiktokUrl || ""}
+              onChange={(e) => setField("tiktokUrl", e.target.value)}
+              placeholder="https://tiktok.com/@..."
+              className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="text-xs font-semibold text-[#344054]">Instagram URL</label>
+            <input
+              type="url"
+              value={publicSite.instagramUrl || ""}
+              onChange={(e) => setField("instagramUrl", e.target.value)}
+              placeholder="https://instagram.com/..."
+              className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
+            />
+          </div>
           <div className="sm:col-span-2">
             <label className="text-xs font-semibold text-[#344054]">Footer Description</label>
             <input

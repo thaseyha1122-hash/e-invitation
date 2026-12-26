@@ -17,6 +17,7 @@ import {
   unpublishTemplate,
   updateCategory,
   updateTemplate,
+  uploadTemplateAudio,
   uploadTemplateImage,
 } from "../controllers/templateController.js";
 import { authenticate, authorize } from "../middleware/auth.js";
@@ -25,6 +26,10 @@ const router = Router();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
+});
+const audioUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 },
 });
 
 // Public routes (only published templates & active categories)
@@ -35,6 +40,7 @@ router.get("/categories", listPublicCategories);
 router.get("/admin/all", authenticate, authorize("ADMIN"), listAdminTemplates);
 router.get("/admin/categories", authenticate, authorize("ADMIN"), listAdminCategories);
 router.post("/upload-image", authenticate, authorize("ADMIN"), upload.single("file"), uploadTemplateImage);
+router.post("/upload-audio", authenticate, authorize("ADMIN"), audioUpload.single("file"), uploadTemplateAudio);
 
 router.post("/categories", authenticate, authorize("ADMIN"), createCategory);
 router.patch("/categories/:id", authenticate, authorize("ADMIN"), updateCategory);

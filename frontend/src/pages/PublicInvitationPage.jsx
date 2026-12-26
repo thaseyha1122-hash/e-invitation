@@ -165,6 +165,10 @@ function PublicInvitationPage() {
       {invitation.template?.slug === "emerald-palace" ? (
         <EmeraldPalaceTemplate
           data={{
+            primaryColor:
+              theme.primaryColor || invitation.template?.previewColor || undefined,
+            accentColor:
+              theme.accentColor || invitation.template?.accentColor || undefined,
             coupleEn: custom.coupleEn || event.hostNames || event.title,
             coupleKm: custom.coupleKm || event.titleKm || custom.coupleEn || event.title,
             groomNameEn: custom.groomNameEn || "",
@@ -176,6 +180,7 @@ function PublicInvitationPage() {
             brideParentsEn: custom.brideParentsEn || "",
             brideParentsKm: custom.brideParentsKm || "",
             eventDate: event.eventDate,
+            startTime: custom.startTime || event.startTime || "",
             messageEn: custom.greetingEn || event.description || "",
             messageKm: custom.greetingKm || event.descriptionKm || "",
             venueNameEn: event.venueName || "",
@@ -183,7 +188,13 @@ function PublicInvitationPage() {
             venueAddressEn: event.venueAddress || "",
             venueAddressKm: custom.venueAddressKm || event.venueAddress || "",
             mapUrl: event.mapUrl || "",
+            contactPhone: custom.contactPhone || custom.hostPhone || event.contactPhone || "",
+            contactTelegram: custom.contactTelegram || custom.telegramUrl || custom.telegram || "",
             coverImageUrl: custom.coverImageUrl || "",
+            groomImageUrl: custom.groomImageUrl || "",
+            brideImageUrl: custom.brideImageUrl || "",
+            khqrUsdUrl: custom.khqrUsdUrl || custom.khqrImageUrl || "",
+            khqrKhrUrl: custom.khqrKhrUrl || "",
             schedule: Array.isArray(custom.agenda)
               ? custom.agenda.map((item) => ({
                   time: item.time,
@@ -225,6 +236,8 @@ function PublicInvitationPage() {
             venueAddressEn: event.venueAddress || "",
             venueAddressKm: custom.venueAddressKm || event.venueAddress || "",
             mapUrl: event.mapUrl || "",
+            contactPhone: custom.contactPhone || custom.hostPhone || event.contactPhone || "",
+            contactTelegram: custom.contactTelegram || custom.telegramUrl || custom.telegram || "",
             coverImageUrl: custom.coverImageUrl || "",
             schedule: Array.isArray(custom.agenda)
               ? custom.agenda.map((item) => ({
@@ -265,6 +278,8 @@ function PublicInvitationPage() {
             venueAddressEn: event.venueAddress || "",
             venueAddressKm: custom.venueAddressKm || event.venueAddress || "",
             mapUrl: event.mapUrl || "",
+            contactPhone: custom.contactPhone || custom.hostPhone || event.contactPhone || "",
+            contactTelegram: custom.contactTelegram || custom.telegramUrl || custom.telegram || "",
             coverImageUrl: custom.coverImageUrl || "",
             schedule: Array.isArray(custom.agenda)
               ? custom.agenda.map((item) => ({

@@ -442,11 +442,20 @@ function InvitationStudioPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    const base = event?.invitation?.templateSnapshotJson || selectedTemplate || {};
+                    const snapshot = event?.invitation?.templateSnapshotJson || {};
+                    const master = selectedTemplate || {};
+                    const base = {
+                      ...snapshot,
+                      ...master,
+                      previewColor: master.previewColor || snapshot.previewColor || "",
+                      accentColor: master.accentColor || snapshot.accentColor || "",
+                      fontFamily: master.fontFamily || snapshot.fontFamily || "Cormorant Garamond",
+                      coverImageUrl: master.coverImageUrl || snapshot.coverImageUrl || "",
+                    };
                     setInvitationForm((f) => ({
                       ...f,
-                      primaryColor: base.previewColor || "",
-                      accentColor: base.accentColor || "",
+                      primaryColor: base.previewColor,
+                      accentColor: base.accentColor,
                       backgroundColor: "",
                       titleTopColor: "",
                       titleBottomColor: "",
@@ -454,9 +463,9 @@ function InvitationStudioPanel({
                       buttonColor: "",
                       bodyTextColor: "",
                       guestFrameColor: "",
-                      fontFamily: base.fontFamily || "Cormorant Garamond",
+                      fontFamily: base.fontFamily,
                       animation: "fade",
-                      coverImageUrl: base.coverImageUrl || "",
+                      coverImageUrl: base.coverImageUrl,
                       backgroundImageUrl: "",
                     }));
                     setPreviewZoom(1);

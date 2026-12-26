@@ -15,12 +15,15 @@ export function getR2Client() {
     return null;
   }
 
+  const accountId = String(env.r2.accountId).trim();
+
   return new S3Client({
     region: "auto",
-    endpoint: `https://${env.r2.accountId}.r2.cloudflarestorage.com`,
+    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    forcePathStyle: true,
     credentials: {
-      accessKeyId: env.r2.accessKeyId,
-      secretAccessKey: env.r2.secretAccessKey,
+      accessKeyId: String(env.r2.accessKeyId).trim(),
+      secretAccessKey: String(env.r2.secretAccessKey).trim(),
     },
   });
 }
