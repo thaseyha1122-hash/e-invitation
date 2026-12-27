@@ -67,14 +67,19 @@ function FinalCtaSection() {
   const base = copy[language] || copy.en;
   const siteContent = usePublicSiteContent();
   const t =
-    language === "en"
+    language === "km"
       ? {
+          ...base,
+          ctaHeading: siteContent.ctaHeadingKm || base.ctaHeading,
+          ctaSub: siteContent.ctaSubKm || base.ctaSub,
+          ctaBtn: siteContent.ctaBtnKm || base.ctaBtn,
+        }
+      : {
           ...base,
           ctaHeading: siteContent.ctaHeading || base.ctaHeading,
           ctaSub: siteContent.ctaSub || base.ctaSub,
           ctaBtn: siteContent.ctaBtn || base.ctaBtn,
-        }
-      : base;
+        };
 
   return (
     <section className="bg-[var(--color-surface-muted)] py-10 sm:py-12 lg:py-14">

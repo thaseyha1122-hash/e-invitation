@@ -103,6 +103,8 @@ const emptyTemplateForm = {
   startTime: "",
   mapUrl: "",
   mapQrImageUrl: "",
+  khqrUsdUrl: "",
+  khqrKhrUrl: "",
   contactPhone: "",
   contactTelegram: "",
   hostPrefixKm: "",
@@ -133,6 +135,11 @@ function TemplateManager({ onSuccess, onError }) {
   const [saving, setSaving] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
+  const [uploadingMapQr, setUploadingMapQr] = useState(false);
+  const [uploadingKhqrUsd, setUploadingKhqrUsd] = useState(false);
+  const [uploadingKhqrKhr, setUploadingKhqrKhr] = useState(false);
+  const [audioLibrary, setAudioLibrary] = useState([]);
+  const [loadingAudioLibrary, setLoadingAudioLibrary] = useState(false);
 
   const [previewTemplate, setPreviewTemplate] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -175,6 +182,46 @@ function TemplateManager({ onSuccess, onError }) {
       setLoading(false);
     }
   }, [onError]);
+
+  const loadAudioLibrary = useCallback(async () => {
+    setLoadingAudioLibrary(true);
+    try {
+      const res = await apiRequest("/templates/audio-library");
+      setAudioLibrary(Array.isArray(res?.data) ? res.data : []);
+    } catch {
+      // Non-blocking: admin can still upload or paste a URL
+      setAudioLibrary([]);
+    } finally {
+      setLoadingAudioLibrary(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (showFormModal) {
+      loadAudioLibrary();
+    }
+  }, [showFormModal, loadAudioLibrary]);
+
+  const handleUploadQrImage = async (file, field, label, setBusy) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await apiRequest("/templates/upload-image", {
+        method: "POST",
+        body: fd,
+      });
+      if (res?.data?.url) {
+        setForm((f) => ({ ...f, [field]: res.data.url }));
+        notifyEditorSuccess(`${label} uploaded.`);
+      }
+    } catch (err) {
+      notifyEditorError(err.message || `Failed to upload ${label}.`);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     loadData();
@@ -274,6 +321,8 @@ function TemplateManager({ onSuccess, onError }) {
       startTime: pick(cfg.startTime, demo.startTime),
       mapUrl: pick(cfg.mapUrl, demo.mapUrl),
       mapQrImageUrl: cfg.mapQrImageUrl || "",
+      khqrUsdUrl: cfg.khqrUsdUrl || "",
+      khqrKhrUrl: cfg.khqrKhrUrl || "",
       contactPhone: pick(cfg.contactPhone, demo.contactPhone),
       contactTelegram: pick(cfg.contactTelegram, demo.contactTelegram),
       hostPrefixKm: pick(cfg.hostPrefixKm, demo.hostPrefixKm || "សូមគោរពអញ្ជើញ"),
@@ -346,6 +395,8 @@ function TemplateManager({ onSuccess, onError }) {
           startTime: form.startTime?.trim() || null,
           mapUrl: form.mapUrl?.trim() || null,
           mapQrImageUrl: form.mapQrImageUrl?.trim() || null,
+          khqrUsdUrl: form.khqrUsdUrl?.trim() || null,
+          khqrKhrUrl: form.khqrKhrUrl?.trim() || null,
           contactPhone: form.contactPhone?.trim() || null,
           contactTelegram: form.contactTelegram?.trim() || null,
           hostPrefixKm: form.hostPrefixKm?.trim() || null,
@@ -1776,32 +1827,18 @@ function TemplateManager({ onSuccess, onError }) {
                                 placeholder="https://... or upload QR image"
                                 className="min-w-0 flex-1 rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs"
                               />
-                              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-semibold text-[#344054] transition hover:border-[#E52D43] hover:text-[#E52D43]">
+                              <label className={`inline-flex shrink-0 items-center gap-1 rounded-xl border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-semibold text-[#344054] transition ${uploadingMapQr ? "cursor-wait opacity-60" : "cursor-pointer hover:border-[#E52D43] hover:text-[#E52D43]"}`}>
                                 <ImagePlus size={13} />
-                                <span>Upload</span>
+                                <span>{uploadingMapQr ? "Uploading..." : "Upload"}</span>
                                 <input
                                   type="file"
-                                  accept="image/*"
+                                  accept="image/jpeg,image/png,image/webp,image/gif"
+                                  disabled={uploadingMapQr}
                                   className="hidden"
                                   onChange={async (e) => {
                                     const file = e.target.files?.[0];
-                                    if (!file) return;
-                                    try {
-                                      const fd = new FormData();
-                                      fd.append("file", file);
-                                      const res = await apiRequest("/templates/upload-image", {
-                                        method: "POST",
-                                        body: fd,
-                                      });
-                                      if (res?.data?.url) {
-                                        setForm((f) => ({ ...f, mapQrImageUrl: res.data.url }));
-                                        notifyEditorSuccess("Map QR image uploaded.");
-                                      }
-                                    } catch (err) {
-                                      notifyEditorError(err.message || "Failed to upload Map QR image.");
-                                    } finally {
-                                      e.target.value = "";
-                                    }
+                                    await handleUploadQrImage(file, "mapQrImageUrl", "Map QR image", setUploadingMapQr);
+                                    e.target.value = "";
                                   }}
                                 />
                               </label>
@@ -1826,6 +1863,59 @@ function TemplateManager({ onSuccess, onError }) {
                               </div>
                             )}
                           </div>
+                          {[
+                            { field: "khqrUsdUrl", label: "KHQR Gift QR — USD (Optional)", busy: uploadingKhqrUsd, setBusy: setUploadingKhqrUsd },
+                            { field: "khqrKhrUrl", label: "KHQR Gift QR — KHR / រៀល (Optional)", busy: uploadingKhqrKhr, setBusy: setUploadingKhqrKhr },
+                          ].map((qr) => (
+                            <div key={qr.field} className="sm:col-span-2">
+                              <label className="text-[11px] font-semibold text-[#667085]">
+                                {qr.label}
+                              </label>
+                              <div className="mt-1 flex items-center gap-2">
+                                <input
+                                  type="url"
+                                  value={form[qr.field]}
+                                  onChange={(e) => setForm((f) => ({ ...f, [qr.field]: e.target.value }))}
+                                  placeholder="https://... or upload KHQR image"
+                                  className="min-w-0 flex-1 rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs"
+                                />
+                                <label className={`inline-flex shrink-0 items-center gap-1 rounded-xl border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-semibold text-[#344054] transition ${qr.busy ? "cursor-wait opacity-60" : "cursor-pointer hover:border-[#E52D43] hover:text-[#E52D43]"}`}>
+                                  <ImagePlus size={13} />
+                                  <span>{qr.busy ? "Uploading..." : "Upload"}</span>
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp,image/gif"
+                                    disabled={qr.busy}
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const file = e.target.files?.[0];
+                                      await handleUploadQrImage(file, qr.field, qr.label, qr.setBusy);
+                                      e.target.value = "";
+                                    }}
+                                  />
+                                </label>
+                                {form[qr.field] && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setForm((f) => ({ ...f, [qr.field]: "" }))}
+                                    className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-[var(--color-border)] text-[#667085] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+                                    aria-label={`Remove ${qr.label}`}
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                )}
+                              </div>
+                              {form[qr.field] && (
+                                <div className="mt-2 inline-flex rounded-xl border border-[var(--color-border)] bg-white p-1.5">
+                                  <img
+                                    src={form[qr.field]}
+                                    alt={`${qr.label} preview`}
+                                    className="h-20 w-20 rounded-lg object-contain"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          ))}
                           <div>
                             <label className="text-[11px] font-semibold text-[#667085]">Host Phone</label>
                             <input
@@ -2000,6 +2090,17 @@ function TemplateManager({ onSuccess, onError }) {
                                   body: fd,
                                 });
                                 setForm((f) => ({ ...f, musicUrl: res.data.url }));
+                                setAudioLibrary((prev) => [
+                                  {
+                                    id: res.data.objectKey || res.data.url,
+                                    url: res.data.url,
+                                    fileName: res.data.fileName || file.name,
+                                    objectKey: res.data.objectKey || null,
+                                    sizeBytes: file.size || 0,
+                                    source: "upload",
+                                  },
+                                  ...prev.filter((item) => item.url !== res.data.url),
+                                ]);
                                 notifyEditorSuccess("Background song uploaded.");
                               } catch (err) {
                                 notifyEditorError(err.message || "Failed to upload song.");
@@ -2029,6 +2130,41 @@ function TemplateManager({ onSuccess, onError }) {
                           </button>
                         </div>
                       )}
+                      {audioLibrary.length > 0 || loadingAudioLibrary ? (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <p className="text-[11px] font-semibold text-[var(--color-text-secondary)]">
+                              Select from uploaded songs
+                            </p>
+                            {loadingAudioLibrary && (
+                              <span className="text-[10px] text-[var(--color-text-muted)]">Loading...</span>
+                            )}
+                          </div>
+                          <div className="max-h-36 space-y-1 overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-background)]/40 p-1.5">
+                            {audioLibrary.map((song) => {
+                              const selected = form.musicUrl === song.url;
+                              return (
+                                <button
+                                  key={song.id || song.url}
+                                  type="button"
+                                  onClick={() => setForm((f) => ({ ...f, musicUrl: song.url }))}
+                                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                                    selected
+                                      ? "bg-[var(--color-primary)] text-white"
+                                      : "bg-white text-[var(--color-text)] hover:bg-[var(--color-background)]"
+                                  }`}
+                                >
+                                  <span className="flex min-w-0 items-center gap-1.5">
+                                    <Music size={12} className="shrink-0 opacity-80" />
+                                    <span className="truncate font-medium">{song.fileName}</span>
+                                  </span>
+                                  {selected && <Check size={13} className="shrink-0" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : null}
                       <p className="text-[11px] text-[var(--color-text-muted)]">
                         Max 15 MB. Guests hear the song automatically after opening the invitation.
                       </p>
@@ -2133,6 +2269,8 @@ function TemplateManager({ onSuccess, onError }) {
                         startTime: form.startTime || sampleEmeraldPalaceData.startTime,
                         mapUrl: form.mapUrl || sampleEmeraldPalaceData.mapUrl,
                         mapQrImageUrl: form.mapQrImageUrl || "",
+                        khqrUsdUrl: form.khqrUsdUrl || "",
+                        khqrKhrUrl: form.khqrKhrUrl || "",
                         contactPhone: form.contactPhone || sampleEmeraldPalaceData.contactPhone,
                         contactTelegram: form.contactTelegram || sampleEmeraldPalaceData.contactTelegram,
                         hostPrefixKm: form.hostPrefixKm || sampleEmeraldPalaceData.hostPrefixKm,

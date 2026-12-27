@@ -36,15 +36,21 @@ function AboutCollageSection() {
   const base = copy[language] || copy.en;
   const siteContent = usePublicSiteContent();
   const t =
-    language === "en"
+    language === "km"
       ? {
+          ...base,
+          headingTop: siteContent.aboutHeadingTopKm || base.headingTop,
+          headingAccent: siteContent.aboutHeadingAccentKm || base.headingAccent,
+          body: siteContent.aboutBodyKm || base.body,
+          quote: siteContent.aboutQuoteKm || base.quote,
+        }
+      : {
           ...base,
           headingTop: siteContent.aboutHeadingTop || base.headingTop,
           headingAccent: siteContent.aboutHeadingAccent || base.headingAccent,
           body: siteContent.aboutBody || base.body,
           quote: siteContent.aboutQuote || base.quote,
-        }
-      : base;
+        };
   const img1 = siteContent.aboutImage1 || showcaseCelebration;
   const img2 = siteContent.aboutImage2 || heroEditorial;
 

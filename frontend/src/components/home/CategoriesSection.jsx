@@ -62,15 +62,17 @@ function CategoriesSection() {
   const t = {
     ...base,
     headingTop:
-      language === "en" && siteContent.categoriesHeadingTop
-        ? siteContent.categoriesHeadingTop
-        : base.headingTop,
+      language === "km"
+        ? siteContent.categoriesHeadingTopKm || base.headingTop
+        : siteContent.categoriesHeadingTop || base.headingTop,
     headingAccent:
-      language === "en" && siteContent.categoriesHeadingAccent
-        ? siteContent.categoriesHeadingAccent
-        : base.headingAccent,
+      language === "km"
+        ? siteContent.categoriesHeadingAccentKm || base.headingAccent
+        : siteContent.categoriesHeadingAccent || base.headingAccent,
     body:
-      language === "en" && siteContent.categoriesBody ? siteContent.categoriesBody : base.body,
+      language === "km"
+        ? siteContent.categoriesBodyKm || base.body
+        : siteContent.categoriesBody || base.body,
     cards: base.cards.map((card) => ({
       ...card,
       image: imageOverrides[card.slug] || card.image,

@@ -59,11 +59,13 @@ function PublicFooter() {
   const t = {
     ...base,
     brandDesc:
-      language === "en" && siteContent.footerDesc ? siteContent.footerDesc : base.brandDesc,
+      language === "km"
+        ? siteContent.footerDescKm || base.brandDesc
+        : siteContent.footerDesc || base.brandDesc,
     location:
-      language === "en" && siteContent.contactLocation
-        ? siteContent.contactLocation
-        : base.location,
+      language === "km"
+        ? siteContent.contactLocationKm || base.location
+        : siteContent.contactLocation || base.location,
     contactEmail: siteContent.contactEmail || "hello@evorainvite.com",
   };
 

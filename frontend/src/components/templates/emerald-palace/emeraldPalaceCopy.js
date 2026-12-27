@@ -35,7 +35,7 @@ export const emeraldPalaceLabels = {
     copiedAddress: "បានចម្លង!",
     contactHostTitle: "ទំនាក់ទំនងម្ចាស់កម្មវិធី",
     callHost: "ហៅទូរស័ព្ទ",
-    telegramHost: "តេឡេក្រាម (Telegram)",
+    telegramHost: "Telegram",
     galleryEyebrow: "អនុស្សាវរីយ៍ស្នេហា",
     galleryTitle: "កម្រងរូបភាពអនុស្សាវរីយ៍",
     gallerySubtitle: "ចុចលើរូបភាពដើម្បីមើលទំហំពេញ",

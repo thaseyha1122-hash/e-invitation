@@ -11,6 +11,7 @@ import {
   listAdminCategories,
   listAdminTemplates,
   listPublicCategories,
+  listTemplateAudio,
   listTemplates,
   publishTemplate,
   restoreTemplate,
@@ -39,6 +40,7 @@ router.get("/categories", listPublicCategories);
 // Admin routes (must be placed before /:idOrSlug)
 router.get("/admin/all", authenticate, authorize("ADMIN"), listAdminTemplates);
 router.get("/admin/categories", authenticate, authorize("ADMIN"), listAdminCategories);
+router.get("/audio-library", authenticate, authorize("ADMIN"), listTemplateAudio);
 router.post("/upload-image", authenticate, authorize("ADMIN"), upload.single("file"), uploadTemplateImage);
 router.post("/upload-audio", authenticate, authorize("ADMIN"), audioUpload.single("file"), uploadTemplateAudio);
 

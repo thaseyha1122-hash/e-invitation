@@ -96,10 +96,14 @@ const SECTION_TABS = [
 
 function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
   const [section, setSection] = useState("hero");
+  const [lang, setLang] = useState("en");
 
   const setField = (key, value) => {
     setPublicSite((prev) => ({ ...prev, [key]: value }));
   };
+
+  const langKey = (baseKey) => (lang === "km" ? `${baseKey}Km` : baseKey);
+  const langLabel = lang === "km" ? "ខ្មែរ" : "EN";
 
   return (
     <form onSubmit={onSave} className="space-y-6">
@@ -107,7 +111,7 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
         <div>
           <h2 className="text-base font-semibold text-[#191919]">Public Site Content &amp; Images</h2>
           <p className="text-[13px] text-[#667085]">
-            Edit headlines, descriptions, and photos across every section of the public homepage.
+            Edit English and Khmer headlines, descriptions, and shared photos across the public homepage.
           </p>
         </div>
 
@@ -119,71 +123,98 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
         </button>
       </div>
 
-      {/* Section Tabs */}
-      <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-1">
-        {SECTION_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setSection(tab.id)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-              section === tab.id
-                ? "bg-[#E52D43] text-white shadow-xs"
-                : "text-[#667085] hover:text-[#191919]"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      {/* Section Tabs + Language Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex flex-wrap gap-1.5 rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-1">
+          {SECTION_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSection(tab.id)}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                section === tab.id
+                  ? "bg-[#E52D43] text-white shadow-xs"
+                  : "text-[#667085] hover:text-[#191919]"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-1">
+          {[
+            { id: "en", label: "English (EN)" },
+            { id: "km", label: "ភាសាខ្មែរ (KM)" },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setLang(opt.id)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                lang === opt.id
+                  ? "bg-white text-[#191919] shadow-xs"
+                  : "text-[#667085] hover:text-[#191919]"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {section === "hero" && (
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-[#344054]">Hero Badge</label>
+              <label className="text-xs font-semibold text-[#344054]">Hero Badge ({langLabel})</label>
               <input
                 type="text"
-                value={publicSite.heroBadge || ""}
-                onChange={(e) => setField("heroBadge", e.target.value)}
+                value={publicSite[langKey("heroBadge")] || ""}
+                onChange={(e) => setField(langKey("heroBadge"), e.target.value)}
+                placeholder={lang === "km" ? "សំបុត្រអញ្ជើញឌីជីថលសម្រាប់កម្ពុជា" : "Digital Invitations for Cambodia"}
                 className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-[#344054]">Highlight Word</label>
+                <label className="text-xs font-semibold text-[#344054]">Highlight Word ({langLabel})</label>
                 <input
                   type="text"
-                  value={publicSite.heroTitleHighlight || ""}
-                  onChange={(e) => setField("heroTitleHighlight", e.target.value)}
+                  value={publicSite[langKey("heroTitleHighlight")] || ""}
+                  onChange={(e) => setField(langKey("heroTitleHighlight"), e.target.value)}
+                  placeholder={lang === "km" ? "សំបុត្រអញ្ជើញ" : "Modern"}
                   className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#344054]">Headline Rest</label>
+                <label className="text-xs font-semibold text-[#344054]">Headline Rest ({langLabel})</label>
                 <input
                   type="text"
-                  value={publicSite.heroTitleRest || ""}
-                  onChange={(e) => setField("heroTitleRest", e.target.value)}
+                  value={publicSite[langKey("heroTitleRest")] || ""}
+                  onChange={(e) => setField(langKey("heroTitleRest"), e.target.value)}
+                  placeholder={lang === "km" ? "ឌីជីថលទំនើប និងងាយស្រួលប្រើ" : "Digital Invitations Built for Real Events"}
                   className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#344054]">Hero Subtitle</label>
+              <label className="text-xs font-semibold text-[#344054]">Hero Subtitle ({langLabel})</label>
               <textarea
                 rows={3}
-                value={publicSite.heroSubtitle || ""}
-                onChange={(e) => setField("heroSubtitle", e.target.value)}
+                value={publicSite[langKey("heroSubtitle")] || ""}
+                onChange={(e) => setField(langKey("heroSubtitle"), e.target.value)}
+                placeholder={lang === "km" ? "បង្កើតសំបុត្រអញ្ជើញជាភាសាខ្មែរ..." : "Create your bilingual Khmer or English invitation in minutes..."}
                 className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#344054]">Primary Button Label</label>
+              <label className="text-xs font-semibold text-[#344054]">Primary Button Label ({langLabel})</label>
               <input
                 type="text"
-                value={publicSite.heroCta || ""}
-                onChange={(e) => setField("heroCta", e.target.value)}
+                value={publicSite[langKey("heroCta")] || ""}
+                onChange={(e) => setField(langKey("heroCta"), e.target.value)}
+                placeholder={lang === "km" ? "បង្កើតសំបុត្រអញ្ជើញ" : "Create Invitation"}
                 className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
@@ -211,43 +242,43 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-[#344054]">Heading Top</label>
+                <label className="text-xs font-semibold text-[#344054]">Heading Top ({langLabel})</label>
                 <input
                   type="text"
-                  value={publicSite.aboutHeadingTop || ""}
-                  onChange={(e) => setField("aboutHeadingTop", e.target.value)}
-                  placeholder="Made for real"
+                  value={publicSite[langKey("aboutHeadingTop")] || ""}
+                  onChange={(e) => setField(langKey("aboutHeadingTop"), e.target.value)}
+                  placeholder={lang === "km" ? "រចនាឡើងសម្រាប់" : "Made for real"}
                   className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#344054]">Heading Accent</label>
+                <label className="text-xs font-semibold text-[#344054]">Heading Accent ({langLabel})</label>
                 <input
                   type="text"
-                  value={publicSite.aboutHeadingAccent || ""}
-                  onChange={(e) => setField("aboutHeadingAccent", e.target.value)}
-                  placeholder="celebrations"
+                  value={publicSite[langKey("aboutHeadingAccent")] || ""}
+                  onChange={(e) => setField(langKey("aboutHeadingAccent"), e.target.value)}
+                  placeholder={lang === "km" ? "ថ្ងៃពិសេសទំនើប" : "celebrations"}
                   className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#344054]">About Description</label>
+              <label className="text-xs font-semibold text-[#344054]">About Description ({langLabel})</label>
               <textarea
                 rows={3}
-                value={publicSite.aboutBody || ""}
-                onChange={(e) => setField("aboutBody", e.target.value)}
-                placeholder="Planning a wedding or family party is busy enough..."
+                value={publicSite[langKey("aboutBody")] || ""}
+                onChange={(e) => setField(langKey("aboutBody"), e.target.value)}
+                placeholder={lang === "km" ? "យើងជួយឱ្យគូស្វាមីភរិយា..." : "Planning a wedding or family party is busy enough..."}
                 className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#344054]">Couple Quote</label>
+              <label className="text-xs font-semibold text-[#344054]">Couple Quote ({langLabel})</label>
               <textarea
                 rows={2}
-                value={publicSite.aboutQuote || ""}
-                onChange={(e) => setField("aboutQuote", e.target.value)}
-                placeholder="Our guests loved how easy it was..."
+                value={publicSite[langKey("aboutQuote")] || ""}
+                onChange={(e) => setField(langKey("aboutQuote"), e.target.value)}
+                placeholder={lang === "km" ? "នេះជាសំបុត្រអញ្ជើញឌីជីថលដ៏ស្រស់ស្អាតបំផុត..." : "Our guests loved how easy it was..."}
                 className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
@@ -275,33 +306,33 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-[#344054]">Heading Top</label>
+                <label className="text-xs font-semibold text-[#344054]">Heading Top ({langLabel})</label>
                 <input
                   type="text"
-                  value={publicSite.categoriesHeadingTop || ""}
-                  onChange={(e) => setField("categoriesHeadingTop", e.target.value)}
-                  placeholder="Invitations for"
+                  value={publicSite[langKey("categoriesHeadingTop")] || ""}
+                  onChange={(e) => setField(langKey("categoriesHeadingTop"), e.target.value)}
+                  placeholder={lang === "km" ? "សម្រាប់គ្រប់កម្មវិធី" : "Invitations for"}
                   className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#344054]">Heading Accent</label>
+                <label className="text-xs font-semibold text-[#344054]">Heading Accent ({langLabel})</label>
                 <input
                   type="text"
-                  value={publicSite.categoriesHeadingAccent || ""}
-                  onChange={(e) => setField("categoriesHeadingAccent", e.target.value)}
-                  placeholder="every event"
+                  value={publicSite[langKey("categoriesHeadingAccent")] || ""}
+                  onChange={(e) => setField(langKey("categoriesHeadingAccent"), e.target.value)}
+                  placeholder={lang === "km" ? "ទូទាំងប្រទេសកម្ពុជា" : "every event"}
                   className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                 />
               </div>
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#344054]">Categories Description</label>
+              <label className="text-xs font-semibold text-[#344054]">Categories Description ({langLabel})</label>
               <textarea
                 rows={3}
-                value={publicSite.categoriesBody || ""}
-                onChange={(e) => setField("categoriesBody", e.target.value)}
-                placeholder="From traditional Khmer weddings to engagement parties..."
+                value={publicSite[langKey("categoriesBody")] || ""}
+                onChange={(e) => setField(langKey("categoriesBody"), e.target.value)}
+                placeholder={lang === "km" ? "ចាប់ពីពិធីមង្គលការប្រពៃណីខ្មែរ..." : "From traditional Khmer weddings to engagement parties..."}
                 className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
@@ -334,32 +365,32 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-[#344054]">Closing CTA Heading</label>
+              <label className="text-xs font-semibold text-[#344054]">Closing CTA Heading ({langLabel})</label>
               <input
                 type="text"
-                value={publicSite.ctaHeading || ""}
-                onChange={(e) => setField("ctaHeading", e.target.value)}
-                placeholder="Ready to create your invitation?"
+                value={publicSite[langKey("ctaHeading")] || ""}
+                onChange={(e) => setField(langKey("ctaHeading"), e.target.value)}
+                placeholder={lang === "km" ? "តោះចាប់ផ្តើមបង្កើតថ្ងៃពិសេសជាមួយគ្នា" : "Ready to create your invitation?"}
                 className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#344054]">Closing CTA Subtitle</label>
+              <label className="text-xs font-semibold text-[#344054]">Closing CTA Subtitle ({langLabel})</label>
               <textarea
                 rows={2}
-                value={publicSite.ctaSub || ""}
-                onChange={(e) => setField("ctaSub", e.target.value)}
-                placeholder="Build your digital invitation in just a few minutes."
+                value={publicSite[langKey("ctaSub")] || ""}
+                onChange={(e) => setField(langKey("ctaSub"), e.target.value)}
+                placeholder={lang === "km" ? "ចាប់ផ្តើមរចនាលិខិតអញ្ជើញឌីជីថលរបស់អ្នក..." : "Build your digital invitation in just a few minutes."}
                 className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-[#344054]">Closing CTA Button</label>
+              <label className="text-xs font-semibold text-[#344054]">Closing CTA Button ({langLabel})</label>
               <input
                 type="text"
-                value={publicSite.ctaBtn || ""}
-                onChange={(e) => setField("ctaBtn", e.target.value)}
-                placeholder="Get Started"
+                value={publicSite[langKey("ctaBtn")] || ""}
+                onChange={(e) => setField(langKey("ctaBtn"), e.target.value)}
+                placeholder={lang === "km" ? "បង្កើតសំបុត្រអញ្ជើញ" : "Get Started"}
                 className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
               />
             </div>
@@ -394,11 +425,12 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-[#344054]">Footer Location</label>
+            <label className="text-xs font-semibold text-[#344054]">Footer Location ({langLabel})</label>
             <input
               type="text"
-              value={publicSite.contactLocation || ""}
-              onChange={(e) => setField("contactLocation", e.target.value)}
+              value={publicSite[langKey("contactLocation")] || ""}
+              onChange={(e) => setField(langKey("contactLocation"), e.target.value)}
+              placeholder={lang === "km" ? "រាជធានីភ្នំពេញ ប្រទេសកម្ពុជា" : "Phnom Penh, Cambodia"}
               className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
             />
           </div>
@@ -463,11 +495,12 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="text-xs font-semibold text-[#344054]">Footer Description</label>
+            <label className="text-xs font-semibold text-[#344054]">Footer Description ({langLabel})</label>
             <input
               type="text"
-              value={publicSite.footerDesc || ""}
-              onChange={(e) => setField("footerDesc", e.target.value)}
+              value={publicSite[langKey("footerDesc")] || ""}
+              onChange={(e) => setField(langKey("footerDesc"), e.target.value)}
+              placeholder={lang === "km" ? "វេទិកាសំបុត្រអញ្ជើញឌីជីថល..." : "Digital invitations and modern event management..."}
               className="mt-1 w-full rounded-xl border border-[#EAECF0] px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
             />
           </div>

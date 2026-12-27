@@ -42,16 +42,23 @@ function HeroSection() {
   const secondaryImage = siteContent.heroSecondaryImage || showcaseCelebration;
 
   const t =
-    language === "en"
+    language === "km"
       ? {
+          ...base,
+          badge: siteContent.heroBadgeKm || base.badge,
+          titleHighlight: siteContent.heroTitleHighlightKm || base.titleHighlight,
+          titleRest: siteContent.heroTitleRestKm || base.titleRest,
+          subtitle: siteContent.heroSubtitleKm || base.subtitle,
+          ctaPrimary: siteContent.heroCtaKm || base.ctaPrimary,
+        }
+      : {
           ...base,
           badge: siteContent.heroBadge || base.badge,
           titleHighlight: siteContent.heroTitleHighlight || base.titleHighlight,
           titleRest: siteContent.heroTitleRest || base.titleRest,
           subtitle: siteContent.heroSubtitle || base.subtitle,
           ctaPrimary: siteContent.heroCta || base.ctaPrimary,
-        }
-      : base;
+        };
 
   return (
     <section

@@ -97,19 +97,42 @@ Verify API & database connectivity at `GET http://localhost:5000/api/health`.
 ## 4. Production Deployment
 
 ### Backend (Node.js Host: Railway / Render / Fly.io / VPS)
-1. Set environment variables from `backend/.env.production.example` (`NODE_ENV=production`, `FRONTEND_URL`, `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, R2 credentials).
+1. Set environment variables from `backend/.env.production.example` (`NODE_ENV=production`, `FRONTEND_URL`, `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, R2 credentials — ensure `R2_ACCOUNT_ID` is the 32-char hex ID only).
+   - Optional auth/email vars: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_AUTH_MAX_AGE_SECONDS`, `GOOGLE_CLIENT_ID`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`.
 2. Build / release command:
    ```bash
-   npm install && npx prisma generate && npx prisma migrate deploy
+   npm install && npx prisma generate && npx prisma db push
    ```
+   **Windows PowerShell 5.1 (run inside `backend/`):**
+   ```powershell
+   cd backend
+   npm install; npx prisma generate; npx prisma db push
+   ```
+   - If `backend/.env` already points to your **production** Supabase `DATABASE_URL` and `DIRECT_URL`, run the PowerShell command above from `backend/` (or `npm run prisma:deploy` to apply committed migrations instead of `prisma db push`). Do **not** run `npm run prisma:migrate` (`migrate dev`) against production.
+   - If the production DB is empty and needs initial seed data, run `npm run prisma:seed`.
 3. Start command:
    ```bash
    npm start
    ```
 
+### Sync Local Templates to Production (Safe Upsert)
+Copies only `template_categories`, `event_types`, `templates` (colors, KM/EN text, `musicUrl`, `coverImageUrl`, `mapQrImageUrl`, `defaultConfigJson`), `template_images`, and event category links — without touching production users, events, guests, or payments.
+
+> Only use this script when `backend/.env` points to a **separate local DB**. It will exit if `DATABASE_URL === PROD_DATABASE_URL`.
+
+1. Ensure production schema is synced (`npx prisma db push`).
+2. Run from `backend/` in PowerShell (use the **Session pooler** URI on port `5432` with `?sslmode=require` if port `6543` is unreachable):
+   ```powershell
+   cd backend
+   $env:PROD_DATABASE_URL="YOUR_PRODUCTION_DATABASE_URL"
+   node scripts/sync-templates-to-prod.js
+   ```
+
 ### Frontend (Vercel)
 1. Set Root Directory to `frontend`.
 2. Set `VITE_API_URL` to your deployed backend API URL (e.g. `https://api.evorainvite.com/api`).
+   - Optional auth vars: `VITE_TELEGRAM_BOT_USERNAME`, `VITE_GOOGLE_CLIENT_ID`.
+   - For Telegram Login, bind your production domain with `/setdomain` in [@BotFather](https://t.me/BotFather).
 3. `frontend/vercel.json` handles SPA route rewrites (`/login`, `/dashboard`, `/i/:slug`, etc.).
 
 # for testing

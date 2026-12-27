@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import path from "node:path";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import env from "../config/env.js";
 import prisma from "../config/prisma.js";
 import { getR2Client, isR2Configured } from "../config/r2.js";
@@ -627,8 +627,125 @@ export const uploadTemplateAudio = asyncHandler(async (req, res) => {
     ? env.r2.publicUrl.replace(/\/+$/, "")
     : `https://${env.r2.accountId}.r2.cloudflarestorage.com/${env.r2.bucketName}`;
 
+  const url = `${baseUrl}/${objectKey}`;
+
+  // Record original filename in media table so admins can pick from uploaded songs cleanly
+  try {
+    if (req.user?.id) {
+      await prisma.media.create({
+        data: {
+          userId: req.user.id,
+          purpose: "MUSIC",
+          fileName: path.basename(req.file.originalname || `song${ext}`),
+          mimeType: req.file.mimetype,
+          sizeBytes: req.file.size || req.file.buffer?.length || 0,
+          objectKey,
+          url,
+        },
+      });
+    }
+  } catch (err) {
+    console.warn("[uploadTemplateAudio] Could not record media metadata:", err.message);
+  }
+
   res.status(201).json({
     success: true,
-    data: { url: `${baseUrl}/${objectKey}`, objectKey },
+    data: {
+      url,
+      objectKey,
+      fileName: path.basename(req.file.originalname || `song${ext}`),
+    },
+  });
+});
+
+// Admin: List uploaded background songs (from Media table, R2 templates/audio/, and existing templates)
+export const listTemplateAudio = asyncHandler(async (_req, res) => {
+  const byUrl = new Map();
+
+  // 1. Saved MUSIC records (have original human-readable filenames)
+  const mediaSongs = await prisma.media.findMany({
+    where: { purpose: "MUSIC" },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    select: {
+      id: true,
+      url: true,
+      fileName: true,
+      objectKey: true,
+      sizeBytes: true,
+      createdAt: true,
+    },
+  });
+
+  for (const item of mediaSongs) {
+    if (!item.url) continue;
+    byUrl.set(item.url, {
+      id: item.id,
+      url: item.url,
+      fileName: item.fileName || path.basename(item.objectKey || item.url),
+      objectKey: item.objectKey,
+      sizeBytes: item.sizeBytes || 0,
+      createdAt: item.createdAt,
+      source: "upload",
+    });
+  }
+
+  // 2. Also include any older audio files in R2 templates/audio/ not yet recorded in Media
+  if (isR2Configured()) {
+    try {
+      const r2 = getR2Client();
+      const baseUrl = env.r2.publicUrl
+        ? env.r2.publicUrl.replace(/\/+$/, "")
+        : `https://${env.r2.accountId}.r2.cloudflarestorage.com/${env.r2.bucketName}`;
+      const listed = await r2.send(
+        new ListObjectsV2Command({
+          Bucket: env.r2.bucketName,
+          Prefix: "templates/audio/",
+          MaxKeys: 100,
+        })
+      );
+      for (const obj of listed.Contents || []) {
+        if (!obj.Key || obj.Key.endsWith("/")) continue;
+        const url = `${baseUrl}/${obj.Key}`;
+        if (!byUrl.has(url)) {
+          byUrl.set(url, {
+            id: obj.Key,
+            url,
+            fileName: path.basename(obj.Key),
+            objectKey: obj.Key,
+            sizeBytes: obj.Size || 0,
+            createdAt: obj.LastModified || null,
+            source: "r2",
+          });
+        }
+      }
+    } catch (err) {
+      console.warn("[listTemplateAudio] R2 list warning:", err.message);
+    }
+  }
+
+  // 3. Include songs already assigned to any template's defaultConfigJson
+  const templates = await prisma.template.findMany({
+    select: { name: true, defaultConfigJson: true, updatedAt: true },
+  });
+  for (const tpl of templates) {
+    const musicUrl = tpl.defaultConfigJson?.musicUrl;
+    if (typeof musicUrl === "string" && musicUrl.trim() && !byUrl.has(musicUrl.trim())) {
+      const cleanUrl = musicUrl.trim();
+      byUrl.set(cleanUrl, {
+        id: cleanUrl,
+        url: cleanUrl,
+        fileName: `${tpl.name} (${path.basename(cleanUrl.split("?")[0]) || "song"})`,
+        objectKey: null,
+        sizeBytes: 0,
+        createdAt: tpl.updatedAt,
+        source: "template",
+      });
+    }
+  }
+
+  res.json({
+    success: true,
+    data: Array.from(byUrl.values()),
   });
 });
