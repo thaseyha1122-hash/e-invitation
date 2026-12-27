@@ -775,8 +775,8 @@ function InvitationStudioPanel({
                   <label className={STUDIO_LABEL}>
                     {previewLang === "km" ? "ឪពុកម្តាយកូនប្រុស" : "Groom Parents"}
                   </label>
-                  <input
-                    type="text"
+                  <textarea
+                    rows={2}
                     value={
                       previewLang === "km"
                         ? invitationForm.groomParentsKm || ""
@@ -790,16 +790,20 @@ function InvitationStudioPanel({
                           : { groomParentsEn: e.target.value }),
                       }))
                     }
-                    placeholder={previewLang === "km" ? "លោក ... & លោកស្រី ..." : "Mr. ... & Mrs. ..."}
-                    className={STUDIO_INPUT}
+                    placeholder={
+                      previewLang === "km"
+                        ? "លោក ...\nលោកស្រី ..."
+                        : "Mr. ...\nMrs. ..."
+                    }
+                    className={`${STUDIO_INPUT} resize-y leading-relaxed`}
                   />
                 </div>
                 <div className="min-w-0">
                   <label className={STUDIO_LABEL}>
                     {previewLang === "km" ? "ឪពុកម្តាយកូនស្រី" : "Bride Parents"}
                   </label>
-                  <input
-                    type="text"
+                  <textarea
+                    rows={2}
                     value={
                       previewLang === "km"
                         ? invitationForm.brideParentsKm || ""
@@ -813,8 +817,12 @@ function InvitationStudioPanel({
                           : { brideParentsEn: e.target.value }),
                       }))
                     }
-                    placeholder={previewLang === "km" ? "លោក ... & លោកស្រី ..." : "Mr. ... & Mrs. ..."}
-                    className={STUDIO_INPUT}
+                    placeholder={
+                      previewLang === "km"
+                        ? "លោក ...\nលោកស្រី ..."
+                        : "Mr. ...\nMrs. ..."
+                    }
+                    className={`${STUDIO_INPUT} resize-y leading-relaxed`}
                   />
                 </div>
               </div>

@@ -388,11 +388,11 @@ function TemplatesPage() {
 
         {/* Responsive Grid (1 / 2 / 3 columns) */}
         {loading ? (
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4">
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="rounded-lg border border-[var(--color-border)] bg-white p-3.5 sm:p-3"
+                className="rounded-lg border border-[var(--color-border)] bg-white p-2 sm:p-3"
               >
                 <div className="aspect-[4/5] w-full rounded-md bg-[var(--color-soft-lavender)]" />
                 <div className="mt-3 h-2.5 w-20 bg-[var(--color-soft-lavender)]" />
@@ -422,7 +422,7 @@ function TemplatesPage() {
         ) : (
           <div
             id="catalog-grid"
-            className="mt-6 scroll-mt-24 grid grid-cols-1 gap-5 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4"
+            className="mt-6 scroll-mt-24 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4"
           >
             {filtered.map((tpl, index) => (
               <motion.article
@@ -434,7 +434,7 @@ function TemplatesPage() {
                     ? { duration: 0 }
                     : { duration: 0.4, delay: Math.min(index * 0.05, 0.2) }
                 }
-                className={`group flex flex-col rounded-lg border border-[var(--color-border)] bg-white p-3.5 transition sm:p-3 ${
+                className={`group flex flex-col rounded-lg border border-[var(--color-border)] bg-white p-2 transition sm:p-3 ${
                   prefersReduced
                     ? ""
                     : "duration-300 hover:border-[var(--color-primary)]/40 hover:shadow-[0_12px_28px_rgba(25,25,25,0.06)]"
@@ -461,14 +461,14 @@ function TemplatesPage() {
                           }`}
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191919]/80 via-transparent to-black/10" />
-                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-sm border border-white/20 bg-[#191919]/75 px-3.5 py-2.5 text-center backdrop-blur-xs">
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-2.5 text-center sm:p-4">
                           <p
-                            className="truncate text-base font-bold text-white"
+                            className="truncate text-xs font-bold text-white drop-shadow sm:text-base"
                             style={{ fontFamily: headingFont }}
                           >
                             Sokha &amp; Dara
                           </p>
-                          <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-white/80">
+                          <p className="truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-white/85 sm:text-[10px] sm:tracking-[0.18em]">
                             {tpl.name}
                           </p>
                         </div>
@@ -501,13 +501,13 @@ function TemplatesPage() {
                     )}
 
                     {tpl.popular && (
-                      <span className="absolute left-3 top-3 rounded-sm bg-[var(--color-primary)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white">
+                      <span className="absolute left-2 top-2 rounded-sm bg-[var(--color-primary)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-white sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[10px] sm:tracking-[0.12em]">
                         {t.mostPopular}
                       </span>
                     )}
 
                     <span
-                      className={`absolute right-3 top-3 rounded-sm px-2.5 py-1 text-xs font-bold ${
+                      className={`absolute right-2 top-2 rounded-sm px-2 py-0.5 text-[10px] font-bold sm:right-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-xs ${
                         tpl.isFree
                           ? "bg-[var(--color-primary)] text-white"
                           : "bg-[#191919] text-white"
@@ -537,14 +537,14 @@ function TemplatesPage() {
                           }`}
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191919]/80 via-transparent to-black/10" />
-                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-sm border border-white/20 bg-[#191919]/75 px-3.5 py-2.5 text-center backdrop-blur-xs">
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-2.5 text-center sm:p-4">
                           <p
-                            className="truncate text-base font-bold text-white"
+                            className="truncate text-xs font-bold text-white drop-shadow sm:text-base"
                             style={{ fontFamily: headingFont }}
                           >
                             Sokha &amp; Dara
                           </p>
-                          <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-white/80">
+                          <p className="truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-white/85 sm:text-[10px] sm:tracking-[0.18em]">
                             {tpl.name}
                           </p>
                         </div>
@@ -577,13 +577,13 @@ function TemplatesPage() {
                     )}
 
                     {tpl.popular && (
-                      <span className="absolute left-3 top-3 rounded-sm bg-[var(--color-primary)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white">
+                      <span className="absolute left-2 top-2 rounded-sm bg-[var(--color-primary)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-white sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[10px] sm:tracking-[0.12em]">
                         {t.mostPopular}
                       </span>
                     )}
 
                     <span
-                      className={`absolute right-3 top-3 rounded-sm px-2.5 py-1 text-xs font-bold ${
+                      className={`absolute right-2 top-2 rounded-sm px-2 py-0.5 text-[10px] font-bold sm:right-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-xs ${
                         tpl.isFree
                           ? "bg-[var(--color-primary)] text-white"
                           : "bg-[#191919] text-white"
@@ -596,45 +596,45 @@ function TemplatesPage() {
 
                 {/* Body */}
                 <div className="flex flex-1 flex-col pt-3.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)] sm:text-[10px]">
+                  <p className="truncate text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--color-primary)] sm:text-[10px]">
                     {tpl.category}
                   </p>
                   <h2
-                    className="mt-1 text-lg font-bold text-[var(--color-text)] sm:text-[17px]"
+                    className="mt-0.5 truncate text-[13px] font-bold text-[var(--color-text)] sm:mt-1 sm:text-[17px]"
                     style={{ fontFamily: headingFont }}
                   >
                     {tpl.name}
                   </h2>
-                  <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[var(--color-text-muted)] sm:text-xs">
+                  <p className="mt-1 line-clamp-2 hidden text-xs leading-relaxed text-[var(--color-text-muted)] sm:mt-1.5 sm:block">
                     {tpl.description}
                   </p>
 
                   {/* Two Buttons Pinned to Bottom: Demo + Use Template */}
-                  <div className="mt-auto flex items-center gap-2.5 pt-4 sm:gap-2">
+                  <div className="mt-auto flex items-center gap-1.5 pt-2.5 sm:gap-2 sm:pt-4">
                     {INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
                       <Link
                         to={INTERACTIVE_DEMO_ROUTES[tpl.slug]}
-                        className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[38px] sm:gap-1 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
+                        className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2 py-1.5 text-[11px] font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[38px] sm:px-2.5"
                       >
                         <span>{t.interactiveDemo}</span>
-                        <ArrowUpRight size={14} className="sm:size-[13px]" />
+                        <ArrowUpRight size={12} className="sm:size-[13px]" />
                       </Link>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setPreviewTemplate(tpl)}
-                        className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[38px] sm:gap-1 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
+                        className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2 py-1.5 text-[11px] font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[38px] sm:px-2.5"
                       >
                         <span>{t.interactiveDemo}</span>
-                        <ArrowUpRight size={14} className="sm:size-[13px]" />
+                        <ArrowUpRight size={12} className="sm:size-[13px]" />
                       </button>
                     )}
                     <Link
                       to={user ? "/dashboard" : "/register"}
-                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md bg-[var(--color-primary)] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[var(--color-primary-dark)] sm:min-h-[38px] sm:gap-1 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
+                      className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-md bg-[var(--color-primary)] px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[var(--color-primary-dark)] sm:min-h-[38px] sm:px-2.5"
                     >
                       <span>{t.useTemplate}</span>
-                      <ArrowRight size={14} className="sm:size-[13px]" />
+                      <ArrowRight size={12} className="sm:size-[13px]" />
                     </Link>
                   </div>
                 </div>
