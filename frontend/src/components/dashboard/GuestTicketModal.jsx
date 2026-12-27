@@ -1,6 +1,7 @@
 import {
   Camera,
   Check,
+  Copy,
   Download,
   ImagePlus,
   Loader2,
@@ -70,6 +71,8 @@ const ticketCopy = {
     downloadTicket: "ទាញយកសំបុត្រ",
     downloading: "កំពុងទាញយក...",
     share: "ចែករំលែក",
+    copyUrl: "ចម្លងតំណ",
+    copiedUrl: "បានចម្លង!",
     downloadQr: "ទាញយកតែ QR",
     dateTba: "កាលបរិច្ឆេទនឹងជម្រាបជូន",
     errInvalidFile: "សូមជ្រើសរើសឯកសាររូបភាព (JPG, PNG, WebP)។",
@@ -101,6 +104,8 @@ const ticketCopy = {
     downloadTicket: "Download Ticket",
     downloading: "Downloading...",
     share: "Share",
+    copyUrl: "Copy URL",
+    copiedUrl: "Copied!",
     downloadQr: "Download QR Only",
     dateTba: "Date to be announced",
     errInvalidFile: "Please select a valid image file (JPG, PNG, WebP).",
@@ -258,6 +263,7 @@ function GuestTicketModal({
   const qrWrapRef = useRef(null);
   const fileInputRef = useRef(null);
   const [downloadingTicket, setDownloadingTicket] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [showImageEditor, setShowImageEditor] = useState(false);
   const [customUrlInput, setCustomUrlInput] = useState("");
   const [savingImage, setSavingImage] = useState(false);
@@ -481,6 +487,32 @@ function GuestTicketModal({
   const timeLine = event?.startTime
     ? `${dateEn}${dateEn ? " • " : ""}${event.startTime}`
     : dateEn;
+
+  const handleCopyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      onToast?.(`${t.toastCopied} ${guest.fullName}`);
+      setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      // Fallback for older browsers / restricted clipboard contexts
+      const input = document.createElement("textarea");
+      input.value = shareUrl;
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.appendChild(input);
+      input.select();
+      try {
+        document.execCommand("copy");
+        setCopiedLink(true);
+        onToast?.(`${t.toastCopied} ${guest.fullName}`);
+        setTimeout(() => setCopiedLink(false), 1800);
+      } catch {
+        // ignore
+      }
+      document.body.removeChild(input);
+    }
+  };
 
   const handleShare = async () => {
     const shareText = `សូមគោរពអញ្ជើញ ${guest.fullName} ចូលរួមកម្មវិធី ${event?.title || ""}៖ ${shareUrl}`;
@@ -1166,14 +1198,29 @@ function GuestTicketModal({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onDownloadQrOnly?.(guest)}
-            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 py-2 text-xs font-semibold text-[#191919] transition hover:border-[#191919]"
-          >
-            <QrCode size={14} style={{ color: theme.buttonBg }} />
-            <span>{t.downloadQr}</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={handleCopyUrl}
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 py-2 text-xs font-semibold text-[#191919] transition hover:border-[#191919]"
+            >
+              {copiedLink ? (
+                <Check size={14} className="text-emerald-600" />
+              ) : (
+                <Copy size={14} style={{ color: theme.buttonBg }} />
+              )}
+              <span>{copiedLink ? t.copiedUrl : t.copyUrl}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onDownloadQrOnly?.(guest)}
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 py-2 text-xs font-semibold text-[#191919] transition hover:border-[#191919]"
+            >
+              <QrCode size={14} style={{ color: theme.buttonBg }} />
+              <span>{t.downloadQr}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

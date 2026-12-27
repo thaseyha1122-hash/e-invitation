@@ -934,6 +934,60 @@ function InvitationStudioPanel({
                     className={`${STUDIO_INPUT} resize-y leading-relaxed`}
                   />
                 </div>
+                <div className="min-w-0">
+                  <label className={STUDIO_LABEL}>
+                    {previewLang === "km" ? "ប្រវត្តិសង្ខេបកូនប្រុស" : "Groom Bio / Story"}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={
+                      previewLang === "km"
+                        ? invitationForm.groomIntroKm || ""
+                        : invitationForm.groomIntroEn || ""
+                    }
+                    onChange={(e) =>
+                      setInvitationForm((f) => ({
+                        ...f,
+                        ...(previewLang === "km"
+                          ? { groomIntroKm: e.target.value }
+                          : { groomIntroEn: e.target.value }),
+                      }))
+                    }
+                    placeholder={
+                      previewLang === "km"
+                        ? sampleEmeraldPalaceData.groomIntroKm
+                        : sampleEmeraldPalaceData.groomIntroEn
+                    }
+                    className={`${STUDIO_INPUT} resize-y leading-relaxed`}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <label className={STUDIO_LABEL}>
+                    {previewLang === "km" ? "ប្រវត្តិសង្ខេបកូនស្រី" : "Bride Bio / Story"}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={
+                      previewLang === "km"
+                        ? invitationForm.brideIntroKm || ""
+                        : invitationForm.brideIntroEn || ""
+                    }
+                    onChange={(e) =>
+                      setInvitationForm((f) => ({
+                        ...f,
+                        ...(previewLang === "km"
+                          ? { brideIntroKm: e.target.value }
+                          : { brideIntroEn: e.target.value }),
+                      }))
+                    }
+                    placeholder={
+                      previewLang === "km"
+                        ? sampleEmeraldPalaceData.brideIntroKm
+                        : sampleEmeraldPalaceData.brideIntroEn
+                    }
+                    className={`${STUDIO_INPUT} resize-y leading-relaxed`}
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 pt-2">
@@ -2161,6 +2215,14 @@ function InvitationStudioPanel({
                           invitationForm.brideParentsEn || sampleEmeraldPalaceData.brideParentsEn,
                         brideParentsKm:
                           invitationForm.brideParentsKm || sampleEmeraldPalaceData.brideParentsKm,
+                        groomIntroEn:
+                          invitationForm.groomIntroEn || sampleEmeraldPalaceData.groomIntroEn,
+                        groomIntroKm:
+                          invitationForm.groomIntroKm || sampleEmeraldPalaceData.groomIntroKm,
+                        brideIntroEn:
+                          invitationForm.brideIntroEn || sampleEmeraldPalaceData.brideIntroEn,
+                        brideIntroKm:
+                          invitationForm.brideIntroKm || sampleEmeraldPalaceData.brideIntroKm,
                         eventDate:
                           eventEditForm.eventDate ||
                           event.eventDate ||
@@ -2234,6 +2296,14 @@ function InvitationStudioPanel({
                           invitationForm.brideParentsEn || sampleRoyalLavenderData.brideParentsEn,
                         brideParentsKm:
                           invitationForm.brideParentsKm || sampleRoyalLavenderData.brideParentsKm,
+                        groomIntroEn:
+                          invitationForm.groomIntroEn || sampleRoyalLavenderData.groomIntroEn,
+                        groomIntroKm:
+                          invitationForm.groomIntroKm || sampleRoyalLavenderData.groomIntroKm,
+                        brideIntroEn:
+                          invitationForm.brideIntroEn || sampleRoyalLavenderData.brideIntroEn,
+                        brideIntroKm:
+                          invitationForm.brideIntroKm || sampleRoyalLavenderData.brideIntroKm,
                         eventDate:
                           eventEditForm.eventDate ||
                           event.eventDate ||

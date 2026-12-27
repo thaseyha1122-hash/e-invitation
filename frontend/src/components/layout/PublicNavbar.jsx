@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { ArrowRight, Menu, User, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import brandLogo from "../../assets/logo/second-logo.png";
@@ -207,6 +207,18 @@ function PublicNavbar() {
           >
             {language === "en" ? "ខ្មែរ" : "EN"}
           </button>
+          <Link
+            to={user ? "/dashboard" : "/login"}
+            aria-label={user ? user.fullName || t.dashboard : t.signIn}
+            title={user ? user.fullName || t.dashboard : t.signIn}
+            className={`grid size-10 shrink-0 place-items-center rounded-full border transition ${
+              user
+                ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-dark)]"
+                : "border-[var(--color-border)] bg-white text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            }`}
+          >
+            <User size={18} />
+          </Link>
           <button
             type="button"
             className="grid size-10 place-items-center rounded-md border border-[var(--color-border)] bg-white text-[var(--color-text)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"

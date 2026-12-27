@@ -37,7 +37,7 @@ import { EASE_IN_OUT, EASE_OUT } from "../../../motion/config";
 import { Reveal } from "../../../motion/Reveal";
 import TemplateMusicPlayer from "../shared/TemplateMusicPlayer";
 import { DiamondOrnament, KbachCorner, LotusDivider } from "./EmeraldDecorations";
-import { emeraldPalaceLabels } from "./emeraldPalaceCopy";
+import { emeraldPalaceLabels, sampleEmeraldPalaceData } from "./emeraldPalaceCopy";
 
 const LANG_STORAGE_KEY = "evora_emerald_lang";
 const KHMER_DIGITS = ["០", "១", "២", "៣", "៤", "៥", "៦", "៧", "៨", "៩"];
@@ -1043,8 +1043,12 @@ function EmeraldPalaceTemplate({
   const brideName = isKm && data.brideNameKm ? data.brideNameKm : data.brideNameEn || "Sowon";
   const groomParents = isKm && data.groomParentsKm ? data.groomParentsKm : data.groomParentsEn;
   const brideParents = isKm && data.brideParentsKm ? data.brideParentsKm : data.brideParentsEn;
-  const groomIntro = isKm ? data.groomIntroKm || data.groomIntroEn : data.groomIntroEn || data.groomIntroKm;
-  const brideIntro = isKm ? data.brideIntroKm || data.brideIntroEn : data.brideIntroEn || data.brideIntroKm;
+  const groomIntro = isKm
+    ? data.groomIntroKm || data.groomIntroEn || sampleEmeraldPalaceData.groomIntroKm
+    : data.groomIntroEn || data.groomIntroKm || sampleEmeraldPalaceData.groomIntroEn;
+  const brideIntro = isKm
+    ? data.brideIntroKm || data.brideIntroEn || sampleEmeraldPalaceData.brideIntroKm
+    : data.brideIntroEn || data.brideIntroKm || sampleEmeraldPalaceData.brideIntroEn;
   const introMessage = isKm && data.messageKm ? data.messageKm : data.messageEn;
   const venueName = isKm && data.venueNameKm ? data.venueNameKm : data.venueNameEn;
   const venueAddress = isKm && data.venueAddressKm ? data.venueAddressKm : data.venueAddressEn;

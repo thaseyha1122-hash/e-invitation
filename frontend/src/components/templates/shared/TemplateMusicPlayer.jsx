@@ -84,11 +84,10 @@ function TemplateMusicPlayer({
   );
 
   useEffect(() => {
-    const audio = audioRef.current;
-
     const pauseImmediately = () => {
       clearFade();
-      if (audio && !audio.paused) {
+      const audio = audioRef.current;
+      if (audio) {
         audio.pause();
         setPlaying(false);
       }
@@ -108,9 +107,14 @@ function TemplateMusicPlayer({
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pagehide", pauseImmediately);
       window.removeEventListener("beforeunload", pauseImmediately);
-      pauseImmediately();
+      clearFade();
+      const audio = audioRef.current;
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
     };
-  }, [clearFade]);
+  }, [clearFade, musicUrl]);
 
   useEffect(() => {
     const audio = audioRef.current;

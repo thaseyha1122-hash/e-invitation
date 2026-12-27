@@ -1,5 +1,6 @@
 import {
   Bell,
+  Globe,
   CalendarDays,
   CreditCard,
   ExternalLink,
@@ -356,6 +357,16 @@ function DashboardLayout() {
                   {t.adminPanel}
                 </Link>
               )}
+
+              {/* Public Website Link Icon */}
+              <Link
+                to="/"
+                title={language === "km" ? "ទៅកាន់គេហទំព័រ" : "Public Website"}
+                aria-label={language === "km" ? "ទៅកាន់គេហទំព័រ" : "Public Website"}
+                className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43]"
+              >
+                <Globe size={17} />
+              </Link>
 
               {/* Notification Bell */}
               <div className="relative">
