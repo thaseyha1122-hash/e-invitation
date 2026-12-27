@@ -186,6 +186,9 @@ function InvitationStudioPanel({
   const [agendaDraft, setAgendaDraft] = useState({ time: "", title: "" });
   const [activeSectionKey, setActiveSectionKey] = useState("");
   const [lightboxImage, setLightboxImage] = useState(null);
+  const [autoSaveStatus, setAutoSaveStatus] = useState("idle");
+  const lastSavedSnapshotRef = useRef(null);
+  const autoSaveTimerRef = useRef(null);
   const [openAccordion, setOpenAccordion] = useState("template");
   const [mobileStudioView, setMobileStudioView] = useState("editor");
   const [previewZoom, setPreviewZoom] = useState(1);
@@ -346,6 +349,52 @@ function InvitationStudioPanel({
     setTimeout(() => setActiveSectionKey(""), 1500);
   };
 
+  const currentSaveSnapshot = useMemo(
+    () =>
+      JSON.stringify({
+        eventId: event?.id || null,
+        invitationForm,
+        eventEditForm,
+      }),
+    [event?.id, invitationForm, eventEditForm]
+  );
+
+  useEffect(() => {
+    if (!event?.id || !onSaveStudio) return undefined;
+
+    // Initialize baseline snapshot on mount or when switching events without saving
+    if (
+      lastSavedSnapshotRef.current === null ||
+      lastSavedSnapshotRef.current.eventId !== event.id
+    ) {
+      lastSavedSnapshotRef.current = { eventId: event.id, data: currentSaveSnapshot };
+      setAutoSaveStatus("idle");
+      return undefined;
+    }
+
+    if (lastSavedSnapshotRef.current.data === currentSaveSnapshot) {
+      return undefined;
+    }
+
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    setAutoSaveStatus("pending");
+
+    autoSaveTimerRef.current = setTimeout(async () => {
+      setAutoSaveStatus("saving");
+      const ok = await onSaveStudio({ silent: true });
+      if (ok !== false) {
+        lastSavedSnapshotRef.current = { eventId: event.id, data: currentSaveSnapshot };
+        setAutoSaveStatus("saved");
+      } else {
+        setAutoSaveStatus("error");
+      }
+    }, 1800);
+
+    return () => {
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    };
+  }, [currentSaveSnapshot, event?.id, onSaveStudio]);
+
   const handleUpload = async (e, stateKey, uploadPurpose) => {
     const file = e.target.files?.[0];
     if (!file || !onUploadMedia) return;
@@ -466,6 +515,26 @@ function InvitationStudioPanel({
                 >
                   {invitationForm.isPublished ? "Published" : "Draft"}
                 </span>
+                {autoSaveStatus === "saving" && (
+                  <span className="shrink-0 text-[11px] font-medium text-[#667085]">
+                    Saving...
+                  </span>
+                )}
+                {autoSaveStatus === "saved" && (
+                  <span className="shrink-0 text-[11px] font-medium text-emerald-600">
+                    Auto-saved
+                  </span>
+                )}
+                {autoSaveStatus === "pending" && (
+                  <span className="shrink-0 text-[11px] font-medium text-amber-600">
+                    Unsaved
+                  </span>
+                )}
+                {autoSaveStatus === "error" && (
+                  <span className="shrink-0 text-[11px] font-medium text-rose-600">
+                    Save failed
+                  </span>
+                )}
               </div>
               <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#667085]">
                 <span>
@@ -987,11 +1056,28 @@ function InvitationStudioPanel({
                   onClick={() =>
                     setInvitationForm((f) => ({
                       ...f,
-                      agenda: [
-                        { time: "07:00 AM", title: "Morning Procession" },
-                        { time: "09:00 AM", title: "Hair Cutting & Blessing" },
-                        { time: "05:30 PM", title: "Evening Banquet" },
-                      ],
+                      agenda:
+                        previewLang === "km"
+                          ? [
+                              { time: "វេលាម៉ោង ៤:០០ ព្រឹក", title: "ពិធីក្រុងពាលី" },
+                              { time: "វេលាម៉ោង ៥:០០ ព្រឹក", title: "ពិធីសំពះពេលា" },
+                              { time: "វេលាម៉ោង ៦:៣០ ព្រឹក", title: "ជួបជុំភ្ញៀវកិត្តិយសដើម្បីរៀបចំហែជំនូន" },
+                              { time: "វេលាម៉ោង ៧:០០ ព្រឹក", title: "ពិធីហែជំនូន (កំណត់)" },
+                              { time: "វេលាម៉ោង ៨:០០ ព្រឹក", title: "ពិធីបំពាក់ចិញ្ចៀន" },
+                              { time: "វេលាម៉ោង ៩:០០ ព្រឹក", title: "ពិធីសូត្រមន្តចម្រើនព្រះបរិត្ត" },
+                              { time: "វេលាម៉ោង ១០:០០ ព្រឹក", title: "ពិធីកាត់សក់បង្កក់សិរី" },
+                              { time: "វេលាម៉ោង ៥:៣០ ល្ងាច", title: "ពិសាភោជនាហារពេលល្ងាច" },
+                            ]
+                          : [
+                              { time: "04:00 AM", title: "Krong Pali Ceremony" },
+                              { time: "05:00 AM", title: "Morning Blessing" },
+                              { time: "06:30 AM", title: "Gathering for Procession" },
+                              { time: "07:00 AM", title: "Wedding Procession" },
+                              { time: "08:00 AM", title: "Ring Exchange" },
+                              { time: "09:00 AM", title: "Monks' Chanting & Blessing" },
+                              { time: "10:00 AM", title: "Hair Cutting Ceremony" },
+                              { time: "05:30 PM", title: "Evening Banquet" },
+                            ],
                     }))
                   }
                   className="text-xs font-semibold text-[#C91F35] hover:underline"
@@ -1028,12 +1114,41 @@ function InvitationStudioPanel({
               <div className="space-y-1.5 pt-1">
                 {(invitationForm.agenda || []).map((item, idx) => (
                   <div
-                    key={`${item.time}-${idx}`}
-                    className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[#EAECF0] bg-white px-3 py-2 text-xs"
+                    key={`agenda-row-${idx}`}
+                    className="grid min-w-0 grid-cols-[120px_1fr_auto] items-center gap-1.5 rounded-lg border border-[#EAECF0] bg-white p-1.5"
                   >
-                    <span className="min-w-0 truncate">
-                      <strong className="text-[#C91F35]">{item.time}</strong> · {item.title}
-                    </span>
+                    <input
+                      type="text"
+                      value={item.time}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setInvitationForm((f) => ({
+                          ...f,
+                          agenda: f.agenda.map((row, i) =>
+                            i === idx ? { ...row, time: val } : row
+                          ),
+                        }));
+                      }}
+                      placeholder="Time"
+                      aria-label={`Agenda time ${idx + 1}`}
+                      className="min-w-0 rounded-md border border-[#EAECF0] bg-[#F9FAFB] px-2 py-1.5 text-[11.5px] font-semibold text-[#C91F35] outline-none transition focus:border-[#E52D43] focus:bg-white"
+                    />
+                    <input
+                      type="text"
+                      value={item.title}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setInvitationForm((f) => ({
+                          ...f,
+                          agenda: f.agenda.map((row, i) =>
+                            i === idx ? { ...row, title: val } : row
+                          ),
+                        }));
+                      }}
+                      placeholder="Activity title"
+                      aria-label={`Agenda title ${idx + 1}`}
+                      className="min-w-0 rounded-md border border-[#EAECF0] bg-[#F9FAFB] px-2 py-1.5 text-[11.5px] text-[#191919] outline-none transition focus:border-[#E52D43] focus:bg-white"
+                    />
                     <button
                       type="button"
                       onClick={() =>
@@ -1043,7 +1158,7 @@ function InvitationStudioPanel({
                         }))
                       }
                       aria-label="Remove agenda item"
-                      className="shrink-0 text-[#667085] transition hover:text-rose-600"
+                      className="grid size-7 shrink-0 place-items-center rounded-md text-[#667085] transition hover:bg-rose-50 hover:text-rose-600"
                     >
                       <Trash2 size={13} />
                     </button>
@@ -1149,45 +1264,49 @@ function InvitationStudioPanel({
             />
           </label>
 
-          {eventMedia.length > 0 && (
-            <div className="grid grid-cols-3 gap-2">
-              {eventMedia.map((m) => (
-                <div key={m.id} className="group relative overflow-hidden rounded-lg border bg-white">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLightboxImage({
-                        url: m.url,
-                        label: m.fileName || "Gallery Photo",
-                        onDelete: () => onDeleteMedia?.(m.id),
-                      })
-                    }
-                    title="View full image"
-                    className="block h-16 w-full cursor-zoom-in focus:outline-none"
-                  >
-                    <img
-                      src={m.url}
-                      alt={m.fileName}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
-                    />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteMedia?.(m.id);
-                    }}
-                    aria-label="Delete image"
-                    className="absolute right-1 top-1 rounded bg-white/90 p-1 text-rose-600 shadow-xs transition hover:bg-rose-50"
-                  >
-                    <Trash2 size={11} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+          {(() => {
+            const galleryItems = eventMedia.filter((m) => m.purpose === "GALLERY");
+            if (galleryItems.length === 0) return null;
+            return (
+              <div className="grid grid-cols-3 gap-2">
+                {galleryItems.map((m) => (
+                  <div key={m.id} className="group relative overflow-hidden rounded-lg border bg-white">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightboxImage({
+                          url: m.url,
+                          label: m.fileName || "Gallery Photo",
+                          onDelete: () => onDeleteMedia?.(m.id),
+                        })
+                      }
+                      title="View full image"
+                      className="block h-16 w-full cursor-zoom-in focus:outline-none"
+                    >
+                      <img
+                        src={m.url}
+                        alt={m.fileName}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteMedia?.(m.id);
+                      }}
+                      aria-label="Delete image"
+                      className="absolute right-1 top-1 rounded bg-white/90 p-1 text-rose-600 shadow-xs transition hover:bg-rose-50"
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
 
           <div className="grid grid-cols-2 gap-2.5">
             <ImageUploadSlot

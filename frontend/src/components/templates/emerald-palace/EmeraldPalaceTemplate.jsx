@@ -2931,21 +2931,29 @@ function EmeraldPalaceTemplate({
                 })}
               </div>
 
-              {/* Clean White Rounded KHQR Card */}
-              <div className="mx-auto mt-5 max-w-[260px] rounded-[24px] bg-white px-6 pb-7 pt-5 text-[#1F241D] shadow-[0_14px_34px_rgba(0,0,0,0.28)]">
+              {/* Clean White Rounded KHQR Card (Full Frame) */}
+              <div className="mx-auto mt-5 max-w-[296px] rounded-[24px] bg-white px-4 pb-5 pt-4 text-[#1F241D] shadow-[0_14px_34px_rgba(0,0,0,0.28)]">
                 <p className="text-[13px] font-medium italic text-[#2B3028]">
                   {t.khqrScanSubtitle}
                 </p>
 
-                <div className="mt-4 flex flex-col items-center justify-center">
+                <div className="mt-3 flex flex-col items-center justify-center">
                   {activeKhqrUrl ? (
-                    <img
-                      src={activeKhqrUrl}
-                      alt={`KHQR ${khqrCurrency}`}
-                      className="h-44 w-44 rounded-xl object-contain"
-                    />
+                    <a
+                      href={activeKhqrUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={isKm ? "ចុចដើម្បីមើលរូបភាពពេញ" : "Tap to view full QR"}
+                      className="block w-full overflow-hidden rounded-2xl border border-[#EAE5D9] bg-white"
+                    >
+                      <img
+                        src={activeKhqrUrl}
+                        alt={`KHQR ${khqrCurrency}`}
+                        className="h-auto max-h-[380px] w-full object-contain"
+                      />
+                    </a>
                   ) : (
-                    <div className="relative flex h-44 w-44 flex-col items-center justify-center rounded-xl border border-dashed border-[#D5B16A]/70 bg-[#FAF7F0] p-4 text-center">
+                    <div className="relative flex h-48 w-full flex-col items-center justify-center rounded-2xl border border-dashed border-[#D5B16A]/70 bg-[#FAF7F0] p-4 text-center">
                       <QrCode size={78} strokeWidth={1.2} className="text-[#4B5637]/75" />
                       <span className="mt-2 text-[11px] font-semibold text-[#6A6E5C]">
                         {t.khqrEmptyHint}
@@ -2953,9 +2961,23 @@ function EmeraldPalaceTemplate({
                     </div>
                   )}
 
-                  <span className="mt-3 inline-flex items-center rounded-full bg-[#F2EFE6] px-3 py-0.5 text-[11px] font-bold tracking-wide text-[#4B5637]">
-                    {khqrCurrency === "USD" ? t.khqrUsd : `${t.khqrKhr} (KHR)`}
-                  </span>
+                  <div className="mt-3 flex items-center gap-2">
+                    <span className="inline-flex items-center rounded-full bg-[#F2EFE6] px-3 py-1 text-[11px] font-bold tracking-wide text-[#4B5637]">
+                      {khqrCurrency === "USD" ? t.khqrUsd : `${t.khqrKhr} (KHR)`}
+                    </span>
+                    {activeKhqrUrl && (
+                      <a
+                        href={activeKhqrUrl}
+                        download={`khqr-${khqrCurrency.toLowerCase()}.png`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#3B442A] px-3 py-1 text-[11px] font-semibold text-[#F8F5EE] transition hover:brightness-110"
+                      >
+                        <ExternalLink size={11} />
+                        <span>{isKm ? "រក្សាទុក QR" : "Save QR"}</span>
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
             </Reveal>

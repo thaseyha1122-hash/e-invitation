@@ -635,8 +635,10 @@ export function DashboardProvider({ children }) {
     }
   };
 
-  const handleSaveStudio = async () => {
-    if (!selectedEventId) return;
+  const handleSaveStudio = async (options = {}) => {
+    const isEventObj = options && typeof options === "object" && "preventDefault" in options;
+    const silent = !isEventObj && Boolean(options?.silent);
+    if (!selectedEventId) return false;
     try {
       await apiRequest(`/events/${selectedEventId}`, {
         method: "PATCH",
@@ -730,10 +732,16 @@ export function DashboardProvider({ children }) {
         slug: invRes.data.slug,
         isPublished: invRes.data.isPublished,
       }));
-      showToast("Event & invitation saved.");
-      loadInitialData();
+      if (!silent) {
+        showToast("Event & invitation saved.");
+        loadInitialData();
+      }
+      return true;
     } catch (err) {
-      setError(err.message);
+      if (!silent) {
+        setError(err.message);
+      }
+      return false;
     }
   };
 

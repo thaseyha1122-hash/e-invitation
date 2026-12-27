@@ -104,12 +104,14 @@ function EventWorkspace({
   });
 
   const handleStudioSubmit = async (e) => {
-    e.preventDefault();
-    setSavingStudio(true);
+    const isDomEvent = e && typeof e.preventDefault === "function";
+    if (isDomEvent) e.preventDefault();
+    const silent = !isDomEvent && Boolean(e?.silent);
+    if (!silent) setSavingStudio(true);
     try {
-      await onSaveStudio();
+      return await onSaveStudio(silent ? { silent: true } : undefined);
     } finally {
-      setSavingStudio(false);
+      if (!silent) setSavingStudio(false);
     }
   };
 
