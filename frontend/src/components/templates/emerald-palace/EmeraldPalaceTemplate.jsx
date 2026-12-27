@@ -1350,7 +1350,7 @@ function EmeraldPalaceTemplate({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.45 }}
             className={`${
-              embedded ? "relative h-full min-h-[600px] w-full" : "relative min-h-screen w-full"
+              embedded ? "relative h-full min-h-[792px] w-full" : "relative min-h-screen w-full"
             } mx-auto flex max-w-[480px] items-center justify-center overflow-hidden shadow-2xl`}
             style={{ backgroundColor: primaryHex }}
             onWheel={(e) => {

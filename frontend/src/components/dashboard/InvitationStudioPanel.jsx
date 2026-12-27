@@ -103,19 +103,29 @@ function StudioAccordion({ title, children }) {
   );
 }
 
-function ImageUploadSlot({ label, imageUrl, uploading, onUpload, onRemove }) {
+function ImageUploadSlot({ label, imageUrl, uploading, onUpload, onRemove, onPreview }) {
   return (
     <div className="space-y-2 rounded-xl border border-[#EAECF0] bg-[#F7F8FA]/60 p-2.5">
       <p className="text-[11px] font-semibold text-[#344054]">{label}</p>
-      <div className="flex h-24 items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#EAECF0] bg-white">
+      <div className="relative flex h-24 items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#EAECF0] bg-white">
         {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt={label}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
+          <button
+            type="button"
+            onClick={() => onPreview?.(imageUrl, label, onRemove)}
+            title={`View full ${label}`}
+            className="group relative h-full w-full cursor-zoom-in focus:outline-none"
+          >
+            <img
+              src={imageUrl}
+              alt={label}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+            />
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
+              <Maximize2 size={16} />
+            </span>
+          </button>
         ) : (
           <span className="text-[11px] text-[#667085]">No image</span>
         )}
@@ -175,6 +185,7 @@ function InvitationStudioPanel({
   const [uploadingPurpose, setUploadingPurpose] = useState("");
   const [agendaDraft, setAgendaDraft] = useState({ time: "", title: "" });
   const [activeSectionKey, setActiveSectionKey] = useState("");
+  const [lightboxImage, setLightboxImage] = useState(null);
   const [openAccordion, setOpenAccordion] = useState("template");
   const [mobileStudioView, setMobileStudioView] = useState("editor");
   const [previewZoom, setPreviewZoom] = useState(1);
@@ -618,6 +629,7 @@ function InvitationStudioPanel({
               uploading={uploadingPurpose === "BACKGROUND"}
               onUpload={(e) => handleUpload(e, "BACKGROUND", "COVER")}
               onRemove={() => setInvitationForm((f) => ({ ...f, backgroundImageUrl: "" }))}
+              onPreview={(url, title, removeFn) => setLightboxImage({ url, label: title, onDelete: removeFn })}
             />
             <ImageUploadSlot
               label="Cover Image"
@@ -625,6 +637,7 @@ function InvitationStudioPanel({
               uploading={uploadingPurpose === "COVER"}
               onUpload={(e) => handleUpload(e, "COVER", "COVER")}
               onRemove={() => setInvitationForm((f) => ({ ...f, coverImageUrl: "" }))}
+              onPreview={(url, title, removeFn) => setLightboxImage({ url, label: title, onDelete: removeFn })}
             />
           </div>
         </StudioAccordion>
@@ -1049,6 +1062,7 @@ function InvitationStudioPanel({
             uploading={uploadingPurpose === "VENUE_MAP"}
             onUpload={(e) => handleUpload(e, "VENUE_MAP", "GALLERY")}
             onRemove={() => setInvitationForm((f) => ({ ...f, venueMapImageUrl: "" }))}
+            onPreview={(url, title, removeFn) => setLightboxImage({ url, label: title, onDelete: removeFn })}
           />
           <ImageUploadSlot
             label="Map QR Code Image (optional)"
@@ -1056,6 +1070,7 @@ function InvitationStudioPanel({
             uploading={uploadingPurpose === "MAP_QR"}
             onUpload={(e) => handleUpload(e, "MAP_QR", "GALLERY")}
             onRemove={() => setInvitationForm((f) => ({ ...f, mapQrImageUrl: "" }))}
+            onPreview={(url, title, removeFn) => setLightboxImage({ url, label: title, onDelete: removeFn })}
           />
         </StudioAccordion>
 
@@ -1102,12 +1117,35 @@ function InvitationStudioPanel({
           {eventMedia.length > 0 && (
             <div className="grid grid-cols-3 gap-2">
               {eventMedia.map((m) => (
-                <div key={m.id} className="group relative overflow-hidden rounded-lg border">
-                  <img src={m.url} alt={m.fileName} className="h-16 w-full object-cover" />
+                <div key={m.id} className="group relative overflow-hidden rounded-lg border bg-white">
                   <button
                     type="button"
-                    onClick={() => onDeleteMedia?.(m.id)}
-                    className="absolute right-1 top-1 rounded bg-white/90 p-1 text-rose-600 opacity-0 group-hover:opacity-100"
+                    onClick={() =>
+                      setLightboxImage({
+                        url: m.url,
+                        label: m.fileName || "Gallery Photo",
+                        onDelete: () => onDeleteMedia?.(m.id),
+                      })
+                    }
+                    title="View full image"
+                    className="block h-16 w-full cursor-zoom-in focus:outline-none"
+                  >
+                    <img
+                      src={m.url}
+                      alt={m.fileName}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteMedia?.(m.id);
+                    }}
+                    aria-label="Delete image"
+                    className="absolute right-1 top-1 rounded bg-white/90 p-1 text-rose-600 shadow-xs transition hover:bg-rose-50"
                   >
                     <Trash2 size={11} />
                   </button>
@@ -1125,6 +1163,7 @@ function InvitationStudioPanel({
               onRemove={() =>
                 setInvitationForm((f) => ({ ...f, khqrUsdUrl: "", khqrImageUrl: "" }))
               }
+              onPreview={(url, title, removeFn) => setLightboxImage({ url, label: title, onDelete: removeFn })}
             />
             <ImageUploadSlot
               label="KHQR Riel (៛)"
@@ -1132,6 +1171,7 @@ function InvitationStudioPanel({
               uploading={uploadingPurpose === "KHQR_KHR"}
               onUpload={(e) => handleUpload(e, "KHQR_KHR", "KHQR")}
               onRemove={() => setInvitationForm((f) => ({ ...f, khqrKhrUrl: "" }))}
+              onPreview={(url, title, removeFn) => setLightboxImage({ url, label: title, onDelete: removeFn })}
             />
           </div>
 
@@ -1618,17 +1658,17 @@ function InvitationStudioPanel({
           </div>
 
           {/* Preview Canvas */}
-          <div className="overflow-auto bg-[#F7F8FA] p-3 sm:p-4">
+          <div className="overflow-x-hidden overflow-y-auto bg-[#F7F8FA] p-2.5 sm:p-4">
             {/* Before Open -> After Open 2-Step Process */}
             <div className="mb-3 flex justify-center">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#EAECF0] bg-white px-2.5 py-1.5 shadow-2xs">
+              <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-2 py-1.5 shadow-2xs sm:gap-2 sm:px-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     setPreviewStage("cover");
                     if (previewScrollRef.current) previewScrollRef.current.scrollTop = 0;
                   }}
-                  className={`inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold transition sm:gap-2 sm:px-2.5 sm:text-xs ${
                     previewStage === "cover"
                       ? "bg-[#FFF0F1] text-[#E52D43]"
                       : "text-[#667085] hover:text-[#191919]"
@@ -1648,7 +1688,7 @@ function InvitationStudioPanel({
 
                 <span
                   aria-hidden="true"
-                  className={`h-[2px] w-8 rounded-full transition sm:w-10 ${
+                  className={`h-[2px] w-5 rounded-full transition sm:w-10 ${
                     previewStage === "opened" ? "bg-[#E52D43]" : "bg-[#EAECF0]"
                   }`}
                 />
@@ -1659,7 +1699,7 @@ function InvitationStudioPanel({
                     setPreviewStage("opened");
                     if (previewScrollRef.current) previewScrollRef.current.scrollTop = 0;
                   }}
-                  className={`inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold transition sm:gap-2 sm:px-2.5 sm:text-xs ${
                     previewStage === "opened"
                       ? "bg-[#FFF0F1] text-[#E52D43]"
                       : "text-[#667085] hover:text-[#191919]"
@@ -1691,7 +1731,7 @@ function InvitationStudioPanel({
 
               return (
                 <div
-                  className="mx-auto flex justify-center overflow-visible"
+                  className="relative mx-auto max-w-full overflow-visible"
                   style={
                     isMobile
                       ? {
@@ -1702,18 +1742,18 @@ function InvitationStudioPanel({
                   }
                 >
             <div
-              className={`mx-auto origin-top transition-transform duration-200 ${
+              className={`origin-top transition-transform duration-200 ${
                 isMobile
-                  ? "shrink-0"
+                  ? "absolute left-1/2 top-0 shrink-0"
                   : isTablet
-                    ? "w-full max-w-[580px]"
-                    : "w-full"
+                    ? "mx-auto w-full max-w-[580px]"
+                    : "mx-auto w-full"
               }`}
               style={
                 isMobile
                   ? {
                       width: `${OUTER_W}px`,
-                      transform: `scale(${mobileScale})`,
+                      transform: `translateX(-50%) scale(${mobileScale})`,
                     }
                   : { transform: `scale(${previewZoom})` }
               }
@@ -1801,7 +1841,10 @@ function InvitationStudioPanel({
                           : "max-h-[calc(100vh-230px)] min-h-[480px]"
                     }`}
                   >
-                  <div key={`${selectedTemplate?.slug || "default"}-${previewLang}-${previewStage}-${replayKey}`}>
+                  <div
+                    key={`${selectedTemplate?.slug || "default"}-${previewLang}-${previewStage}-${replayKey}`}
+                    className={isMobile ? "h-full min-h-full" : undefined}
+                  >
                   <Suspense
                     fallback={
                       <div className="flex min-h-[360px] items-center justify-center text-xs font-semibold text-[#667085]">
@@ -1883,6 +1926,9 @@ function InvitationStudioPanel({
                                 .filter((m) => m.purpose === "GALLERY")
                                 .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
                             : sampleEmeraldPalaceData.gallery,
+                        khqrImageUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
+                        khqrUsdUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
+                        khqrKhrUrl: invitationForm.khqrKhrUrl || "",
                         wishes: rsvpData?.rsvps || [],
                       }}
                     />
@@ -1940,6 +1986,9 @@ function InvitationStudioPanel({
                                 .filter((m) => m.purpose === "GALLERY")
                                 .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
                             : sampleRoyalLavenderData.gallery,
+                        khqrImageUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
+                        khqrUsdUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
+                        khqrKhrUrl: invitationForm.khqrKhrUrl || "",
                         wishes: rsvpData?.rsvps || [],
                       }}
                     />
@@ -2016,6 +2065,9 @@ function InvitationStudioPanel({
                                 .filter((m) => m.purpose === "GALLERY")
                                 .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
                             : sampleRoyalAngkorData.gallery,
+                        khqrImageUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
+                        khqrUsdUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
+                        khqrKhrUrl: invitationForm.khqrKhrUrl || "",
                         wishes: rsvpData?.rsvps || [],
                       }}
                     />
@@ -2086,6 +2138,9 @@ function InvitationStudioPanel({
                                 .filter((m) => m.purpose === "GALLERY")
                                 .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
                             : sampleScratchOfLoveData.gallery,
+                        khqrImageUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
+                        khqrUsdUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
+                        khqrKhrUrl: invitationForm.khqrKhrUrl || "",
                         wishes: rsvpData?.rsvps || [],
                       }}
                     />
@@ -2336,6 +2391,53 @@ function InvitationStudioPanel({
               />
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Full-Size Image Lightbox */}
+      {lightboxImage && (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#191919]/90 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightboxImage(null)}
+        >
+          <div
+            className="mb-3 flex w-full max-w-3xl items-center justify-between gap-3 text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="truncate text-sm font-semibold">{lightboxImage.label}</span>
+            <div className="flex shrink-0 items-center gap-2">
+              {lightboxImage.onDelete && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    lightboxImage.onDelete();
+                    setLightboxImage(null);
+                  }}
+                  aria-label="Delete image"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-rose-500 px-3.5 text-xs font-semibold text-white transition hover:bg-rose-600"
+                >
+                  <Trash2 size={14} />
+                  <span>Delete</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                aria-label="Close full image preview"
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+              >
+                <X size={18} />
+              </button>
+            </div>
+          </div>
+          <img
+            src={lightboxImage.url}
+            alt={lightboxImage.label}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[82vh] max-w-[92vw] rounded-xl bg-white object-contain shadow-2xl"
+          />
         </div>
       )}
     </div>
