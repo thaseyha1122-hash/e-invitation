@@ -1442,11 +1442,11 @@ function InvitationStudioPanel({
 
       {/* PANEL 3: Sticky Live Preview Canvas */}
       <div
-        className={`space-y-3 lg:sticky lg:top-20 ${
+        className={`min-w-0 w-full space-y-3 lg:sticky lg:top-20 ${
           mobileStudioView === "editor" ? "hidden lg:block" : "block"
         }`}
       >
-        <div className="overflow-hidden rounded-[12px] border border-[#EAECF0] bg-white shadow-[0_2px_10px_rgba(25,25,25,0.03)]">
+        <div className="w-full max-w-full overflow-hidden rounded-[12px] border border-[#EAECF0] bg-white shadow-[0_2px_10px_rgba(25,25,25,0.03)]">
           {/* Single Compact Preview Header & Controls Row — never wraps on desktop */}
           <div className="flex flex-nowrap items-center justify-between gap-2 overflow-x-auto border-b border-[#EAECF0] px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="flex shrink-0 items-center gap-1.5">
