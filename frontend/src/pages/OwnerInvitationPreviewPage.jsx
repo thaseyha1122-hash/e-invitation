@@ -163,6 +163,8 @@ function OwnerInvitationPreviewPage() {
     venueAddressEn: event.venueAddress || sample.venueAddressEn,
     venueAddressKm: event.venueAddress || sample.venueAddressKm,
     mapUrl: event.mapUrl || sample.mapUrl,
+    contactPhone: invitationForm.contactPhone || sample.contactPhone || "",
+    contactTelegram: invitationForm.contactTelegram || sample.contactTelegram || "",
     coverImageUrl: invitationForm.coverImageUrl || sample.coverImageUrl,
     groomImageUrl: invitationForm.groomImageUrl || sample.groomImageUrl,
     brideImageUrl: invitationForm.brideImageUrl || sample.brideImageUrl,

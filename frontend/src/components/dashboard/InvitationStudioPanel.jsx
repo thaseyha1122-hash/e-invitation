@@ -1206,6 +1206,37 @@ function InvitationStudioPanel({
               className={STUDIO_INPUT}
             />
           </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
+              <label className={STUDIO_LABEL}>
+                {previewLang === "km" ? "លេខទូរស័ព្ទទំនាក់ទំនង" : "Contact Phone"}
+              </label>
+              <input
+                type="tel"
+                value={invitationForm.contactPhone || ""}
+                onChange={(e) =>
+                  setInvitationForm((f) => ({ ...f, contactPhone: e.target.value }))
+                }
+                placeholder="+855 12 345 678"
+                className={STUDIO_INPUT}
+              />
+            </div>
+            <div className="min-w-0">
+              <label className={STUDIO_LABEL}>
+                {previewLang === "km" ? "Telegram (@username ឬ URL)" : "Contact Telegram"}
+              </label>
+              <input
+                type="text"
+                value={invitationForm.contactTelegram || ""}
+                onChange={(e) =>
+                  setInvitationForm((f) => ({ ...f, contactTelegram: e.target.value }))
+                }
+                placeholder="@your_username"
+                className={STUDIO_INPUT}
+              />
+            </div>
+          </div>
+
           <ImageUploadSlot
             label="Venue Map Image (optional)"
             imageUrl={invitationForm.venueMapImageUrl}
@@ -2067,6 +2098,10 @@ function InvitationStudioPanel({
                         venueAddressKm:
                           eventEditForm.venueAddress || sampleEmeraldPalaceData.venueAddressKm,
                         mapUrl: eventEditForm.mapUrl || sampleEmeraldPalaceData.mapUrl,
+                        contactPhone:
+                          invitationForm.contactPhone || sampleEmeraldPalaceData.contactPhone,
+                        contactTelegram:
+                          invitationForm.contactTelegram || sampleEmeraldPalaceData.contactTelegram,
                         mapQrImageUrl: invitationForm.mapQrImageUrl || "",
                         coverImageUrl:
                           invitationForm.coverImageUrl || sampleEmeraldPalaceData.coverImageUrl,

@@ -300,7 +300,7 @@ function GuestInvitationsView({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-[#191919] sm:text-2xl">
             Guest Invitations
@@ -310,43 +310,45 @@ function GuestInvitationsView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
           <button
             type="button"
             onClick={() => setShowCsvModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 py-2 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:bg-[#F7F8FA]"
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#EAECF0] bg-white px-4 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:bg-[#F7F8FA]"
           >
             <Upload size={14} /> Import CSV
           </button>
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#E52D43] px-5 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105"
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#E52D43] px-5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#C91F35]"
           >
             <Plus size={15} /> Add Guest
           </button>
         </div>
       </div>
 
-      {/* 5 Overview KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      {/* 5 Overview KPI Cards (balanced on mobile — 5th spans full width) */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
         {[
           { label: "Total Guests", value: stats.total, icon: Users, badge: "bg-[#FFF0F1] text-[#C91F35]" },
           { label: "Sent", value: stats.sent, icon: Send, badge: "bg-sky-50 text-sky-700" },
           { label: "Going", value: stats.confirmed, icon: CheckCircle2, badge: "bg-emerald-50 text-emerald-700" },
           { label: "Pending", value: stats.pending, icon: QrCode, badge: "bg-amber-50 text-amber-700" },
           { label: "Checked In", value: stats.checkedIn, icon: UserCheck, badge: "bg-[#FFF0F1] text-[#C91F35]" },
-        ].map(({ label, value, icon: Icon, badge }) => (
+        ].map(({ label, value, icon: Icon, badge }, idx) => (
           <div
             key={label}
-            className="flex items-center justify-between rounded-3xl border border-[#EAECF0] bg-white p-4 shadow-[0_6px_20px_rgba(48,36,58,0.03)] transition hover:-translate-y-0.5 hover:border-[#EAECF0] hover:shadow-[0_12px_28px_rgba(48,36,58,0.06)]"
+            className={`flex items-center justify-between rounded-2xl border border-[#EAECF0] bg-white px-4 py-3.5 shadow-[0_2px_10px_rgba(16,24,40,0.03)] transition hover:border-[#D0D5DD] ${
+              idx === 4 ? "col-span-2 lg:col-span-1" : ""
+            }`}
           >
-            <div>
-              <p className="text-xs font-semibold text-[#667085]">{label}</p>
-              <p className="mt-1 font-display text-2xl font-bold text-[#191919]">{value}</p>
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-semibold text-[#667085] sm:text-xs">{label}</p>
+              <p className="mt-0.5 font-display text-2xl font-bold text-[#191919] tabular-nums">{value}</p>
             </div>
-            <span className={`grid size-10 shrink-0 place-items-center rounded-[12px] ${badge}`}>
-              <Icon size={18} />
+            <span className={`grid size-9 shrink-0 place-items-center rounded-xl sm:size-10 ${badge}`}>
+              <Icon size={17} />
             </span>
           </div>
         ))}
@@ -355,32 +357,32 @@ function GuestInvitationsView({
       {/* QR Check-In Verifier */}
       <form
         onSubmit={handleScanCheckIn}
-        className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#EAECF0] bg-gradient-to-r from-[#F7F8FA] to-white p-4"
+        className="flex flex-col gap-3 rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-[0_2px_10px_rgba(16,24,40,0.03)] sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-[#FFF0F1] text-[#C91F35]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FFF0F1] text-[#C91F35]">
             <ScanLine size={18} />
           </span>
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-semibold text-[#191919]">Quick QR Check-In</p>
             <p className="text-xs text-[#667085]">
-              Scan or paste a guest&apos;s code or invite link to check them in.
+              Scan or paste a guest&apos;s code or invite link.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:flex-initial">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <input
             type="text"
             value={scanInput}
             onChange={(e) => setScanInput(e.target.value)}
             placeholder="Paste code or /invite/..."
-            className="w-full rounded-full border border-[#EAECF0] bg-white px-4 py-2 text-xs outline-none focus:border-[#E52D43] sm:w-64"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-[#EAECF0] bg-[#F7F8FA] px-3.5 text-xs outline-none transition focus:border-[#E52D43] focus:bg-white sm:w-64"
           />
           <button
             type="submit"
             disabled={checkingIn}
-            className="rounded-full bg-[#E52D43] px-5 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-105 disabled:opacity-60"
+            className="h-10 shrink-0 rounded-xl bg-[#E52D43] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#C91F35] disabled:opacity-60"
           >
             {checkingIn ? "Checking..." : "Check In"}
           </button>
@@ -388,9 +390,9 @@ function GuestInvitationsView({
       </form>
 
       {/* Guest Table Card with Integrated Toolbar */}
-      <div className="overflow-hidden rounded-3xl border border-[#EAECF0] bg-white shadow-[0_6px_24px_rgba(48,36,58,0.03)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECF0] p-4">
-          <div className="relative">
+      <div className="overflow-hidden rounded-2xl border border-[#EAECF0] bg-white shadow-[0_2px_12px_rgba(16,24,40,0.03)]">
+        <div className="flex flex-col gap-2.5 border-b border-[#EAECF0] p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+          <div className="relative w-full sm:w-64">
             <Search
               size={14}
               className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#667085]"
@@ -403,18 +405,18 @@ function GuestInvitationsView({
                 setPage(1);
               }}
               placeholder="Search name, phone, code..."
-              className="w-64 rounded-full border border-[#EAECF0] bg-[#F7F8FA] py-2 pl-9 pr-4 text-xs outline-none focus:border-[#E52D43] focus:bg-white"
+              className="h-10 w-full rounded-xl border border-[#EAECF0] bg-[#F7F8FA] pl-9 pr-4 text-xs outline-none transition focus:border-[#E52D43] focus:bg-white"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
             <select
               value={groupFilter}
               onChange={(e) => {
                 setGroupFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-full border border-[#EAECF0] bg-white px-3.5 py-2 text-xs font-medium text-[#191919]"
+              className="h-10 w-full rounded-xl border border-[#EAECF0] bg-white px-3 text-xs font-medium text-[#191919] outline-none focus:border-[#E52D43] sm:w-auto"
             >
               <option value="ALL">All Groups</option>
               {GROUP_OPTIONS.map((grp) => (
@@ -430,7 +432,7 @@ function GuestInvitationsView({
                 setRsvpFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-full border border-[#EAECF0] bg-white px-3.5 py-2 text-xs font-medium text-[#191919]"
+              className="h-10 w-full rounded-xl border border-[#EAECF0] bg-white px-3 text-xs font-medium text-[#191919] outline-none focus:border-[#E52D43] sm:w-auto"
             >
               <option value="ALL">All Replies</option>
               <option value="ATTENDING">Going</option>

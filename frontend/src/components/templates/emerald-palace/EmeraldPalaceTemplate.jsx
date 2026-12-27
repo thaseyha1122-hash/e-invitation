@@ -1353,23 +1353,6 @@ function EmeraldPalaceTemplate({
               embedded ? "relative h-full min-h-[792px] w-full" : "relative min-h-screen w-full"
             } mx-auto flex max-w-[480px] items-center justify-center overflow-hidden shadow-2xl`}
             style={{ backgroundColor: primaryHex }}
-            onWheel={(e) => {
-              if (e.deltaY > 24 && !gatesOpening) handleOpenGates();
-            }}
-            onTouchStart={(e) => {
-              touchStartYRef.current = e.touches[0]?.clientY ?? null;
-            }}
-            onTouchMove={(e) => {
-              if (touchStartYRef.current == null || gatesOpening) return;
-              const currentY = e.touches[0]?.clientY ?? touchStartYRef.current;
-              if (touchStartYRef.current - currentY > 36) {
-                touchStartYRef.current = null;
-                handleOpenGates();
-              }
-            }}
-            onTouchEnd={() => {
-              touchStartYRef.current = null;
-            }}
           >
             {/* Rich Royal Sanctuary Backdrop Revealed Behind Sliding Doors */}
             <div

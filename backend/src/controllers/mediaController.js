@@ -110,3 +110,56 @@ export const deleteMedia = asyncHandler(async (req, res) => {
   await prisma.media.delete({ where: { id: existing.id } });
   res.json({ success: true, message: "Media deleted" });
 });
+
+function isAllowedProxyHost(parsedUrl) {
+  if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") return false;
+  const host = parsedUrl.hostname.toLowerCase();
+
+  // Always allow the configured Cloudflare R2 public URL host
+  if (env.r2.publicUrl) {
+    try {
+      const r2Host = new URL(env.r2.publicUrl).hostname.toLowerCase();
+      if (host === r2Host) return true;
+    } catch {
+      // ignore invalid R2_PUBLIC_URL
+    }
+  }
+
+  return host.endsWith(".r2.dev") || host.endsWith(".r2.cloudflarestorage.com");
+}
+
+export const proxyMediaImage = asyncHandler(async (req, res) => {
+  const rawUrl = String(req.query.url || "").trim();
+  if (!rawUrl) {
+    throw new ApiError(400, "Missing url parameter");
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new ApiError(400, "Invalid image URL");
+  }
+
+  if (!isAllowedProxyHost(parsed)) {
+    throw new ApiError(403, "Image host is not allowed");
+  }
+
+  const upstream = await fetch(parsed.toString());
+  if (!upstream.ok) {
+    throw new ApiError(upstream.status, "Unable to fetch image");
+  }
+
+  const contentType = upstream.headers.get("content-type") || "image/jpeg";
+  if (!contentType.startsWith("image/")) {
+    throw new ApiError(400, "Proxied resource is not an image");
+  }
+
+  const arrayBuffer = await upstream.arrayBuffer();
+  res.set({
+    "Content-Type": contentType,
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "public, max-age=86400",
+  });
+  res.send(Buffer.from(arrayBuffer));
+});

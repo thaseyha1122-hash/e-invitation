@@ -290,15 +290,25 @@ function GuestTicketModal({
   const [savedTicketCover, setSavedTicketCover] = useState(
     custom.ticketCoverImageUrl || ""
   );
+  const [coverPosY, setCoverPosY] = useState(
+    typeof custom.ticketCoverPosY === "number" ? custom.ticketCoverPosY : 22
+  );
+  const [coverZoom, setCoverZoom] = useState(
+    typeof custom.ticketCoverZoom === "number" ? custom.ticketCoverZoom : 1
+  );
 
   useEffect(() => {
     setSavedTicketCover(custom.ticketCoverImageUrl || "");
-  }, [custom.ticketCoverImageUrl, event?.id]);
+    setCoverPosY(typeof custom.ticketCoverPosY === "number" ? custom.ticketCoverPosY : 22);
+    setCoverZoom(typeof custom.ticketCoverZoom === "number" ? custom.ticketCoverZoom : 1);
+  }, [custom.ticketCoverImageUrl, custom.ticketCoverPosY, custom.ticketCoverZoom, event?.id]);
 
   const coverImage = savedTicketCover || defaultCoverImage;
   const isCustomCover = Boolean(savedTicketCover);
 
-  const persistTicketCover = async (nextUrl) => {
+  const persistTicketCover = async (nextUrl, extra = {}) => {
+    const nextPosY = extra.posY !== undefined ? extra.posY : coverPosY;
+    const nextZoom = extra.zoom !== undefined ? extra.zoom : coverZoom;
     if (!invitation?.id) {
       setSavedTicketCover(nextUrl || "");
       return true;
@@ -306,7 +316,9 @@ function GuestTicketModal({
 
     const updatedCustomData = {
       ...custom,
-      ticketCoverImageUrl: nextUrl || null,
+      ticketCoverImageUrl: nextUrl !== undefined ? nextUrl || null : savedTicketCover || null,
+      ticketCoverPosY: nextPosY,
+      ticketCoverZoom: nextZoom,
     };
 
     const res = await apiRequest(`/invitations/${invitation.id}`, {
@@ -315,10 +327,25 @@ function GuestTicketModal({
     });
 
     if (res?.data && invitation.customDataJson) {
-      invitation.customDataJson.ticketCoverImageUrl = nextUrl || null;
+      invitation.customDataJson.ticketCoverImageUrl = updatedCustomData.ticketCoverImageUrl;
+      invitation.customDataJson.ticketCoverPosY = nextPosY;
+      invitation.customDataJson.ticketCoverZoom = nextZoom;
     }
-    setSavedTicketCover(nextUrl || "");
+    if (nextUrl !== undefined) setSavedTicketCover(nextUrl || "");
     return true;
+  };
+
+  const handleSaveFraming = async () => {
+    setImageError("");
+    setSavingImage(true);
+    try {
+      await persistTicketCover(savedTicketCover, { posY: coverPosY, zoom: coverZoom });
+      onToast?.(isKm ? "បានរក្សាទុកទីតាំងរូបភាព។" : "Saved photo framing.");
+    } catch (err) {
+      setImageError(err.message || t.errSaveUrl);
+    } finally {
+      setSavingImage(false);
+    }
   };
 
   const handleUploadTicketPhoto = async (file) => {
@@ -476,28 +503,54 @@ function GuestTicketModal({
       ctx.fillStyle = theme.cardBg;
       ctx.fillRect(0, 0, width, height);
 
-      // Cover Image area
+      // Cover Image area (falls back to same-origin proxy if R2 lacks CORS headers)
       const coverH = 320;
       if (coverImage) {
-        try {
-          const img = new Image();
-          img.crossOrigin = "anonymous";
-          await new Promise((resolve, reject) => {
-            img.onload = resolve;
+        const loadCanvasImage = (src) =>
+          new Promise((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => resolve(img);
             img.onerror = reject;
-            img.src = coverImage;
+            img.src = src;
           });
-          const scale = Math.max(width / img.width, coverH / img.height);
-          const drawW = img.width * scale;
-          const drawH = img.height * scale;
-          ctx.drawImage(img, (width - drawW) / 2, (coverH - drawH) / 2, drawW, drawH);
+
+        let loadedImg = null;
+        try {
+          loadedImg = await loadCanvasImage(coverImage);
+        } catch {
+          if (/^https?:\/\//i.test(coverImage)) {
+            try {
+              const proxyUrl = `${API_BASE_URL}/media/proxy?url=${encodeURIComponent(coverImage)}`;
+              loadedImg = await loadCanvasImage(proxyUrl);
+            } catch {
+              loadedImg = null;
+            }
+          }
+        }
+
+        if (loadedImg) {
+          const baseScale = Math.max(width / loadedImg.width, coverH / loadedImg.height);
+          const scale = baseScale * coverZoom;
+          const drawW = loadedImg.width * scale;
+          const drawH = loadedImg.height * scale;
+          const posFractionY = Math.max(0, Math.min(1, coverPosY / 100));
+          const drawX = (width - drawW) / 2;
+          const drawY = (coverH - drawH) * posFractionY;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, width, coverH);
+          ctx.clip();
+          ctx.drawImage(loadedImg, drawX, drawY, drawW, drawH);
+          ctx.restore();
 
           const grad = ctx.createLinearGradient(0, coverH - 100, 0, coverH);
           grad.addColorStop(0, `rgba(${theme.fadeRgb},0)`);
           grad.addColorStop(1, `rgba(${theme.fadeRgb},1)`);
           ctx.fillStyle = grad;
           ctx.fillRect(0, coverH - 100, width, 100);
-        } catch {
+        } else {
           ctx.fillStyle = primaryColor;
           ctx.fillRect(0, 0, width, coverH);
         }
@@ -656,14 +709,19 @@ function GuestTicketModal({
 
           {/* Top Cover Image */}
           <div
-            className="group relative h-36 w-full overflow-hidden"
+            className="group relative h-44 w-full overflow-hidden"
             style={{ backgroundColor: primaryColor }}
           >
             {coverImage && (
               <img
                 src={coverImage}
                 alt={eventLabel}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                style={{
+                  objectPosition: `50% ${coverPosY}%`,
+                  transform: `scale(${coverZoom})`,
+                  transformOrigin: `50% ${coverPosY}%`,
+                }}
+                className="h-full w-full object-cover transition-[object-position,transform] duration-150"
               />
             )}
             <div
@@ -761,6 +819,77 @@ function GuestTicketModal({
                 >
                   <Check size={12} />
                   <span>{t.save}</span>
+                </button>
+              </div>
+
+              {/* Photo Framing Controls (Position + Zoom) */}
+              <div className="mt-3 space-y-2.5 border-t border-[#EAECF0] pt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-[#344054]">
+                    {isKm ? "សារេទីតាំងរូបភាព" : "Adjust Photo Fit"}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {[
+                      { label: isKm ? "លើ" : "Top", value: 10 },
+                      { label: isKm ? "កណ្តាល" : "Center", value: 50 },
+                      { label: isKm ? "ក្រោម" : "Bottom", value: 90 },
+                    ].map((preset) => (
+                      <button
+                        key={preset.value}
+                        type="button"
+                        onClick={() => setCoverPosY(preset.value)}
+                        className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition ${
+                          Math.abs(coverPosY - preset.value) <= 5
+                            ? "bg-[#E52D43] text-white"
+                            : "border border-[#D0D5DD] bg-white text-[#475467] hover:border-[#191919]"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-[10px] font-medium text-[#667085]">
+                    <span>{isKm ? "ទីតាំង លើ ↔ ក្រោម" : "Position (Up / Down)"}</span>
+                    <span className="tabular-nums">{coverPosY}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={coverPosY}
+                    onChange={(e) => setCoverPosY(Number(e.target.value))}
+                    className="mt-1 h-1.5 w-full cursor-pointer accent-[#E52D43]"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-[10px] font-medium text-[#667085]">
+                    <span>{isKm ? "ពង្រីក / បង្រួម" : "Zoom"}</span>
+                    <span className="tabular-nums">{coverZoom.toFixed(2)}×</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={2}
+                    step={0.05}
+                    value={coverZoom}
+                    onChange={(e) => setCoverZoom(Number(e.target.value))}
+                    className="mt-1 h-1.5 w-full cursor-pointer accent-[#E52D43]"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  disabled={savingImage}
+                  onClick={handleSaveFraming}
+                  className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-[#E52D43]/40 bg-[#FFF0F1] text-[11px] font-semibold text-[#C91F35] transition hover:bg-[#E52D43] hover:text-white disabled:opacity-60"
+                >
+                  <Check size={12} />
+                  <span>{isKm ? "រក្សាទុកទីតាំង" : "Save Framing"}</span>
                 </button>
               </div>
 
