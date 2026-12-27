@@ -1902,7 +1902,11 @@ function InvitationStudioPanel({
                         primaryColor: invitationForm.primaryColor || undefined,
                         accentColor: invitationForm.accentColor || undefined,
                         eventTitleEn: eventEditForm.title || event.title || "",
-                        eventTitleKm: eventEditForm.titleKm || event.titleKm || "",
+                        eventTitleKm:
+                          eventEditForm.titleKm ||
+                          event.titleKm ||
+                          sampleEmeraldPalaceData.eventTitleKm ||
+                          "សិរីមង្គលអាពាហ៍ពិពាហ៍",
                         hostPrefixEn: invitationForm.hostPrefixEn || "",
                         hostPrefixKm: invitationForm.hostPrefixKm || "",
                         coupleEn:
@@ -2045,7 +2049,11 @@ function InvitationStudioPanel({
                         primaryColor: invitationForm.primaryColor || undefined,
                         accentColor: invitationForm.accentColor || undefined,
                         eventTitleEn: eventEditForm.title || event.title || "",
-                        eventTitleKm: eventEditForm.titleKm || event.titleKm || "",
+                        eventTitleKm:
+                          eventEditForm.titleKm ||
+                          event.titleKm ||
+                          sampleEmeraldPalaceData.eventTitleKm ||
+                          "សិរីមង្គលអាពាហ៍ពិពាហ៍",
                         hostPrefixEn: invitationForm.hostPrefixEn || "",
                         hostPrefixKm: invitationForm.hostPrefixKm || "",
                         coupleEn:
