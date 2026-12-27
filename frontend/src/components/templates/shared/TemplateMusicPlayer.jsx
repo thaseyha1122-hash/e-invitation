@@ -84,7 +84,32 @@ function TemplateMusicPlayer({
   );
 
   useEffect(() => {
-    return () => clearFade();
+    const audio = audioRef.current;
+
+    const pauseImmediately = () => {
+      clearFade();
+      if (audio && !audio.paused) {
+        audio.pause();
+        setPlaying(false);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        pauseImmediately();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", pauseImmediately);
+    window.addEventListener("beforeunload", pauseImmediately);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", pauseImmediately);
+      window.removeEventListener("beforeunload", pauseImmediately);
+      pauseImmediately();
+    };
   }, [clearFade]);
 
   useEffect(() => {

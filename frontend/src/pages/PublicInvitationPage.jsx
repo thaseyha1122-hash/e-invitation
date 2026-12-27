@@ -319,8 +319,8 @@ function PublicInvitationPage() {
         />
       )}
 
-      {/* Luxury Perforated Guest Entry Pass QR — appears cleanly after RSVP (or if already checked in) */}
-      {guestInfo && (hasRsvped || guestInfo.checkedInAt) && (
+      {/* Luxury Perforated Guest Entry Pass QR — always visible at bottom of personal /invite/:token links */}
+      {guestInfo && (
         <section
           id="guest-entry-pass"
           className="mx-auto w-full max-w-[480px] px-5 pb-16 pt-8"

@@ -296,19 +296,31 @@ function GuestTicketModal({
   const [coverZoom, setCoverZoom] = useState(
     typeof custom.ticketCoverZoom === "number" ? custom.ticketCoverZoom : 1
   );
+  const [coverMode, setCoverMode] = useState(
+    custom.ticketCoverMode === "full" ? "full" : "header"
+  );
 
   useEffect(() => {
     setSavedTicketCover(custom.ticketCoverImageUrl || "");
     setCoverPosY(typeof custom.ticketCoverPosY === "number" ? custom.ticketCoverPosY : 22);
     setCoverZoom(typeof custom.ticketCoverZoom === "number" ? custom.ticketCoverZoom : 1);
-  }, [custom.ticketCoverImageUrl, custom.ticketCoverPosY, custom.ticketCoverZoom, event?.id]);
+    setCoverMode(custom.ticketCoverMode === "full" ? "full" : "header");
+  }, [
+    custom.ticketCoverImageUrl,
+    custom.ticketCoverPosY,
+    custom.ticketCoverZoom,
+    custom.ticketCoverMode,
+    event?.id,
+  ]);
 
   const coverImage = savedTicketCover || defaultCoverImage;
   const isCustomCover = Boolean(savedTicketCover);
+  const isFullBg = coverMode === "full" && Boolean(coverImage);
 
   const persistTicketCover = async (nextUrl, extra = {}) => {
     const nextPosY = extra.posY !== undefined ? extra.posY : coverPosY;
     const nextZoom = extra.zoom !== undefined ? extra.zoom : coverZoom;
+    const nextMode = extra.mode !== undefined ? extra.mode : coverMode;
     if (!invitation?.id) {
       setSavedTicketCover(nextUrl || "");
       return true;
@@ -319,6 +331,7 @@ function GuestTicketModal({
       ticketCoverImageUrl: nextUrl !== undefined ? nextUrl || null : savedTicketCover || null,
       ticketCoverPosY: nextPosY,
       ticketCoverZoom: nextZoom,
+      ticketCoverMode: nextMode,
     };
 
     const res = await apiRequest(`/invitations/${invitation.id}`, {
@@ -330,6 +343,7 @@ function GuestTicketModal({
       invitation.customDataJson.ticketCoverImageUrl = updatedCustomData.ticketCoverImageUrl;
       invitation.customDataJson.ticketCoverPosY = nextPosY;
       invitation.customDataJson.ticketCoverZoom = nextZoom;
+      invitation.customDataJson.ticketCoverMode = nextMode;
     }
     if (nextUrl !== undefined) setSavedTicketCover(nextUrl || "");
     return true;
@@ -339,7 +353,11 @@ function GuestTicketModal({
     setImageError("");
     setSavingImage(true);
     try {
-      await persistTicketCover(savedTicketCover, { posY: coverPosY, zoom: coverZoom });
+      await persistTicketCover(savedTicketCover, {
+        posY: coverPosY,
+        zoom: coverZoom,
+        mode: coverMode,
+      });
       onToast?.(isKm ? "បានរក្សាទុកទីតាំងរូបភាព។" : "Saved photo framing.");
     } catch (err) {
       setImageError(err.message || t.errSaveUrl);
@@ -530,26 +548,36 @@ function GuestTicketModal({
         }
 
         if (loadedImg) {
-          const baseScale = Math.max(width / loadedImg.width, coverH / loadedImg.height);
+          const drawHBox = isFullBg ? height : coverH;
+          const baseScale = Math.max(width / loadedImg.width, drawHBox / loadedImg.height);
           const scale = baseScale * coverZoom;
           const drawW = loadedImg.width * scale;
           const drawH = loadedImg.height * scale;
           const posFractionY = Math.max(0, Math.min(1, coverPosY / 100));
           const drawX = (width - drawW) / 2;
-          const drawY = (coverH - drawH) * posFractionY;
+          const drawY = (drawHBox - drawH) * posFractionY;
 
           ctx.save();
           ctx.beginPath();
-          ctx.rect(0, 0, width, coverH);
+          ctx.rect(0, 0, width, drawHBox);
           ctx.clip();
           ctx.drawImage(loadedImg, drawX, drawY, drawW, drawH);
           ctx.restore();
 
-          const grad = ctx.createLinearGradient(0, coverH - 100, 0, coverH);
-          grad.addColorStop(0, `rgba(${theme.fadeRgb},0)`);
-          grad.addColorStop(1, `rgba(${theme.fadeRgb},1)`);
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, coverH - 100, width, 100);
+          if (isFullBg) {
+            const veil = ctx.createLinearGradient(0, 0, 0, height);
+            veil.addColorStop(0, "rgba(0,0,0,0.42)");
+            veil.addColorStop(0.45, "rgba(0,0,0,0.58)");
+            veil.addColorStop(1, "rgba(0,0,0,0.74)");
+            ctx.fillStyle = veil;
+            ctx.fillRect(0, 0, width, height);
+          } else {
+            const grad = ctx.createLinearGradient(0, coverH - 100, 0, coverH);
+            grad.addColorStop(0, `rgba(${theme.fadeRgb},0)`);
+            grad.addColorStop(1, `rgba(${theme.fadeRgb},1)`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, coverH - 100, width, 100);
+          }
         } else {
           ctx.fillStyle = primaryColor;
           ctx.fillRect(0, 0, width, coverH);
@@ -707,12 +735,37 @@ function GuestTicketModal({
             style={{ borderColor: theme.innerBorder }}
           />
 
-          {/* Top Cover Image */}
+          {/* Full Background Photo Layer (when Full Background mode is active) */}
+          {isFullBg && (
+            <>
+              <img
+                src={coverImage}
+                alt=""
+                aria-hidden="true"
+                style={{
+                  objectPosition: `50% ${coverPosY}%`,
+                  transform: `scale(${coverZoom})`,
+                  transformOrigin: `50% ${coverPosY}%`,
+                }}
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-[object-position,transform] duration-150"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(180deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.58) 50%, rgba(0,0,0,0.74) 100%)",
+                }}
+              />
+            </>
+          )}
+
+          {/* Top Cover Image (or compact control bar when Full Background mode is active) */}
           <div
-            className="group relative h-44 w-full overflow-hidden"
-            style={{ backgroundColor: primaryColor }}
+            className={`group relative w-full overflow-hidden ${isFullBg ? "h-16" : "h-44"}`}
+            style={{ backgroundColor: isFullBg ? "transparent" : primaryColor }}
           >
-            {coverImage && (
+            {!isFullBg && coverImage && (
               <img
                 src={coverImage}
                 alt={eventLabel}
@@ -724,12 +777,14 @@ function GuestTicketModal({
                 className="h-full w-full object-cover transition-[object-position,transform] duration-150"
               />
             )}
-            <div
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-16"
-              style={{
-                background: `linear-gradient(to top, rgba(${theme.fadeRgb},1), rgba(${theme.fadeRgb},0))`,
-              }}
-            />
+            {!isFullBg && (
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-16"
+                style={{
+                  background: `linear-gradient(to top, rgba(${theme.fadeRgb},1), rgba(${theme.fadeRgb},0))`,
+                }}
+              />
+            )}
 
             {/* Clean Change Photo Pill */}
             <button
@@ -822,8 +877,33 @@ function GuestTicketModal({
                 </button>
               </div>
 
-              {/* Photo Framing Controls (Position + Zoom) */}
+              {/* Photo Layout Mode + Framing Controls */}
               <div className="mt-3 space-y-2.5 border-t border-[#EAECF0] pt-3">
+                <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[#EAECF0]/60 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setCoverMode("header")}
+                    className={`rounded-md py-1.5 text-[11px] font-semibold transition ${
+                      coverMode === "header"
+                        ? "bg-white text-[#191919] shadow-xs"
+                        : "text-[#667085] hover:text-[#191919]"
+                    }`}
+                  >
+                    {isKm ? "រូបនៅខាងលើ" : "Header Photo"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCoverMode("full")}
+                    className={`rounded-md py-1.5 text-[11px] font-semibold transition ${
+                      coverMode === "full"
+                        ? "bg-white text-[#191919] shadow-xs"
+                        : "text-[#667085] hover:text-[#191919]"
+                    }`}
+                  >
+                    {isKm ? "ផ្ទៃខាងក្រោយពេញ" : "Full Background"}
+                  </button>
+                </div>
+
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold text-[#344054]">
                     {isKm ? "សារេទីតាំងរូបភាព" : "Adjust Photo Fit"}
@@ -909,24 +989,33 @@ function GuestTicketModal({
                 fontFamily: isKm
                   ? theme.khmerHeadingFont
                   : '"Cormorant Garamond", Georgia, serif',
-                color: theme.titleColor,
+                color: isFullBg ? "#F5DC9B" : theme.titleColor,
               }}
             >
               {eventLabel}
             </p>
             <p
               className="mt-2 text-sm font-bold"
-              style={{ color: theme.textPrimary, fontFamily: theme.khmerBodyFont }}
+              style={{
+                color: isFullBg ? "#FFFFFF" : theme.textPrimary,
+                fontFamily: theme.khmerBodyFont,
+              }}
             >
               {dateKm}
             </p>
             {event?.startTime && (
-              <p className="mt-0.5 text-xs font-semibold" style={{ color: theme.titleColor }}>
+              <p
+                className="mt-0.5 text-xs font-semibold"
+                style={{ color: isFullBg ? "#F5DC9B" : theme.titleColor }}
+              >
                 {t.timePrefix} {event.startTime}
               </p>
             )}
             {dateEn && (
-              <p className="mt-0.5 text-[11px]" style={{ color: theme.textMuted }}>
+              <p
+                className="mt-0.5 text-[11px]"
+                style={{ color: isFullBg ? "rgba(255,255,255,0.82)" : theme.textMuted }}
+              >
                 {dateEn}
               </p>
             )}

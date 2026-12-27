@@ -38,7 +38,7 @@
           "value": ".*(TelegramBot|facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|Discordbot|Slackbot|Pinterest|SkypeUriPreview).*"
         }
       ],
-      "destination": "/api/og/invite/:token"
+      "destination": "/api/index.js"
     },
     {
       "source": "/i/:slug",
@@ -49,7 +49,7 @@
           "value": ".*(TelegramBot|facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|Discordbot|Slackbot|Pinterest|SkypeUriPreview).*"
         }
       ],
-      "destination": "/api/og/i/:slug"
+      "destination": "/api/index.js"
     },
     {
       "source": "/((?!api/).*)",

@@ -159,7 +159,7 @@ function renderOgHtml({ title, description, imageUrl, canonicalUrl }) {
 </html>`;
 }
 
-app.get("/api/og/invite/:token", async (req, res) => {
+app.get(["/api/og/invite/:token", "/invite/:token"], async (req, res) => {
   const token = String(req.params.token || "").trim();
   const origin = `${req.protocol}://${req.get("host")}`;
   const canonicalUrl = `${origin}/invite/${encodeURIComponent(token)}`;
@@ -238,7 +238,7 @@ app.get("/api/og/invite/:token", async (req, res) => {
   }
 });
 
-app.get("/api/og/i/:slug", async (req, res) => {
+app.get(["/api/og/i/:slug", "/i/:slug"], async (req, res) => {
   const slug = String(req.params.slug || "").trim();
   const origin = `${req.protocol}://${req.get("host")}`;
   const canonicalUrl = `${origin}/i/${encodeURIComponent(slug)}`;
