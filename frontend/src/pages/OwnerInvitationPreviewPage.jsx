@@ -164,6 +164,8 @@ function OwnerInvitationPreviewPage() {
     venueAddressKm: event.venueAddress || sample.venueAddressKm,
     mapUrl: event.mapUrl || sample.mapUrl,
     coverImageUrl: invitationForm.coverImageUrl || sample.coverImageUrl,
+    groomImageUrl: invitationForm.groomImageUrl || sample.groomImageUrl,
+    brideImageUrl: invitationForm.brideImageUrl || sample.brideImageUrl,
     khqrUsdUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
     khqrKhrUrl: invitationForm.khqrKhrUrl || "",
     schedule:

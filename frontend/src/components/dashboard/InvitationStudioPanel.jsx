@@ -357,6 +357,10 @@ function InvitationStudioPanel({
         setInvitationForm((f) => ({ ...f, coverImageUrl: uploaded.url }));
       } else if (stateKey === "BACKGROUND") {
         setInvitationForm((f) => ({ ...f, backgroundImageUrl: uploaded.url }));
+      } else if (stateKey === "GROOM_PHOTO") {
+        setInvitationForm((f) => ({ ...f, groomImageUrl: uploaded.url }));
+      } else if (stateKey === "BRIDE_PHOTO") {
+        setInvitationForm((f) => ({ ...f, brideImageUrl: uploaded.url }));
       } else if (stateKey === "VENUE_MAP") {
         setInvitationForm((f) => ({ ...f, venueMapImageUrl: uploaded.url }));
       } else if (stateKey === "MAP_QR") {
@@ -825,6 +829,29 @@ function InvitationStudioPanel({
                     className={`${STUDIO_INPUT} resize-y leading-relaxed`}
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-2">
+                <ImageUploadSlot
+                  label={previewLang === "km" ? "រូបថតកូនប្រុស" : "Groom Photo"}
+                  imageUrl={invitationForm.groomImageUrl}
+                  uploading={uploadingPurpose === "GROOM_PHOTO"}
+                  onUpload={(e) => handleUpload(e, "GROOM_PHOTO", "AVATAR")}
+                  onRemove={() => setInvitationForm((f) => ({ ...f, groomImageUrl: "" }))}
+                  onPreview={(url, title, removeFn) =>
+                    setLightboxImage({ url, label: title, onDelete: removeFn })
+                  }
+                />
+                <ImageUploadSlot
+                  label={previewLang === "km" ? "រូបថតកូនស្រី" : "Bride Photo"}
+                  imageUrl={invitationForm.brideImageUrl}
+                  uploading={uploadingPurpose === "BRIDE_PHOTO"}
+                  onUpload={(e) => handleUpload(e, "BRIDE_PHOTO", "AVATAR")}
+                  onRemove={() => setInvitationForm((f) => ({ ...f, brideImageUrl: "" }))}
+                  onPreview={(url, title, removeFn) =>
+                    setLightboxImage({ url, label: title, onDelete: removeFn })
+                  }
+                />
               </div>
             </div>
           )}
@@ -1920,6 +1947,10 @@ function InvitationStudioPanel({
                         mapQrImageUrl: invitationForm.mapQrImageUrl || "",
                         coverImageUrl:
                           invitationForm.coverImageUrl || sampleEmeraldPalaceData.coverImageUrl,
+                        groomImageUrl:
+                          invitationForm.groomImageUrl || sampleEmeraldPalaceData.groomImageUrl,
+                        brideImageUrl:
+                          invitationForm.brideImageUrl || sampleEmeraldPalaceData.brideImageUrl,
                         schedule:
                           (invitationForm.agenda || []).length > 0
                             ? invitationForm.agenda.map((item) => ({
