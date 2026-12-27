@@ -197,6 +197,8 @@ app.get(["/api/og/invite/:token", "/invite/:token"], async (req, res) => {
       invitation?.event?.title ||
       "Digital Invitation";
     const imageUrl =
+      custom.ticketPreviewUrls?.[token] ||
+      custom.ticketPreviewImageUrl ||
       custom.ticketCoverImageUrl ||
       custom.coverImageUrl ||
       invitation?.event?.media?.[0]?.url ||
@@ -266,6 +268,7 @@ app.get(["/api/og/i/:slug", "/i/:slug"], async (req, res) => {
       invitation?.event?.title ||
       "LIKHiT DIGITAL — Digital Invitation";
     const imageUrl =
+      custom.ticketPreviewImageUrl ||
       custom.ticketCoverImageUrl ||
       custom.coverImageUrl ||
       invitation?.event?.media?.[0]?.url ||

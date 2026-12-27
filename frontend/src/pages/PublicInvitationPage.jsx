@@ -103,9 +103,34 @@ function PublicInvitationPage() {
   const custom = invitation.customDataJson || {};
   const theme = invitation.themeOverridesJson || {};
   const event = invitation.event || {};
-  const galleryMedia = (event.media || []).filter(
-    (m) => m.purpose === "GALLERY" || m.purpose === "COVER"
-  );
+  const rawGalleryMedia = (event.media || []).filter((m) => m.purpose === "GALLERY");
+  const fallbackGalleryMedia =
+    rawGalleryMedia.length > 0
+      ? rawGalleryMedia
+      : (event.media || []).filter((m) => m.purpose === "COVER");
+  const savedGalleryOrder = Array.isArray(custom.galleryImages) ? custom.galleryImages : [];
+  const galleryMedia =
+    savedGalleryOrder.length > 0
+      ? (() => {
+          const byUrl = new Map(fallbackGalleryMedia.map((m) => [m.url, m]));
+          const ordered = [];
+          const seen = new Set();
+          for (const url of savedGalleryOrder) {
+            const item = byUrl.get(url);
+            if (item && !seen.has(item.url)) {
+              ordered.push(item);
+              seen.add(item.url);
+            }
+          }
+          for (const item of fallbackGalleryMedia) {
+            if (!seen.has(item.url)) {
+              ordered.push(item);
+              seen.add(item.url);
+            }
+          }
+          return ordered;
+        })()
+      : fallbackGalleryMedia;
   const defaultLanguage = invitation.language === "EN" ? "en" : "km";
   const targetSlug = invitation.slug || slug;
 

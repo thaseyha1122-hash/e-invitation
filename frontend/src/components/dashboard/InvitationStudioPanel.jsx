@@ -395,6 +395,42 @@ function InvitationStudioPanel({
     };
   }, [currentSaveSnapshot, event?.id, onSaveStudio]);
 
+  const orderedGalleryMedia = useMemo(() => {
+    const raw = eventMedia.filter((m) => m.purpose === "GALLERY");
+    const savedOrder = Array.isArray(invitationForm.galleryImages)
+      ? invitationForm.galleryImages
+      : [];
+    if (savedOrder.length === 0) return raw;
+    const byUrl = new Map(raw.map((m) => [m.url, m]));
+    const ordered = [];
+    const seen = new Set();
+    for (const url of savedOrder) {
+      const item = byUrl.get(url);
+      if (item && !seen.has(item.url)) {
+        ordered.push(item);
+        seen.add(item.url);
+      }
+    }
+    for (const item of raw) {
+      if (!seen.has(item.url)) {
+        ordered.push(item);
+        seen.add(item.url);
+      }
+    }
+    return ordered;
+  }, [eventMedia, invitationForm.galleryImages]);
+
+  const moveGalleryPhoto = (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= orderedGalleryMedia.length) return;
+    const next = [...orderedGalleryMedia];
+    [next[index], next[target]] = [next[target], next[index]];
+    setInvitationForm((f) => ({
+      ...f,
+      galleryImages: next.map((item) => item.url),
+    }));
+  };
+
   const handleUpload = async (e, stateKey, uploadPurpose) => {
     const file = e.target.files?.[0];
     if (!file || !onUploadMedia) return;
@@ -1295,24 +1331,31 @@ function InvitationStudioPanel({
             />
           </label>
 
-          {(() => {
-            const galleryItems = eventMedia.filter((m) => m.purpose === "GALLERY");
-            if (galleryItems.length === 0) return null;
-            return (
+          {orderedGalleryMedia.length > 0 && (
+            <div className="space-y-1.5">
               <div className="grid grid-cols-3 gap-2">
-                {galleryItems.map((m) => (
-                  <div key={m.id} className="group relative overflow-hidden rounded-lg border bg-white">
+                {orderedGalleryMedia.map((m, idx) => (
+                  <div
+                    key={m.id}
+                    className="group relative overflow-hidden rounded-lg border border-[#EAECF0] bg-white"
+                  >
                     <button
                       type="button"
                       onClick={() =>
                         setLightboxImage({
                           url: m.url,
-                          label: m.fileName || "Gallery Photo",
-                          onDelete: () => onDeleteMedia?.(m.id),
+                          label: m.fileName || `Gallery Photo #${idx + 1}`,
+                          onDelete: () => {
+                            onDeleteMedia?.(m.id);
+                            setInvitationForm((f) => ({
+                              ...f,
+                              galleryImages: (f.galleryImages || []).filter((u) => u !== m.url),
+                            }));
+                          },
                         })
                       }
                       title="View full image"
-                      className="block h-16 w-full cursor-zoom-in focus:outline-none"
+                      className="relative block h-16 w-full cursor-zoom-in focus:outline-none"
                     >
                       <img
                         src={m.url}
@@ -1321,23 +1364,60 @@ function InvitationStudioPanel({
                         decoding="async"
                         className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
                       />
+                      <span
+                        className={`absolute left-1 top-1 rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                          idx % 3 === 0
+                            ? "bg-[#E52D43] text-white"
+                            : "bg-black/65 text-white"
+                        }`}
+                      >
+                        #{idx + 1}
+                        {idx % 3 === 0 ? " Hero" : ""}
+                      </span>
                     </button>
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         onDeleteMedia?.(m.id);
+                        setInvitationForm((f) => ({
+                          ...f,
+                          galleryImages: (f.galleryImages || []).filter((u) => u !== m.url),
+                        }));
                       }}
                       aria-label="Delete image"
                       className="absolute right-1 top-1 rounded bg-white/90 p-1 text-rose-600 shadow-xs transition hover:bg-rose-50"
                     >
                       <Trash2 size={11} />
                     </button>
+                    <div className="flex items-center justify-between border-t border-[#EAECF0] bg-[#F9FAFB] px-1 py-0.5">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveGalleryPhoto(idx, -1)}
+                        aria-label={`Move photo ${idx + 1} earlier`}
+                        className="grid h-5 flex-1 place-items-center rounded text-[11px] font-bold text-[#344054] transition hover:bg-white disabled:opacity-30"
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === orderedGalleryMedia.length - 1}
+                        onClick={() => moveGalleryPhoto(idx, 1)}
+                        aria-label={`Move photo ${idx + 1} later`}
+                        className="grid h-5 flex-1 place-items-center rounded text-[11px] font-bold text-[#344054] transition hover:bg-white disabled:opacity-30"
+                      >
+                        →
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
-            );
-          })()}
+              <p className="text-[10.5px] text-[#667085]">
+                Use ← → to reorder live. Photos #1, #4... display as wide Hero shots.
+              </p>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2.5">
             <ImageUploadSlot
@@ -2118,10 +2198,12 @@ function InvitationStudioPanel({
                               }))
                             : sampleEmeraldPalaceData.schedule,
                         gallery:
-                          eventMedia.filter((m) => m.purpose === "GALLERY").length > 0
-                            ? eventMedia
-                                .filter((m) => m.purpose === "GALLERY")
-                                .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
+                          orderedGalleryMedia.length > 0
+                            ? orderedGalleryMedia.map((m) => ({
+                                id: m.id,
+                                url: m.url,
+                                caption: m.fileName,
+                              }))
                             : sampleEmeraldPalaceData.gallery,
                         khqrImageUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
                         khqrUsdUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
@@ -2178,10 +2260,12 @@ function InvitationStudioPanel({
                               }))
                             : sampleRoyalLavenderData.schedule,
                         gallery:
-                          eventMedia.filter((m) => m.purpose === "GALLERY").length > 0
-                            ? eventMedia
-                                .filter((m) => m.purpose === "GALLERY")
-                                .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
+                          orderedGalleryMedia.length > 0
+                            ? orderedGalleryMedia.map((m) => ({
+                                id: m.id,
+                                url: m.url,
+                                caption: m.fileName,
+                              }))
                             : sampleRoyalLavenderData.gallery,
                         khqrImageUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
                         khqrUsdUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
@@ -2261,10 +2345,12 @@ function InvitationStudioPanel({
                               }))
                             : sampleRoyalAngkorData.schedule,
                         gallery:
-                          eventMedia.filter((m) => m.purpose === "GALLERY").length > 0
-                            ? eventMedia
-                                .filter((m) => m.purpose === "GALLERY")
-                                .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
+                          orderedGalleryMedia.length > 0
+                            ? orderedGalleryMedia.map((m) => ({
+                                id: m.id,
+                                url: m.url,
+                                caption: m.fileName,
+                              }))
                             : sampleRoyalAngkorData.gallery,
                         khqrImageUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
                         khqrUsdUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
@@ -2334,10 +2420,12 @@ function InvitationStudioPanel({
                               }))
                             : sampleScratchOfLoveData.schedule,
                         gallery:
-                          eventMedia.filter((m) => m.purpose === "GALLERY").length > 0
-                            ? eventMedia
-                                .filter((m) => m.purpose === "GALLERY")
-                                .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
+                          orderedGalleryMedia.length > 0
+                            ? orderedGalleryMedia.map((m) => ({
+                                id: m.id,
+                                url: m.url,
+                                caption: m.fileName,
+                              }))
                             : sampleScratchOfLoveData.gallery,
                         khqrImageUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
                         khqrUsdUrl: invitationForm.khqrUsdUrl || invitationForm.khqrImageUrl || "",
@@ -2409,10 +2497,12 @@ function InvitationStudioPanel({
                               }))
                             : sampleTrifoldCardData.schedule,
                         gallery:
-                          eventMedia.filter((m) => m.purpose === "GALLERY").length > 0
-                            ? eventMedia
-                                .filter((m) => m.purpose === "GALLERY")
-                                .map((m) => ({ id: m.id, url: m.url, caption: m.fileName }))
+                          orderedGalleryMedia.length > 0
+                            ? orderedGalleryMedia.map((m) => ({
+                                id: m.id,
+                                url: m.url,
+                                caption: m.fileName,
+                              }))
                             : sampleTrifoldCardData.gallery,
                         wishes: rsvpData?.rsvps || [],
                       }}

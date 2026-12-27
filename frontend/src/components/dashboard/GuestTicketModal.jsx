@@ -588,55 +588,61 @@ function GuestTicketModal({
       }
 
       // Subtle inner gold/theme border frame
-      ctx.strokeStyle = theme.innerBorder;
+      const cTitle = isFullBg ? "#F5DC9B" : theme.titleColor;
+      const cPrimary = isFullBg ? "#FFFFFF" : theme.textPrimary;
+      const cMuted = isFullBg ? "rgba(255,255,255,0.85)" : theme.textMuted;
+      const cDivider = isFullBg ? "rgba(245,220,155,0.55)" : theme.dividerColor;
+      const cBracket = isFullBg ? "#F5DC9B" : theme.qrBracket;
+
+      ctx.strokeStyle = isFullBg ? "rgba(245,220,155,0.45)" : theme.innerBorder;
       ctx.lineWidth = 2;
       ctx.strokeRect(18, 18, width - 36, height - 36);
 
       // Event Title & Dates
       ctx.textAlign = "center";
-      ctx.fillStyle = theme.titleColor;
+      ctx.fillStyle = cTitle;
       ctx.font = `bold 32px ${isKm ? theme.khmerHeadingFont : '"Cormorant Garamond", Georgia, serif'}`;
-      ctx.fillText(eventLabel, width / 2, 375);
+      ctx.fillText(eventLabel, width / 2, isFullBg ? 245 : 375);
 
-      ctx.fillStyle = theme.textPrimary;
+      ctx.fillStyle = cPrimary;
       ctx.font = `bold 25px ${theme.khmerBodyFont}`;
-      ctx.fillText(dateKm, width / 2, 428);
+      ctx.fillText(dateKm, width / 2, isFullBg ? 310 : 428);
 
       if (timeLine) {
-        ctx.fillStyle = theme.textMuted;
+        ctx.fillStyle = cMuted;
         ctx.font = '20px "Inter", sans-serif';
-        ctx.fillText(timeLine, width / 2, 470);
+        ctx.fillText(timeLine, width / 2, isFullBg ? 355 : 470);
       }
 
       // Perforated Tear Line
       ctx.save();
-      ctx.strokeStyle = theme.dividerColor;
+      ctx.strokeStyle = cDivider;
       ctx.lineWidth = 2;
       ctx.setLineDash([10, 8]);
       ctx.beginPath();
-      ctx.moveTo(40, 520);
-      ctx.lineTo(width - 40, 520);
+      ctx.moveTo(40, isFullBg ? 425 : 520);
+      ctx.lineTo(width - 40, isFullBg ? 425 : 520);
       ctx.stroke();
       ctx.restore();
 
       // Invite Greeting & Guest Name
-      ctx.fillStyle = theme.textMuted;
+      ctx.fillStyle = cMuted;
       ctx.font = `22px ${theme.khmerBodyFont}`;
-      ctx.fillText(t.inviteGreeting, width / 2, 578);
+      ctx.fillText(t.inviteGreeting, width / 2, isFullBg ? 495 : 578);
 
-      ctx.fillStyle = theme.titleColor;
+      ctx.fillStyle = cTitle;
       ctx.font = `bold 40px "Plus Jakarta Sans", ${theme.khmerBodyFont}`;
-      ctx.fillText(guest.fullName, width / 2, 634);
+      ctx.fillText(guest.fullName, width / 2, isFullBg ? 555 : 634);
 
       // QR Code + White Pad + Corner Brackets
       const qrSize = 270;
       const qrX = (width - qrSize) / 2;
-      const qrY = 678;
+      const qrY = isFullBg ? 610 : 678;
       ctx.fillStyle = theme.qrBoxBg;
       ctx.fillRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
       ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
 
-      ctx.strokeStyle = theme.qrBracket;
+      ctx.strokeStyle = cBracket;
       ctx.lineWidth = 4;
       const pad = 20;
       const arm = 28;
@@ -661,17 +667,63 @@ function GuestTicketModal({
       ctx.stroke();
 
       // Footer note
-      ctx.fillStyle = theme.textMuted;
+      ctx.fillStyle = cTitle;
       ctx.font = `18px ${theme.khmerBodyFont}`;
-      ctx.fillText(t.scanHint, width / 2, 1005);
+      ctx.fillText(t.scanHint, width / 2, isFullBg ? 950 : 1005);
+      ctx.fillStyle = cMuted;
       ctx.font = '600 14px "Inter", sans-serif';
-      ctx.fillText("LIKHiT DIGITAL", width / 2, 1040);
+      ctx.fillText("LIKHiT DIGITAL", width / 2, isFullBg ? 995 : 1040);
 
       const link = document.createElement("a");
       link.href = canvas.toDataURL("image/png");
       link.download = `${guest.fullName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-ticket.png`;
       link.click();
       onToast?.(`${t.toastDownloaded} ${guest.fullName}`);
+
+      // Also save rendered ticket PNG to R2 so Telegram/Messenger/WhatsApp link previews show this exact card!
+      if (invitation?.id && guest?.inviteCode) {
+        canvas.toBlob(async (blob) => {
+          if (!blob) return;
+          try {
+            const fd = new FormData();
+            fd.append("file", blob, `ticket-${guest.inviteCode}.png`);
+            if (event?.id) fd.append("eventId", event.id);
+            fd.append("purpose", "COVER");
+            const token = getStoredToken();
+            const uploadRes = await fetch(`${API_BASE_URL}/media/upload`, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${token}` },
+              body: fd,
+            });
+            const uploadJson = await uploadRes.json();
+            const previewUrl = uploadJson?.data?.url;
+            if (!uploadRes.ok || !previewUrl) return;
+
+            const prevUrls =
+              custom.ticketPreviewUrls && typeof custom.ticketPreviewUrls === "object"
+                ? custom.ticketPreviewUrls
+                : {};
+            const nextCustom = {
+              ...custom,
+              ticketPreviewImageUrl: previewUrl,
+              ticketPreviewUrls: {
+                ...prevUrls,
+                [guest.inviteCode]: previewUrl,
+              },
+            };
+            await apiRequest(`/invitations/${invitation.id}`, {
+              method: "PATCH",
+              body: JSON.stringify({ customDataJson: nextCustom }),
+            });
+            if (invitation.customDataJson) {
+              invitation.customDataJson.ticketPreviewImageUrl = previewUrl;
+              invitation.customDataJson.ticketPreviewUrls = nextCustom.ticketPreviewUrls;
+            }
+          } catch {
+            // Non-blocking: download already succeeded
+          }
+        }, "image/png");
+      }
     } finally {
       setDownloadingTicket(false);
     }

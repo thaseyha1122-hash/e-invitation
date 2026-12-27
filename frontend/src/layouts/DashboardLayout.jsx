@@ -13,7 +13,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import brandLogo from "../assets/logo/second-logo.png";
 import CreateEventWizard from "../components/dashboard/CreateEventWizard";
@@ -58,6 +58,23 @@ function DashboardLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsRead, setNotificationsRead] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined;
+    const handleClickOutside = (e) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+    };
+  }, [profileMenuOpen]);
 
   const activeSection = getActiveSection(location.pathname);
   const userInitial = (user?.fullName || "E").charAt(0).toUpperCase();
@@ -393,7 +410,7 @@ function DashboardLayout() {
                 )}
               </div>
 
-              <div className="inline-flex h-10 items-center rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-1 text-[13px] font-semibold">
+              <div className="hidden h-10 items-center rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-1 text-[13px] font-semibold sm:inline-flex">
                 <button
                   type="button"
                   onClick={() => setLanguage("en")}
@@ -429,34 +446,109 @@ function DashboardLayout() {
 
               <span className="hidden h-6 w-px bg-[#EAECF0] md:block" aria-hidden="true" />
 
-              {/* Profile Button */}
-              <button
-                type="button"
-                onClick={() => navigateToSection("profile")}
-                title="My Profile"
-                className="flex h-10 items-center gap-2.5 rounded-lg border border-[#EAECF0] bg-white py-1 pl-1.5 pr-3.5 text-left transition hover:border-[#E52D43] hover:bg-[#FFF0F1]/60"
-              >
-                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-[#E52D43] text-sm font-bold text-white">
-                  {userInitial}
-                </span>
-                <div className="hidden leading-tight sm:block">
-                  <span className="block max-w-[130px] truncate text-[13px] font-semibold text-[#191919]">
-                    {user?.fullName || "Account"}
+              {/* Profile Circle Button + Dropdown (View Profile, Language, Sign Out) */}
+              <div className="relative" ref={profileMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen((o) => !o);
+                    setNotificationsOpen(false);
+                  }}
+                  aria-label="Account menu"
+                  aria-expanded={profileMenuOpen}
+                  className="flex h-10 items-center gap-2.5 rounded-full border border-[#EAECF0] bg-white p-1 text-left transition hover:border-[#E52D43] hover:bg-[#FFF0F1]/60 sm:pr-3.5"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#E52D43] text-sm font-bold text-white">
+                    {userInitial}
                   </span>
-                  <span className="block text-[11px] font-medium text-[#667085]">
-                    {user?.role === "ADMIN" ? "ADMIN" : "CUSTOMER"}
-                  </span>
-                </div>
-              </button>
+                  <div className="hidden leading-tight sm:block">
+                    <span className="block max-w-[130px] truncate text-[13px] font-semibold text-[#191919]">
+                      {user?.fullName || "Account"}
+                    </span>
+                    <span className="block text-[11px] font-medium text-[#667085]">
+                      {user?.role === "ADMIN" ? "ADMIN" : "CUSTOMER"}
+                    </span>
+                  </div>
+                </button>
 
-              <button
-                type="button"
-                onClick={logout}
-                aria-label="Sign Out"
-                className="grid size-10 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43] hover:text-[#C91F35] lg:hidden"
-              >
-                <LogOut size={16} />
-              </button>
+                {profileMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-[#EAECF0] bg-white p-2 shadow-2xl">
+                    {/* User summary */}
+                    <div className="flex items-center gap-2.5 border-b border-[#EAECF0] px-2.5 pb-2.5 pt-1.5">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#E52D43] text-sm font-bold text-white">
+                        {userInitial}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-bold text-[#191919]">
+                          {user?.fullName || "Account"}
+                        </p>
+                        <p className="truncate text-[11px] text-[#667085]">
+                          {user?.email || user?.role || "CUSTOMER"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* View Profile */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        navigateToSection("profile");
+                      }}
+                      className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium text-[#191919] transition hover:bg-[#F7F8FA]"
+                    >
+                      <User size={15} className="text-[#667085]" />
+                      <span>{language === "km" ? "មើលគណនី" : "View Profile"}</span>
+                    </button>
+
+                    {/* Language Switcher */}
+                    <div className="mt-1 flex items-center justify-between gap-2 rounded-xl px-2.5 py-2">
+                      <span className="text-[12px] font-medium text-[#667085]">
+                        {language === "km" ? "ភាសា" : "Language"}
+                      </span>
+                      <div className="inline-flex rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-0.5 text-[11px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => setLanguage("en")}
+                          className={`rounded-md px-2 py-1 transition ${
+                            language === "en"
+                              ? "bg-white text-[#191919] shadow-xs"
+                              : "text-[#667085] hover:text-[#191919]"
+                          }`}
+                        >
+                          EN
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLanguage("km")}
+                          className={`rounded-md px-2 py-1 transition ${
+                            language === "km"
+                              ? "bg-white text-[#191919] shadow-xs"
+                              : "text-[#667085] hover:text-[#191919]"
+                          }`}
+                        >
+                          ខ្មែរ
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Sign Out */}
+                    <div className="mt-1 border-t border-[#EAECF0] pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          logout();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-50"
+                      >
+                        <LogOut size={15} />
+                        <span>{t.signOut || "Sign Out"}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </header>

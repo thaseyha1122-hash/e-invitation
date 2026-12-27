@@ -274,3 +274,18 @@ a:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Prevent iOS Safari / Home Screen auto-zoom when focusing inputs (especially Login & Register) */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+html,
+body {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
