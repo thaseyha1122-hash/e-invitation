@@ -121,6 +121,191 @@ app.use("/api/subscriptions", subscriptionRoutes);
 app.use("/api/media", mediaRoutes);
 app.use("/api/admin", adminRoutes);
 
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderOgHtml({ title, description, imageUrl, canonicalUrl }) {
+  const safeTitle = escapeHtml(title);
+  const safeDesc = escapeHtml(description);
+  const safeImg = escapeHtml(imageUrl);
+  const safeUrl = escapeHtml(canonicalUrl);
+  return `<!doctype html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safeTitle}</title>
+  <meta name="description" content="${safeDesc}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="${safeTitle}" />
+  <meta property="og:description" content="${safeDesc}" />
+  ${safeUrl ? `<meta property="og:url" content="${safeUrl}" />` : ""}
+  ${safeImg ? `<meta property="og:image" content="${safeImg}" />` : ""}
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${safeTitle}" />
+  <meta name="twitter:description" content="${safeDesc}" />
+  ${safeImg ? `<meta name="twitter:image" content="${safeImg}" />` : ""}
+  ${safeUrl ? `<meta http-equiv="refresh" content="0;url=${safeUrl}" />` : ""}
+</head>
+<body>
+  <p><a href="${safeUrl || "/"}">${safeTitle}</a></p>
+</body>
+</html>`;
+}
+
+app.get("/api/og/invite/:token", async (req, res) => {
+  const token = String(req.params.token || "").trim();
+  const origin = `${req.protocol}://${req.get("host")}`;
+  const canonicalUrl = `${origin}/invite/${encodeURIComponent(token)}`;
+  try {
+    const guest = await prisma.guest.findUnique({ where: { inviteCode: token } });
+    if (!guest) {
+      return res.status(404).send(
+        renderOgHtml({
+          title: "LIKHiT DIGITAL — Digital Invitation",
+          description: "Open your personalized digital invitation.",
+          canonicalUrl,
+        })
+      );
+    }
+    const invitation = await prisma.invitation.findUnique({
+      where: { eventId: guest.eventId },
+      include: {
+        template: { select: { coverImageUrl: true } },
+        event: {
+          select: {
+            title: true,
+            titleKm: true,
+            eventDate: true,
+            venueName: true,
+            media: { where: { purpose: "COVER" }, select: { url: true }, take: 1 },
+          },
+        },
+      },
+    });
+    const custom = invitation?.customDataJson || {};
+    const eventTitle =
+      custom.coupleKm ||
+      invitation?.event?.titleKm ||
+      custom.coupleEn ||
+      invitation?.event?.title ||
+      "Digital Invitation";
+    const imageUrl =
+      custom.ticketCoverImageUrl ||
+      custom.coverImageUrl ||
+      invitation?.event?.media?.[0]?.url ||
+      invitation?.template?.coverImageUrl ||
+      "";
+    const title = `សូមគោរពអញ្ជើញ ${guest.fullName} — ${eventTitle}`;
+    const descParts = [
+      invitation?.event?.eventDate
+        ? new Date(invitation.event.eventDate).toLocaleDateString("en-US", {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "",
+      invitation?.event?.venueName || "",
+      "Open your digital invitation & RSVP",
+    ].filter(Boolean);
+
+    res.set("Content-Type", "text/html; charset=utf-8");
+    res.set("Cache-Control", "public, max-age=300, s-maxage=600");
+    return res.send(
+      renderOgHtml({
+        title,
+        description: descParts.join(" · "),
+        imageUrl,
+        canonicalUrl,
+      })
+    );
+  } catch {
+    res.set("Content-Type", "text/html; charset=utf-8");
+    return res.send(
+      renderOgHtml({
+        title: "LIKHiT DIGITAL — Digital Invitation",
+        description: "Open your personalized digital invitation.",
+        canonicalUrl,
+      })
+    );
+  }
+});
+
+app.get("/api/og/i/:slug", async (req, res) => {
+  const slug = String(req.params.slug || "").trim();
+  const origin = `${req.protocol}://${req.get("host")}`;
+  const canonicalUrl = `${origin}/i/${encodeURIComponent(slug)}`;
+  try {
+    const invitation = await prisma.invitation.findUnique({
+      where: { slug },
+      include: {
+        template: { select: { coverImageUrl: true } },
+        event: {
+          select: {
+            title: true,
+            titleKm: true,
+            eventDate: true,
+            venueName: true,
+            media: { where: { purpose: "COVER" }, select: { url: true }, take: 1 },
+          },
+        },
+      },
+    });
+    const custom = invitation?.customDataJson || {};
+    const title =
+      custom.coupleKm ||
+      invitation?.event?.titleKm ||
+      custom.coupleEn ||
+      invitation?.event?.title ||
+      "LIKHiT DIGITAL — Digital Invitation";
+    const imageUrl =
+      custom.ticketCoverImageUrl ||
+      custom.coverImageUrl ||
+      invitation?.event?.media?.[0]?.url ||
+      invitation?.template?.coverImageUrl ||
+      "";
+    const descParts = [
+      invitation?.event?.eventDate
+        ? new Date(invitation.event.eventDate).toLocaleDateString("en-US", {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "",
+      invitation?.event?.venueName || "",
+      "Digital invitation & RSVP by LIKHiT DIGITAL",
+    ].filter(Boolean);
+
+    res.set("Content-Type", "text/html; charset=utf-8");
+    res.set("Cache-Control", "public, max-age=300, s-maxage=600");
+    return res.send(
+      renderOgHtml({
+        title,
+        description: descParts.join(" · "),
+        imageUrl,
+        canonicalUrl,
+      })
+    );
+  } catch {
+    res.set("Content-Type", "text/html; charset=utf-8");
+    return res.send(
+      renderOgHtml({
+        title: "LIKHiT DIGITAL — Digital Invitation",
+        description: "Open this digital invitation & RSVP.",
+        canonicalUrl,
+      })
+    );
+  }
+});
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 

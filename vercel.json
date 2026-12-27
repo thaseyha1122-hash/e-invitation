@@ -30,6 +30,28 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/invite/:token",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(TelegramBot|facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|Discordbot|Slackbot|Pinterest|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/og/invite/:token"
+    },
+    {
+      "source": "/i/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(TelegramBot|facebookexternalhit|Facebot|WhatsApp|Twitterbot|LinkedInBot|Discordbot|Slackbot|Pinterest|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/og/i/:slug"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
