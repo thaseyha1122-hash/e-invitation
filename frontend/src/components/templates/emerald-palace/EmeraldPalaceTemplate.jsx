@@ -846,6 +846,7 @@ function EmeraldPalaceTemplate({
   initialOpened,
   wishes: wishesProp,
   onSubmitRsvp,
+  guestEntryPass = null,
 }) {
   const [lang, setLang] = useState(() => {
     try {
@@ -3180,6 +3181,9 @@ function EmeraldPalaceTemplate({
             </Reveal>
           </section>
         )}
+
+        {/* Guest VIP Entry Pass QR (rendered before Thank You closing footer when present) */}
+        {guestEntryPass}
 
         {/* 10. CLOSING (Royal Emerald-Gold Harmony) */}
         <footer

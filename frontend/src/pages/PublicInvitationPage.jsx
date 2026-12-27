@@ -155,10 +155,244 @@ function PublicInvitationPage() {
   const passPrimary = theme.primaryColor || invitation.template?.previewColor || "#063F32";
   const passAccent = theme.accentColor || invitation.template?.accentColor || "#E8C374";
   const isKmInvite = defaultLanguage === "km";
+  const isEmerald = invitation.template?.slug === "emerald-palace";
+  const isGuestNameKhmer = /[^\x00-\x7F]/.test(guestInfo?.fullName || "");
+  const khmerBodyFont = '"Battambang", "Kantumruy Pro", sans-serif';
+  const entryPassCoupleName = isKmInvite
+    ? custom.coupleKm || event.titleKm || custom.coupleEn || event.title
+    : custom.coupleEn || event.title;
+  const isCoupleNameKhmer = /[^\x00-\x7F]/.test(entryPassCoupleName || "");
+
+  // Luxury Perforated Guest Entry Pass QR
+  const entryPassNode = guestInfo ? (
+    <section
+      id="guest-entry-pass"
+      className={
+        isEmerald
+          ? "relative z-10 w-full px-5 pb-12 pt-4"
+          : "mx-auto w-full max-w-[480px] px-5 pb-14 pt-8"
+      }
+      style={{ backgroundColor: isEmerald ? "transparent" : passPrimary }}
+    >
+      <div
+        className="relative mx-auto max-w-[390px] overflow-hidden rounded-[26px] border text-center text-[#F8F5EC] shadow-[0_22px_54px_rgba(0,0,0,0.38)]"
+        style={{
+          borderColor: `${passAccent}90`,
+          background:
+            "linear-gradient(165deg, rgba(255,255,255,0.10) 0%, rgba(4,42,33,0.42) 52%, rgba(0,0,0,0.42) 100%)",
+          backgroundColor: isEmerald ? "rgba(4,42,33,0.72)" : undefined,
+          backdropFilter: "blur(6px)",
+        }}
+      >
+        {/* Subtle top radial gold shimmer */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 left-1/2 h-40 w-64 -translate-x-1/2 rounded-full blur-2xl"
+          style={{ backgroundColor: `${passAccent}1F` }}
+        />
+
+        {/* Inner Gold Hairline Frame */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[7px] rounded-[20px] border"
+          style={{ borderColor: `${passAccent}36` }}
+        />
+
+        {/* Top Ticket Header */}
+        <div className="relative px-6 pb-5 pt-7">
+          <div className="mx-auto mb-3.5 flex items-center justify-center gap-3">
+            <span
+              className="h-px w-10"
+              style={{
+                background: `linear-gradient(90deg, transparent, ${passAccent}88)`,
+              }}
+            />
+            <span
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border shadow-inner"
+              style={{
+                borderColor: `${passAccent}80`,
+                backgroundColor: "rgba(0,0,0,0.22)",
+                color: passAccent,
+              }}
+            >
+              {guestInfo.checkedInAt ? <CheckCircle2 size={15} /> : <QrCode size={15} />}
+            </span>
+            <span
+              className="h-px w-10"
+              style={{
+                background: `linear-gradient(270deg, transparent, ${passAccent}88)`,
+              }}
+            />
+          </div>
+
+          <p
+            className={
+              isKmInvite
+                ? "text-[12.5px] font-bold tracking-[0.04em]"
+                : "text-[11px] font-semibold uppercase tracking-[0.24em]"
+            }
+            style={{
+              color: passAccent,
+              fontFamily: isKmInvite ? khmerBodyFont : '"Cormorant Garamond", Georgia, serif',
+            }}
+          >
+            {isKmInvite ? "សំបុត្រចូលរួមកម្មវិធី" : "VIP Entry Pass"}
+          </p>
+
+          <h3
+            className={`mt-2.5 text-white ${
+              isGuestNameKhmer
+                ? "text-[21px] font-normal leading-[1.65] sm:text-[23px]"
+                : "text-[29px] font-semibold leading-[1.18] tracking-[0.025em] sm:text-[32px]"
+            }`}
+            style={{
+              fontFamily: isGuestNameKhmer
+                ? '"Moul", "Noto Serif Khmer", serif'
+                : '"Cormorant Garamond", "Playfair Display", Georgia, serif',
+              textShadow: "0 2px 12px rgba(0,0,0,0.32)",
+            }}
+          >
+            {guestInfo.fullName}
+          </h3>
+
+          {entryPassCoupleName && (
+            <p
+              className={`mt-1.5 text-[#F6EFE0]/85 ${
+                isCoupleNameKhmer
+                  ? "text-[13.5px] font-normal leading-[1.65]"
+                  : "text-[13px] font-medium tracking-[0.04em]"
+              }`}
+              style={{
+                fontFamily: isCoupleNameKhmer
+                  ? khmerBodyFont
+                  : '"Cormorant Garamond", Georgia, serif',
+              }}
+            >
+              {entryPassCoupleName}
+            </p>
+          )}
+
+          {guestInfo.notes && (
+            <p
+              className="mt-1.5 text-[11.5px] italic text-[#F6EFE0]/68"
+              style={{ fontFamily: khmerBodyFont }}
+            >
+              {guestInfo.notes}
+            </p>
+          )}
+
+          {guestInfo.checkedInAt && (
+            <p
+              className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11.5px] font-semibold"
+              style={{
+                borderColor: "rgba(110,231,183,0.45)",
+                backgroundColor: "rgba(6,78,59,0.55)",
+                color: "#A7F3D0",
+                fontFamily: khmerBodyFont,
+              }}
+            >
+              <CheckCircle2 size={13} />
+              {isKmInvite ? "បានចុះឈ្មោះចូលរួម" : "Checked in"}
+            </p>
+          )}
+        </div>
+
+        {/* Perforated Tear Divider with Side Ticket Notches */}
+        <div className="relative flex items-center py-0.5">
+          <span
+            aria-hidden="true"
+            className="absolute -left-3 h-6 w-6 rounded-full border"
+            style={{ backgroundColor: passPrimary, borderColor: `${passAccent}55` }}
+          />
+          <span
+            aria-hidden="true"
+            className="mx-5 w-full border-t border-dashed"
+            style={{ borderColor: `${passAccent}5E` }}
+          />
+          <span
+            aria-hidden="true"
+            className="absolute -right-3 h-6 w-6 rounded-full border"
+            style={{ backgroundColor: passPrimary, borderColor: `${passAccent}55` }}
+          />
+        </div>
+
+        {/* Bottom QR Pass Area */}
+        <div className="relative px-6 pb-7 pt-6">
+          <div className="relative mx-auto w-fit p-2.5">
+            {/* 4 Gold Corner Brackets */}
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-0 h-5 w-5 rounded-tl-lg border-l-2 border-t-2"
+              style={{ borderColor: passAccent }}
+            />
+            <span
+              aria-hidden="true"
+              className="absolute right-0 top-0 h-5 w-5 rounded-tr-lg border-r-2 border-t-2"
+              style={{ borderColor: passAccent }}
+            />
+            <span
+              aria-hidden="true"
+              className="absolute bottom-0 left-0 h-5 w-5 rounded-bl-lg border-b-2 border-l-2"
+              style={{ borderColor: passAccent }}
+            />
+            <span
+              aria-hidden="true"
+              className="absolute bottom-0 right-0 h-5 w-5 rounded-br-lg border-b-2 border-r-2"
+              style={{ borderColor: passAccent }}
+            />
+
+            <div className="rounded-2xl bg-white p-3.5 shadow-[0_12px_30px_rgba(0,0,0,0.34)]">
+              <QRCodeSVG
+                value={`${window.location.origin}/invite/${guestInfo.inviteCode}`}
+                size={156}
+                fgColor="#172420"
+                bgColor="#FFFFFF"
+                level="M"
+              />
+            </div>
+          </div>
+
+          <div
+            className="mt-4 inline-flex items-center gap-2 rounded-full border px-4 py-1.5"
+            style={{
+              borderColor: `${passAccent}40`,
+              backgroundColor: "rgba(0,0,0,0.28)",
+            }}
+          >
+            <span
+              className="text-[11px] font-medium text-[#F6EFE0]/72"
+              style={{ fontFamily: khmerBodyFont }}
+            >
+              {isKmInvite ? "កូដ" : "Code"}
+            </span>
+            <span
+              className="font-mono text-[12px] font-semibold tracking-[0.14em]"
+              style={{ color: passAccent }}
+            >
+              {guestInfo.inviteCode}
+            </span>
+          </div>
+
+          <p
+            className="mt-3.5 text-[12.5px] leading-[1.75] text-[#F6EFE0]/88"
+            style={{ fontFamily: khmerBodyFont }}
+          >
+            {isKmInvite
+              ? "សូមបង្ហាញកូដ QR នេះនៅពេលអញ្ជើញមកដល់"
+              : "Present this QR pass at the entrance for quick check-in."}
+          </p>
+
+          <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.26em] text-white/42">
+            LIKHiT DIGITAL
+          </p>
+        </div>
+      </div>
+    </section>
+  ) : null;
 
   return (
     <div>
-      {invitation.template?.slug === "emerald-palace" ? (
+      {isEmerald ? (
         <EmeraldPalaceTemplate
           data={{
             primaryColor:
@@ -210,6 +444,7 @@ function PublicInvitationPage() {
           guestName={guestInfo?.fullName || queryGuestName}
           wishes={invitation.wishes || []}
           onSubmitRsvp={handleSubmitRsvp}
+          guestEntryPass={entryPassNode}
         />
       ) : invitation.template?.slug === "royal-angkor" ? (
         <RoyalAngkorTemplate
@@ -344,164 +579,8 @@ function PublicInvitationPage() {
         />
       )}
 
-      {/* Luxury Perforated Guest Entry Pass QR — always visible at bottom of personal /invite/:token links */}
-      {guestInfo && (
-        <section
-          id="guest-entry-pass"
-          className="mx-auto w-full max-w-[480px] px-5 pb-16 pt-8"
-          style={{ backgroundColor: passPrimary }}
-        >
-          <div
-            className="relative overflow-hidden rounded-[28px] border text-center text-[#F8F5EC] shadow-[0_24px_60px_rgba(0,0,0,0.42)]"
-            style={{
-              borderColor: `${passAccent}99`,
-              background:
-                "linear-gradient(165deg, rgba(255,255,255,0.11) 0%, rgba(0,0,0,0.18) 55%, rgba(0,0,0,0.38) 100%)",
-            }}
-          >
-            {/* Inner Gold Hairline Frame */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-[8px] rounded-[21px] border"
-              style={{ borderColor: `${passAccent}3D` }}
-            />
-
-            {/* Top Ticket Header */}
-            <div className="relative px-6 pb-5 pt-7">
-              <div className="mx-auto mb-3 flex items-center justify-center gap-2.5">
-                <span className="h-[1px] w-10" style={{ backgroundColor: `${passAccent}66` }} />
-                <span
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border"
-                  style={{
-                    borderColor: `${passAccent}88`,
-                    backgroundColor: "rgba(0,0,0,0.2)",
-                    color: passAccent,
-                  }}
-                >
-                  {guestInfo.checkedInAt ? <CheckCircle2 size={15} /> : <QrCode size={15} />}
-                </span>
-                <span className="h-[1px] w-10" style={{ backgroundColor: `${passAccent}66` }} />
-              </div>
-
-              <p
-                className="text-[11px] font-bold uppercase tracking-[0.22em]"
-                style={{ color: passAccent }}
-              >
-                {isKmInvite ? "សំបុត្រចូលរួមកម្មវិធី" : "VIP Entry Pass"}
-              </p>
-
-              <h3
-                className="mt-2.5 text-[24px] font-bold leading-snug text-white"
-                style={{
-                  fontFamily: isKmInvite
-                    ? '"Moul", "Noto Serif Khmer", serif'
-                    : '"Cormorant Garamond", Georgia, serif',
-                  textShadow: "0 2px 10px rgba(0,0,0,0.3)",
-                }}
-              >
-                {guestInfo.fullName}
-              </h3>
-
-              {(custom.coupleKm || event.titleKm || custom.coupleEn || event.title) && (
-                <p className="mt-1.5 text-xs font-medium text-[#F6EFE0]/80">
-                  {isKmInvite
-                    ? custom.coupleKm || event.titleKm || custom.coupleEn || event.title
-                    : custom.coupleEn || event.title}
-                </p>
-              )}
-
-              {guestInfo.notes && (
-                <p className="mt-1 text-[11px] italic text-[#F6EFE0]/65">{guestInfo.notes}</p>
-              )}
-
-              <p
-                className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-semibold"
-                style={{
-                  borderColor: `${passAccent}77`,
-                  backgroundColor: "rgba(0,0,0,0.26)",
-                  color: passAccent,
-                }}
-              >
-                {guestInfo.checkedInAt ? (
-                  <>
-                    <CheckCircle2 size={13} />{" "}
-                    {isKmInvite ? "បានចុះឈ្មោះចូលរួម" : "Checked in"}
-                  </>
-                ) : (
-                  <>
-                    <QrCode size={13} />{" "}
-                    {isKmInvite
-                      ? `ចំនួនកៅអី: ${guestInfo.maxSeats}`
-                      : `Reserved seats: ${guestInfo.maxSeats}`}
-                  </>
-                )}
-              </p>
-            </div>
-
-            {/* Perforated Tear Divider with Side Ticket Notches */}
-            <div className="relative flex items-center">
-              <span
-                aria-hidden="true"
-                className="absolute -left-3 h-6 w-6 rounded-full"
-                style={{ backgroundColor: passPrimary }}
-              />
-              <span
-                aria-hidden="true"
-                className="mx-5 w-full border-t border-dashed"
-                style={{ borderColor: `${passAccent}66` }}
-              />
-              <span
-                aria-hidden="true"
-                className="absolute -right-3 h-6 w-6 rounded-full"
-                style={{ backgroundColor: passPrimary }}
-              />
-            </div>
-
-            {/* Bottom QR Pass Area */}
-            <div className="relative px-6 pb-7 pt-6">
-              <div className="relative mx-auto w-fit p-2.5">
-                {/* 4 Gold Corner Brackets */}
-                <span aria-hidden="true" className="absolute left-0 top-0 h-5 w-5 rounded-tl-lg border-l-2 border-t-2" style={{ borderColor: passAccent }} />
-                <span aria-hidden="true" className="absolute right-0 top-0 h-5 w-5 rounded-tr-lg border-r-2 border-t-2" style={{ borderColor: passAccent }} />
-                <span aria-hidden="true" className="absolute bottom-0 left-0 h-5 w-5 rounded-bl-lg border-b-2 border-l-2" style={{ borderColor: passAccent }} />
-                <span aria-hidden="true" className="absolute bottom-0 right-0 h-5 w-5 rounded-br-lg border-b-2 border-r-2" style={{ borderColor: passAccent }} />
-
-                <div className="rounded-2xl bg-white p-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.3)]">
-                  <QRCodeSVG
-                    value={`${window.location.origin}/invite/${guestInfo.inviteCode}`}
-                    size={164}
-                    fgColor="#191919"
-                    bgColor="#FFFFFF"
-                    level="M"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/25 px-4 py-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F6EFE0]/70">
-                  {isKmInvite ? "កូដ" : "Code"}
-                </span>
-                <span
-                  className="font-mono text-xs font-bold tracking-[0.14em]"
-                  style={{ color: passAccent }}
-                >
-                  {guestInfo.inviteCode}
-                </span>
-              </div>
-
-              <p className="mt-3.5 text-xs leading-relaxed text-[#F6EFE0]/85">
-                {isKmInvite
-                  ? "សូមបង្ហាញកូដ QR នេះនៅពេលអញ្ជើញមកដល់"
-                  : "Present this QR pass at the entrance for quick check-in."}
-              </p>
-
-              <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">
-                LIKHiT DIGITAL
-              </p>
-            </div>
-          </div>
-        </section>
-      )}
+      {/* For non-Emerald templates, render the VIP Entry Pass QR after the template */}
+      {!isEmerald && entryPassNode}
     </div>
   );
 }
