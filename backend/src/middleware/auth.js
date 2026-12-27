@@ -23,6 +23,7 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     select: {
       id: true,
       email: true,
+      username: true,
       fullName: true,
       phone: true,
       role: true,

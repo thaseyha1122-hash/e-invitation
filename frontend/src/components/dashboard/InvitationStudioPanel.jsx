@@ -31,7 +31,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   DECORATIVE_ANIMATIONS,
@@ -39,16 +39,27 @@ import {
   OPENING_ANIMATIONS,
 } from "../animations/invitationAnimations";
 import InvitationRenderer, { DEFAULT_SECTION_ORDER } from "../invitation/InvitationRenderer";
-import EmeraldPalaceTemplate from "../templates/emerald-palace/EmeraldPalaceTemplate";
 import { sampleEmeraldPalaceData } from "../templates/emerald-palace/emeraldPalaceCopy";
-import RoyalAngkorTemplate from "../templates/royal-angkor/RoyalAngkorTemplate";
 import { sampleRoyalAngkorData } from "../templates/royal-angkor/royalAngkorCopy";
-import RoyalLavenderTemplate from "../templates/royal-lavender/RoyalLavenderTemplate";
 import { sampleRoyalLavenderData } from "../templates/royal-lavender/royalLavenderCopy";
-import ScratchOfLoveTemplate from "../templates/scratch-of-love/ScratchOfLoveTemplate";
 import { sampleScratchOfLoveData } from "../templates/scratch-of-love/scratchOfLoveCopy";
-import TrifoldCardTemplate from "../templates/wedding-trifold-card/TrifoldCardTemplate";
 import { sampleTrifoldCardData } from "../templates/wedding-trifold-card/trifoldCardCopy";
+
+const EmeraldPalaceTemplate = lazy(() =>
+  import("../templates/emerald-palace/EmeraldPalaceTemplate")
+);
+const RoyalAngkorTemplate = lazy(() =>
+  import("../templates/royal-angkor/RoyalAngkorTemplate")
+);
+const RoyalLavenderTemplate = lazy(() =>
+  import("../templates/royal-lavender/RoyalLavenderTemplate")
+);
+const ScratchOfLoveTemplate = lazy(() =>
+  import("../templates/scratch-of-love/ScratchOfLoveTemplate")
+);
+const TrifoldCardTemplate = lazy(() =>
+  import("../templates/wedding-trifold-card/TrifoldCardTemplate")
+);
 import EventTypePicker from "./EventTypePicker";
 import QRCodeCard from "./QRCodeCard";
 
@@ -98,7 +109,13 @@ function ImageUploadSlot({ label, imageUrl, uploading, onUpload, onRemove }) {
       <p className="text-[11px] font-semibold text-[#344054]">{label}</p>
       <div className="flex h-24 items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#EAECF0] bg-white">
         {imageUrl ? (
-          <img src={imageUrl} alt={label} className="h-full w-full object-cover" />
+          <img
+            src={imageUrl}
+            alt={label}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
         ) : (
           <span className="text-[11px] text-[#667085]">No image</span>
         )}
@@ -1784,6 +1801,13 @@ function InvitationStudioPanel({
                     }`}
                   >
                   <div key={`${selectedTemplate?.slug || "default"}-${previewLang}-${previewStage}-${replayKey}`}>
+                  <Suspense
+                    fallback={
+                      <div className="flex min-h-[360px] items-center justify-center text-xs font-semibold text-[#667085]">
+                        Loading template preview...
+                      </div>
+                    }
+                  >
                   {selectedTemplate?.slug === "emerald-palace" ? (
                     <EmeraldPalaceTemplate
                       embedded
@@ -2214,6 +2238,7 @@ function InvitationStudioPanel({
                       replayKey={replayKey}
                     />
                   )}
+                  </Suspense>
                   </div>
                 </div>
 

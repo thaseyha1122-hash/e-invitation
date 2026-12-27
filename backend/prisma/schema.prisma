@@ -88,6 +88,7 @@ enum MediaPurpose {
 model User {
   id               String    @id @default(uuid())
   email            String?   @unique
+  username         String?   @unique
   passwordHash     String?   @map("password_hash")
   fullName         String    @map("full_name")
   phone            String?
@@ -179,6 +180,7 @@ model Event {
   payments   Payment[]
 
   @@index([userId])
+  @@index([userId, createdAt])
   @@index([eventTypeId])
   @@index([status])
   @@map("events")
@@ -315,6 +317,7 @@ model RSVP {
   guest Guest? @relation(fields: [guestId], references: [id], onDelete: SetNull)
 
   @@index([eventId])
+  @@index([eventId, submittedAt])
   @@index([guestId])
   @@index([status])
   @@map("rsvps")
@@ -361,6 +364,7 @@ model Payment {
   @@index([userId])
   @@index([eventId])
   @@index([status])
+  @@index([status, createdAt])
   @@map("payments")
 }
 
@@ -441,6 +445,7 @@ model ActivityLog {
 
   @@index([userId])
   @@index([entityType, entityId])
+  @@index([createdAt])
   @@map("activity_logs")
 }
 

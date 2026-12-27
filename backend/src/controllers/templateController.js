@@ -7,6 +7,7 @@ import { getR2Client, isR2Configured } from "../config/r2.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { logActivity } from "../utils/activityLog.js";
+import { getCached, invalidateCachePrefix, setCached } from "../utils/cache.js";
 import { slugify } from "../utils/ownership.js";
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
@@ -26,6 +27,21 @@ const ALLOWED_AUDIO_TYPES = new Set([
 // Public: only published & active templates
 export const listTemplates = asyncHandler(async (req, res) => {
   const { category, eventType, featured, search, pricing } = req.query;
+  const cacheKey = `templates:list:${JSON.stringify({
+    category: category || "",
+    eventType: eventType || "",
+    featured: featured || "",
+    search: search || "",
+    pricing: pricing || "",
+  })}`;
+
+  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  if (!search) {
+    const cached = getCached(cacheKey);
+    if (cached !== undefined) {
+      return res.json({ success: true, data: cached });
+    }
+  }
 
   const where = {
     isActive: true,
@@ -74,10 +90,20 @@ export const listTemplates = asyncHandler(async (req, res) => {
     orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
   });
 
+  if (!search) {
+    setCached(cacheKey, templates, 60_000);
+  }
   res.json({ success: true, data: templates });
 });
 
 export const listPublicCategories = asyncHandler(async (req, res) => {
+  const cacheKey = "templates:categories";
+  res.set("Cache-Control", "public, max-age=120, stale-while-revalidate=600");
+  const cached = getCached(cacheKey);
+  if (cached !== undefined) {
+    return res.json({ success: true, data: cached });
+  }
+
   const categories = await prisma.templateCategory.findMany({
     where: { isActive: true },
     include: {
@@ -92,11 +118,19 @@ export const listPublicCategories = asyncHandler(async (req, res) => {
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
 
+  setCached(cacheKey, categories, 120_000);
   res.json({ success: true, data: categories });
 });
 
 export const getTemplate = asyncHandler(async (req, res) => {
   const { idOrSlug } = req.params;
+  const cacheKey = `templates:detail:${idOrSlug}`;
+  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  const cached = getCached(cacheKey);
+  if (cached !== undefined) {
+    return res.json({ success: true, data: cached });
+  }
+
   const template = await prisma.template.findFirst({
     where: {
       OR: [{ id: idOrSlug }, { slug: idOrSlug }],
@@ -115,6 +149,7 @@ export const getTemplate = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Template not found");
   }
 
+  setCached(cacheKey, template, 60_000);
   res.json({ success: true, data: template });
 });
 
@@ -234,6 +269,7 @@ export const createTemplate = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
   });
 
+  invalidateCachePrefix("templates:");
   res.status(201).json({ success: true, data: template });
 });
 
@@ -348,6 +384,7 @@ export const updateTemplate = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
   });
 
+  invalidateCachePrefix("templates:");
   res.json({ success: true, data: updated });
 });
 
@@ -366,6 +403,7 @@ export const publishTemplate = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
   });
 
+  invalidateCachePrefix("templates:");
   res.json({ success: true, data: updated });
 });
 
@@ -384,6 +422,7 @@ export const unpublishTemplate = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
   });
 
+  invalidateCachePrefix("templates:");
   res.json({ success: true, data: updated });
 });
 
@@ -438,6 +477,7 @@ export const duplicateTemplate = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
   });
 
+  invalidateCachePrefix("templates:");
   res.status(201).json({ success: true, data: duplicated });
 });
 
@@ -459,6 +499,7 @@ export const archiveTemplate = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
   });
 
+  invalidateCachePrefix("templates:");
   res.json({ success: true, data: updated });
 });
 
@@ -480,6 +521,7 @@ export const restoreTemplate = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
   });
 
+  invalidateCachePrefix("templates:");
   res.json({ success: true, data: updated });
 });
 
@@ -507,6 +549,7 @@ export const deleteTemplate = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
   });
 
+  invalidateCachePrefix("templates:");
   res.json({ success: true, message: "Template removed" });
 });
 
@@ -535,6 +578,7 @@ export const createCategory = asyncHandler(async (req, res) => {
     },
   });
 
+  invalidateCachePrefix("templates:");
   res.status(201).json({ success: true, data: category });
 });
 
@@ -550,11 +594,13 @@ export const updateCategory = asyncHandler(async (req, res) => {
     },
   });
 
+  invalidateCachePrefix("templates:");
   res.json({ success: true, data: updated });
 });
 
 export const deleteCategory = asyncHandler(async (req, res) => {
   await prisma.templateCategory.delete({ where: { id: req.params.id } });
+  invalidateCachePrefix("templates:");
   res.json({ success: true, message: "Category deleted" });
 });
 

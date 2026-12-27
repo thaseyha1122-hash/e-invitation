@@ -415,6 +415,74 @@ function GoldDustParticles({ active }) {
   );
 }
 
+function OrnateOvalFrame({ idSuffix }) {
+  const gradId = `ep-oval-gold-${idSuffix}`;
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 200 260"
+      className="pointer-events-none absolute -inset-[10px] h-[calc(100%+20px)] w-[calc(100%+20px)] overflow-visible drop-shadow-[0_6px_16px_rgba(0,0,0,0.42)]"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#F6E3AD" />
+          <stop offset="28%" stopColor="#D8B268" />
+          <stop offset="52%" stopColor="#FFF0C4" />
+          <stop offset="76%" stopColor="#B98E43" />
+          <stop offset="100%" stopColor="#EED18B" />
+        </linearGradient>
+      </defs>
+      {/* Outer scalloped filigree ellipse */}
+      <ellipse
+        cx="100"
+        cy="130"
+        rx="93"
+        ry="122"
+        fill="none"
+        stroke={`url(#${gradId})`}
+        strokeWidth="3.5"
+        strokeDasharray="6 4"
+        strokeLinecap="round"
+        opacity="0.72"
+      />
+      {/* Main solid gold ring */}
+      <ellipse
+        cx="100"
+        cy="130"
+        rx="88"
+        ry="116"
+        fill="none"
+        stroke={`url(#${gradId})`}
+        strokeWidth="4.5"
+      />
+      {/* Fine inner highlight ring */}
+      <ellipse
+        cx="100"
+        cy="130"
+        rx="81"
+        ry="109"
+        fill="none"
+        stroke="#FFF2CC"
+        strokeWidth="1.2"
+        opacity="0.82"
+      />
+      {/* Ornamental crown dots around cardinal & diagonal points */}
+      {[
+        [100, 6, 4.5],
+        [100, 254, 4.5],
+        [7, 130, 3.8],
+        [193, 130, 3.8],
+        [34, 44, 3.2],
+        [166, 44, 3.2],
+        [34, 216, 3.2],
+        [166, 216, 3.2],
+      ].map(([cx, cy, r], i) => (
+        <circle key={i} cx={cx} cy={cy} r={r} fill={`url(#${gradId})`} />
+      ))}
+    </svg>
+  );
+}
+
 function FlipPortraitCard({
   imageUrl,
   name,
@@ -427,24 +495,25 @@ function FlipPortraitCard({
   titleFont,
   titleWeightClass,
   direction = "left",
+  showCaption = true,
 }) {
   const [flipped, setFlipped] = useState(false);
   const prefersReduced = useReducedMotion();
-  const initialX = prefersReduced ? 0 : direction === "left" ? -40 : 40;
+  const initialX = prefersReduced ? 0 : direction === "left" ? -32 : 32;
 
   return (
     <motion.div
       initial={{ opacity: 0, x: initialX }}
       whileInView={{ opacity: 1, x: 0 }}
       viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 1.2, delay: direction === "left" ? 0.1 : 0.28, ease: EASE_OUT }}
-      className="flex flex-col items-center text-center"
+      transition={{ duration: 1, delay: direction === "left" ? 0.08 : 0.22, ease: EASE_OUT }}
+      className="flex w-full flex-col items-center text-center"
     >
       <button
         type="button"
         onClick={() => setFlipped((f) => !f)}
         aria-label={`${name} — ${flipped ? tapBackHint : tapHint}`}
-        className="group relative w-full max-w-[190px] cursor-pointer focus:outline-none"
+        className="group relative w-full max-w-[164px] cursor-pointer focus:outline-none"
         style={{ perspective: 1000 }}
       >
         <motion.div
@@ -452,136 +521,251 @@ function FlipPortraitCard({
           transition={
             prefersReduced
               ? { duration: 0 }
-              : { duration: 0.9, ease: EASE_IN_OUT }
+              : { duration: 0.85, ease: EASE_IN_OUT }
           }
           style={{ transformStyle: "preserve-3d" }}
           className="relative aspect-[3/4] w-full"
         >
-          {/* Front: Portrait */}
+          {/* Front: Royal Oval Portrait inside Ornate Gold Frame */}
           <div
-            className="absolute inset-0 overflow-hidden rounded-t-full border-2 border-[#D5B16A]/85 bg-[#3B442A] p-1 shadow-lg"
+            className="absolute inset-0"
             style={{ backfaceVisibility: "hidden" }}
           >
-            <div className="relative h-full w-full overflow-hidden rounded-t-full">
+            <OrnateOvalFrame idSuffix={`${direction}-front`} />
+            <div className="relative h-full w-full overflow-hidden rounded-[50%] border border-[#F5DFA4]/70 bg-[#0D3326] shadow-inner">
               {imageUrl ? (
                 <img
                   src={imageUrl}
                   alt={name}
                   loading="lazy"
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-[#4B5637] text-[#E8C374]">
+                <div className="flex h-full w-full items-center justify-center bg-[#0F3D2E] text-[#E8C374]">
                   <span className="text-3xl font-bold" style={{ fontFamily: titleFont }}>
                     {name.slice(0, 1)}
                   </span>
                 </div>
               )}
-              <span className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#333B24]/80 text-[#F1D48A] backdrop-blur-xs">
-                <RotateCw size={12} />
+              <span className="absolute bottom-3 left-1/2 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full bg-[#0A291F]/80 text-[#F1D48A] ring-1 ring-[#E8C374]/50 backdrop-blur-xs">
+                <RotateCw size={11} />
               </span>
             </div>
           </div>
 
-          {/* Back: Personal Introduction */}
+          {/* Back: Personal Introduction inside matching Ornate Gold Oval */}
           <div
-            className="absolute inset-0 flex flex-col items-center justify-center rounded-t-full border-2 border-[#D5B16A]/85 bg-[#3B442A] px-4 py-5 text-[#F8F4E9] shadow-lg"
+            className="absolute inset-0"
             style={{
               backfaceVisibility: "hidden",
               transform: "rotateY(180deg)",
             }}
           >
-            <p className="text-[11px] font-semibold text-[#E8C374]">{roleLabel}</p>
-            <p className="mt-2 text-xs leading-relaxed text-[#F6EFE0]">
-              {intro || name}
-            </p>
-            <span className="mt-3 inline-flex items-center gap-1 text-[10px] text-[#E8C374]/85">
-              <RotateCw size={10} />
-              {tapBackHint}
-            </span>
+            <OrnateOvalFrame idSuffix={`${direction}-back`} />
+            <div className="flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-[50%] border border-[#E8C374]/70 bg-[#0B2D21] px-4 py-6 text-[#F8F4E9] shadow-lg">
+              <p className="text-[11px] font-semibold text-[#F0CF82]">{roleLabel}</p>
+              <p className="mt-1.5 text-[11.5px] leading-[1.6] text-[#F6EFE0]">
+                {intro || name}
+              </p>
+              <span className="mt-2.5 inline-flex items-center gap-1 text-[10px] text-[#E8C374]/85">
+                <RotateCw size={10} />
+                {tapBackHint}
+              </span>
+            </div>
           </div>
         </motion.div>
       </button>
 
-      <p className="mt-3.5 text-xs font-semibold text-[#E5CE8E]">{roleLabel}</p>
-      <h3
-        className={`mt-1 text-xl text-white ${titleWeightClass}`}
-        style={{ fontFamily: titleFont }}
-      >
-        {name}
-      </h3>
-      {parents && (
-        <p className="mt-1.5 text-xs leading-relaxed text-[#F6EFE0]/85">
-          <span className="block text-[11px] font-semibold text-[#E8C374]">
-            {parentsLabel}
-          </span>
-          {parents}
-        </p>
+      {showCaption && (
+        <>
+          <p className="mt-5 text-xs font-semibold text-[#E5CE8E]">{roleLabel}</p>
+          <h3
+            className={`mt-1 text-lg text-[#F0CF82] ${titleWeightClass}`}
+            style={{ fontFamily: titleFont }}
+          >
+            {name}
+          </h3>
+          {parents && (
+            <p className="mt-1.5 text-xs leading-relaxed text-[#F6EFE0]/85">
+              <span className="block text-[11px] font-semibold text-[#E8C374]">
+                {parentsLabel}
+              </span>
+              {parents}
+            </p>
+          )}
+        </>
       )}
     </motion.div>
   );
 }
 
-function AgendaTimeline({ schedule, isKm, accentHex = "#D5B16A" }) {
+function AgendaTimeline({ schedule, isKm, accentHex = "#D5B16A", titleFont }) {
   const prefersReduced = useReducedMotion();
 
+  const rowHeight = 96;
+  const svgWidth = 56;
+  const cx = svgWidth / 2;
+  const amp = 16;
+  const totalHeight = Math.max(schedule.length * rowHeight, rowHeight);
+
+  const timeFont = isKm
+    ? "'Moul', 'Noto Serif Khmer', serif"
+    : titleFont || "'Cormorant Garamond', 'Playfair Display', serif";
+  const bodyFont = isKm
+    ? "'Battambang', 'Kantumruy Pro', sans-serif"
+    : "'Plus Jakarta Sans', 'Inter', sans-serif";
+
+  const dots = schedule.map((_, idx) => {
+    const isRight = idx % 2 === 0;
+    return {
+      x: isRight ? cx + amp : cx - amp,
+      y: idx * rowHeight + rowHeight / 2,
+      isRight,
+    };
+  });
+
+  // Build a smooth vertical S-curve passing directly through every dot center
+  let curvePath = "";
+  if (dots.length > 0) {
+    const first = dots[0];
+    curvePath = `M ${cx} 0 C ${cx} ${first.y * 0.45}, ${first.x} ${first.y * 0.55}, ${first.x} ${first.y}`;
+    for (let i = 0; i < dots.length - 1; i += 1) {
+      const a = dots[i];
+      const b = dots[i + 1];
+      const midY = (a.y + b.y) / 2;
+      curvePath += ` C ${a.x} ${midY}, ${b.x} ${midY}, ${b.x} ${b.y}`;
+    }
+    const last = dots[dots.length - 1];
+    curvePath += ` C ${last.x} ${last.y + rowHeight * 0.34}, ${cx} ${totalHeight - rowHeight * 0.1}, ${cx} ${totalHeight}`;
+  }
+
   return (
-    <div className="relative mx-auto mt-8 max-w-[400px]">
-      {/* Continuous center-left vertical gold line aligned with dots */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-3 left-[41%] top-3 w-[1.25px] -translate-x-1/2"
-        style={{
-          background: `linear-gradient(180deg, ${accentHex}44 0%, ${accentHex}CC 10%, ${accentHex}CC 90%, ${accentHex}44 100%)`,
-        }}
-      />
+    <div className="relative mx-auto mt-7 max-w-[408px]">
+      {/* Thin ornamental diamond divider above the wave */}
+      <div className="mb-2.5 flex items-center justify-center gap-2.5" aria-hidden="true">
+        <span
+          className="h-[1px] w-14"
+          style={{ background: `linear-gradient(90deg, transparent, ${accentHex}B8)` }}
+        />
+        <span
+          className="size-1.5 rotate-45"
+          style={{ backgroundColor: "#E8C374", boxShadow: `0 0 8px ${accentHex}99` }}
+        />
+        <span
+          className="h-[1px] w-14"
+          style={{ background: `linear-gradient(270deg, transparent, ${accentHex}B8)` }}
+        />
+      </div>
 
-      <ul className="space-y-6">
-        {schedule.map((item, idx) => {
-          const timeLabel = isKm
-            ? item.timeKm || item.time
-            : item.timeEn || item.time;
-          const title = isKm
-            ? item.titleKm || item.titleEn || item.title
-            : item.titleEn || item.title || item.titleKm;
+      <div className="relative" style={{ height: totalHeight }}>
+        {/* Centered wavy gold S-curve SVG line with smooth top/bottom fade */}
+        <svg
+          aria-hidden="true"
+          width={svgWidth}
+          height={totalHeight}
+          viewBox={`0 0 ${svgWidth} ${totalHeight}`}
+          className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 overflow-visible"
+        >
+          <defs>
+            <linearGradient id="ep-agenda-wave-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#E8C374" stopOpacity="0.15" />
+              <stop offset="10%" stopColor="#E8C374" stopOpacity="0.8" />
+              <stop offset="90%" stopColor="#E8C374" stopOpacity="0.8" />
+              <stop offset="100%" stopColor="#E8C374" stopOpacity="0.15" />
+            </linearGradient>
+          </defs>
+          <path
+            d={curvePath}
+            fill="none"
+            stroke="url(#ep-agenda-wave-grad)"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+          />
+          {dots.map((dot, idx) => (
+            <g key={`dot-${idx}`}>
+              <circle cx={dot.x} cy={dot.y} r="7" fill="#E8C374" fillOpacity="0.18" />
+              <circle cx={dot.x} cy={dot.y} r="3.6" fill="#F0CF82" />
+            </g>
+          ))}
+        </svg>
 
-          return (
-            <motion.li
-              key={`${item.time}-${idx}`}
-              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.55, delay: Math.min(idx * 0.05, 0.3), ease: EASE_OUT }}
-              className="grid grid-cols-[38%_6%_56%] items-center gap-y-1"
-            >
-              {/* Left: Gold Time */}
-              <div
-                className="pr-2 text-right text-[13px] font-semibold leading-[1.6] tabular-nums"
-                style={{ color: "#E8C374" }}
+        {/* Alternating left/right timeline entries aligned tightly to wave crests */}
+        <ul className="relative z-10">
+          {schedule.map((item, idx) => {
+            const isRight = idx % 2 === 0;
+            const timeLabel = isKm
+              ? item.timeKm || item.time
+              : item.timeEn || item.time;
+            const title = isKm
+              ? item.titleKm || item.titleEn || item.title
+              : item.titleEn || item.title || item.titleKm;
+
+            return (
+              <motion.li
+                key={`${item.time}-${idx}`}
+                initial={prefersReduced ? false : { opacity: 0, x: isRight ? 12 : -12 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{
+                  duration: 0.5,
+                  delay: Math.min(idx * 0.045, 0.28),
+                  ease: EASE_OUT,
+                }}
+                style={{ height: rowHeight }}
+                className="relative flex items-center"
               >
-                {timeLabel}
-              </div>
-
-              {/* Center: Glowing Gold Dot */}
-              <div className="flex items-center justify-center">
-                <span
-                  aria-hidden="true"
-                  className="relative z-10 h-2.5 w-2.5 rounded-full shadow-[0_0_8px_rgba(232,195,116,0.75)]"
-                  style={{
-                    backgroundColor: "#E8C374",
-                    boxShadow: "0 0 0 2px rgba(232,195,116,0.22), 0 0 10px rgba(232,195,116,0.55)",
-                  }}
-                />
-              </div>
-
-              {/* Right: White/Cream Ceremony Title */}
-              <div className="pl-2 text-left text-[13.5px] font-medium leading-[1.65] text-[#F8F5EC]">
-                {title}
-              </div>
-            </motion.li>
-          );
-        })}
-      </ul>
+                {isRight ? (
+                  <div className="ml-auto w-[calc(50%-20px)] pl-2 text-left">
+                    <p
+                      className={
+                        isKm
+                          ? "text-[13px] font-normal leading-[1.7] tracking-[0.01em]"
+                          : "text-[14.5px] font-semibold leading-[1.45] tracking-[0.01em] tabular-nums"
+                      }
+                      style={{
+                        fontFamily: timeFont,
+                        color: "#F0CF82",
+                        textShadow: "0 1px 6px rgba(0,0,0,0.28)",
+                      }}
+                    >
+                      {timeLabel}
+                    </p>
+                    <p
+                      className="mt-1 text-balance text-[14.5px] font-normal leading-[1.65] text-[#F7F3E8]"
+                      style={{ fontFamily: bodyFont }}
+                    >
+                      {title}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="mr-auto w-[calc(50%-20px)] pr-2 text-right">
+                    <p
+                      className={
+                        isKm
+                          ? "text-[13px] font-normal leading-[1.7] tracking-[0.01em]"
+                          : "text-[14.5px] font-semibold leading-[1.45] tracking-[0.01em] tabular-nums"
+                      }
+                      style={{
+                        fontFamily: timeFont,
+                        color: "#F0CF82",
+                        textShadow: "0 1px 6px rgba(0,0,0,0.28)",
+                      }}
+                    >
+                      {timeLabel}
+                    </p>
+                    <p
+                      className="mt-1 text-balance text-[14.5px] font-normal leading-[1.65] text-[#F7F3E8]"
+                      style={{ fontFamily: bodyFont }}
+                    >
+                      {title}
+                    </p>
+                  </div>
+                )}
+              </motion.li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -1562,33 +1746,76 @@ function EmeraldPalaceTemplate({
                     {coverDateDisplay}
                   </motion.p>
 
-                  {/* Click to Continue Button + 10s Auto-Continue Progress Bar */}
+                  {/* Romantic Heart Continue Button + 10s Gliding-Heart Progress Bar */}
                   <motion.div
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 1.15, duration: 0.65, ease: EASE_OUT }}
-                    className="mt-7 flex flex-col items-center gap-2.5"
+                    className="mt-7 flex flex-col items-center gap-3.5"
                   >
                     <button
                       type="button"
                       onClick={handleContinueToInvite}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#F5DC9B]/80 px-7 py-2 text-[13.5px] font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition hover:brightness-105 active:scale-[0.98]"
+                      className="group relative inline-flex min-h-[46px] items-center gap-2.5 overflow-hidden rounded-full border border-[#F8E2A6]/90 px-7 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_10px_28px_rgba(0,0,0,0.38),0_0_20px_rgba(232,195,116,0.28)] transition hover:brightness-105 active:scale-[0.98]"
                       style={{
-                        background: "linear-gradient(180deg, #E2BE6F 0%, #C69844 100%)",
+                        background: "linear-gradient(135deg, #E8C574 0%, #C69844 55%, #B88735 100%)",
                       }}
                     >
-                      <span>{isKm ? "បន្តទៅទំព័រអញ្ជើញ" : "Continue to Invitation"}</span>
-                      <ChevronUp size={15} className="rotate-180" />
+                      <motion.span
+                        aria-hidden="true"
+                        animate={
+                          prefersReduced ? undefined : { scale: [1, 1.2, 1] }
+                        }
+                        transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+                        className="flex items-center justify-center"
+                      >
+                        <Heart size={15} fill="#FFF2F5" stroke="#FFF2F5" strokeWidth={1.5} />
+                      </motion.span>
+                      <span
+                        className="tracking-[0.01em]"
+                        style={{
+                          fontFamily: isKm ? "'Battambang', 'Kantumruy Pro', sans-serif" : undefined,
+                          textShadow: "0 1px 4px rgba(0,0,0,0.22)",
+                        }}
+                      >
+                        {isKm ? "បន្តទៅទំព័រអញ្ជើញ" : "Continue to Invitation"}
+                      </span>
+                      <ChevronUp size={15} className="rotate-180 opacity-90 transition-transform group-hover:translate-y-0.5" />
                     </button>
 
-                    <div className="h-[2px] w-40 overflow-hidden rounded-full bg-white/15">
-                      <motion.div
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
+                    {/* Gliding Heart Progress Track */}
+                    <div className="relative flex w-44 items-center">
+                      <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/20">
+                        <motion.div
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{ duration: 10, ease: "linear" }}
+                          style={{
+                            originX: 0,
+                            background: "linear-gradient(90deg, #E8C374, #FBE2A4)",
+                          }}
+                          className="h-full w-full"
+                        />
+                      </div>
+
+                      {/* Moving glowing heart tip */}
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ left: "0%" }}
+                        animate={{ left: "100%" }}
                         transition={{ duration: 10, ease: "linear" }}
-                        style={{ originX: 0, backgroundColor: "#F3D38C" }}
-                        className="h-full w-full"
-                      />
+                        className="pointer-events-none absolute -translate-x-1/2 drop-shadow-[0_0_8px_rgba(243,184,200,0.9)]"
+                      >
+                        <Heart size={14} fill="#F5B8C8" stroke="#FFF2CC" strokeWidth={1.4} />
+                      </motion.span>
+
+                      {/* Soft outline heart waiting at the end */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -right-1.5 opacity-60"
+                      >
+                        <Heart size={11} stroke="#F5DC9B" strokeWidth={1.5} />
+                      </span>
                     </div>
                   </motion.div>
                 </div>
@@ -2419,7 +2646,12 @@ function EmeraldPalaceTemplate({
                 </p>
               </Reveal>
 
-              <AgendaTimeline schedule={schedule} isKm={isKm} accentHex={accentHex} />
+              <AgendaTimeline
+                schedule={schedule}
+                isKm={isKm}
+                accentHex={accentHex}
+                titleFont={titleFont}
+              />
             </div>
           </section>
         )}
@@ -2445,39 +2677,98 @@ function EmeraldPalaceTemplate({
 
             <motion.div
               style={prefersReduced ? undefined : { y: coupleParallaxY }}
-              className="mt-7 grid grid-cols-2 gap-4"
+              className="mx-auto mt-9 grid max-w-[400px] grid-cols-2 items-center gap-x-4 gap-y-2"
             >
-              <FlipPortraitCard
-                imageUrl={data.groomImageUrl || data.coverImageUrl}
-                name={groomName}
-                roleLabel={t.groomLabel}
-                parentsLabel=""
-                parents=""
-                intro={groomIntro}
-                tapHint={t.tapToFlip}
-                tapBackHint={t.tapBack}
-                titleFont={titleFont}
-                titleWeightClass={titleWeightClass}
-                direction="left"
-              />
-              <FlipPortraitCard
-                imageUrl={data.brideImageUrl || data.coverImageUrl}
-                name={brideName}
-                roleLabel={t.brideLabel}
-                parentsLabel=""
-                parents=""
-                intro={brideIntro}
-                tapHint={t.tapToFlip}
-                tapBackHint={t.tapBack}
-                titleFont={titleFont}
-                titleWeightClass={titleWeightClass}
-                direction="right"
-              />
+              {/* Top-left: Groom Oval Portrait */}
+              <div className="flex w-full justify-center">
+                <FlipPortraitCard
+                  imageUrl={data.groomImageUrl || data.coverImageUrl}
+                  name={groomName}
+                  roleLabel={t.groomLabel}
+                  parentsLabel=""
+                  parents=""
+                  intro={groomIntro}
+                  tapHint={t.tapToFlip}
+                  tapBackHint={t.tapBack}
+                  titleFont={titleFont}
+                  titleWeightClass={titleWeightClass}
+                  direction="left"
+                  showCaption={false}
+                />
+              </div>
+
+              {/* Top-right: Bride Name (aligned above her portrait) */}
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, x: 18 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.85, delay: 0.15, ease: EASE_OUT }}
+                className="self-end pb-5 text-center"
+              >
+                <p
+                  className="text-xs font-medium tracking-[0.04em] text-[#E5CE8E]/90"
+                  style={{ fontFamily: bodyFont }}
+                >
+                  {isKm ? "កូនស្រីនាម" : t.brideLabel}
+                </p>
+                <h3
+                  className={`mt-1.5 text-balance text-[20px] leading-[1.45] text-[#F0CF82] ${titleWeightClass}`}
+                  style={{
+                    fontFamily: titleFont,
+                    textShadow: "0 2px 8px rgba(0,0,0,0.28)",
+                  }}
+                >
+                  {brideName}
+                </h3>
+              </motion.div>
+
+              {/* Bottom-left: Groom Name (aligned below his portrait) */}
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, x: -18 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.85, delay: 0.22, ease: EASE_OUT }}
+                className="self-start pt-5 text-center"
+              >
+                <p
+                  className="text-xs font-medium tracking-[0.04em] text-[#E5CE8E]/90"
+                  style={{ fontFamily: bodyFont }}
+                >
+                  {isKm ? "កូនប្រុសនាម" : t.groomLabel}
+                </p>
+                <h3
+                  className={`mt-1.5 text-balance text-[20px] leading-[1.45] text-[#F0CF82] ${titleWeightClass}`}
+                  style={{
+                    fontFamily: titleFont,
+                    textShadow: "0 2px 8px rgba(0,0,0,0.28)",
+                  }}
+                >
+                  {groomName}
+                </h3>
+              </motion.div>
+
+              {/* Bottom-right: Bride Oval Portrait */}
+              <div className="-mt-6 flex w-full justify-center">
+                <FlipPortraitCard
+                  imageUrl={data.brideImageUrl || data.coverImageUrl}
+                  name={brideName}
+                  roleLabel={t.brideLabel}
+                  parentsLabel=""
+                  parents=""
+                  intro={brideIntro}
+                  tapHint={t.tapToFlip}
+                  tapBackHint={t.tapBack}
+                  titleFont={titleFont}
+                  titleWeightClass={titleWeightClass}
+                  direction="right"
+                  showCaption={false}
+                />
+              </div>
             </motion.div>
           </div>
         </section>
 
-        {/* 7. PHOTO GALLERY (2-Column Rounded Editorial Grid) */}
+        {/* 7. PHOTO GALLERY (Editorial Magazine Masonry Grid) */}
         {showGallery && gallery.length > 0 && (
           <section
             id="ep-gallery"
@@ -2496,33 +2787,70 @@ function EmeraldPalaceTemplate({
                 <p className="mt-1 text-xs text-[#E5CE8E]/90">{t.gallerySubtitle}</p>
               </Reveal>
 
-              <div className="mt-6 grid grid-cols-2 gap-3.5">
-                {gallery.map((item, idx) => (
-                  <motion.button
-                    key={item.id || `${item.url}-${idx}`}
-                    layoutId={`ep-gallery-${item.id || idx}`}
-                    type="button"
-                    onClick={() => setLightboxIdx(idx)}
-                    initial={prefersReduced ? false : { opacity: 0, y: 14 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: 0.5, delay: Math.min(idx * 0.06, 0.24), ease: EASE_OUT }}
-                    className="group relative aspect-[3/4] overflow-hidden rounded-[22px] border border-[#D5B16A]/45 bg-[#3B442A] shadow-[0_10px_24px_rgba(0,0,0,0.26)] focus:outline-none"
-                  >
-                    <img
-                      src={item.url}
-                      alt={item.caption || `${coupleName} ${idx + 1}`}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-2.5 right-2.5 grid size-7 place-items-center rounded-full bg-black/40 text-white opacity-0 backdrop-blur-xs transition group-hover:opacity-100"
+              <div className="mt-6 grid grid-cols-2 gap-3">
+                {gallery.map((item, idx) => {
+                  // Editorial rhythm: 1 wide hero, then 2 side-by-side portraits, repeating
+                  const isHero = idx % 3 === 0;
+                  const isOrphanLast =
+                    !isHero && idx === gallery.length - 1 && idx % 3 === 1;
+                  const spanFull = isHero || isOrphanLast;
+
+                  return (
+                    <motion.button
+                      key={item.id || `${item.url}-${idx}`}
+                      layoutId={`ep-gallery-${item.id || idx}`}
+                      type="button"
+                      onClick={() => setLightboxIdx(idx)}
+                      initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{
+                        duration: 0.5,
+                        delay: Math.min(idx * 0.06, 0.24),
+                        ease: EASE_OUT,
+                      }}
+                      className={`group relative overflow-hidden border border-[#E8C374]/55 bg-[#0D3326] p-1 shadow-[0_12px_28px_rgba(0,0,0,0.28)] focus:outline-none ${
+                        spanFull
+                          ? "col-span-2 aspect-[16/10] rounded-[20px]"
+                          : "aspect-[3/4] rounded-[18px]"
+                      }`}
                     >
-                      <ZoomIn size={13} />
-                    </span>
-                  </motion.button>
-                ))}
+                      <div
+                        className={`relative h-full w-full overflow-hidden ${
+                          spanFull ? "rounded-[16px]" : "rounded-[14px]"
+                        }`}
+                      >
+                        <img
+                          src={item.url}
+                          alt={item.caption || `${coupleName} ${idx + 1}`}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105"
+                        />
+
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent"
+                        />
+
+                        {/* Subtle photo index badge on hero shots */}
+                        {isHero && (
+                          <span className="pointer-events-none absolute bottom-2.5 left-3 rounded-full border border-[#E8C374]/45 bg-[#0A291F]/70 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.14em] text-[#F0CF82] backdrop-blur-xs">
+                            {String(idx + 1).padStart(2, "0")} /{" "}
+                            {String(gallery.length).padStart(2, "0")}
+                          </span>
+                        )}
+
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute bottom-2.5 right-2.5 grid size-7 place-items-center rounded-full border border-[#E8C374]/40 bg-[#0A291F]/65 text-[#F0CF82] backdrop-blur-xs transition group-hover:scale-105"
+                        >
+                          <ZoomIn size={13} />
+                        </span>
+                      </div>
+                    </motion.button>
+                  );
+                })}
               </div>
             </div>
           </section>
@@ -2562,24 +2890,8 @@ function EmeraldPalaceTemplate({
             {/* Gold Floral Divider */}
             <GoldFloralDivider accentHex={accentHex} className="mb-10" />
 
-            {/* Thank You & Apology */}
-            <Reveal>
-              <h2
-                className="text-[22px] leading-[1.55] text-white sm:text-[24px]"
-                style={{
-                  fontFamily: titleFont,
-                  textShadow: "0 2px 8px rgba(0,0,0,0.3)",
-                }}
-              >
-                {t.thankYouTitle}
-              </h2>
-              <p className="mt-4 text-[13.5px] leading-[1.95] text-[#F6EFE0]/92">
-                {t.thankYouBody}
-              </p>
-            </Reveal>
-
             {/* KHQR Gift Section */}
-            <Reveal delay={0.12} className="mt-11">
+            <Reveal delay={0.12}>
               <h3
                 className="text-[21px] leading-[1.5] text-white"
                 style={{
@@ -2876,13 +3188,13 @@ function EmeraldPalaceTemplate({
           <Reveal className="relative z-10 mx-auto max-w-[380px]">
             <Heart size={20} className="mx-auto text-[#E8C374]" />
             <h3
-              className={`mt-3 text-2xl text-white ${titleWeightClass}`}
-              style={{ fontFamily: titleFont }}
+              className={`mt-3 text-[22px] leading-[1.55] text-white sm:text-[24px] ${titleWeightClass}`}
+              style={{ fontFamily: titleFont, textShadow: "0 2px 8px rgba(0,0,0,0.3)" }}
             >
-              {t.closingTitle}
+              {t.thankYouTitle}
             </h3>
-            <p className="mt-3 text-[14px] leading-relaxed text-[#F6EFE0]/90">
-              {t.closingBody}
+            <p className="mt-3.5 text-[13.5px] leading-[1.95] text-[#F6EFE0]/92">
+              {t.thankYouBody}
             </p>
             <div className="mt-6">
               <DiamondOrnament draw />

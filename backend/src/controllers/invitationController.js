@@ -96,11 +96,14 @@ export const getPublicInvitation = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Invitation not found or not published yet");
   }
 
-  await prisma.invitation.update({
-    where: { id: invitation.id },
-    data: { viewCount: { increment: 1 } },
-  });
+  prisma.invitation
+    .update({
+      where: { id: invitation.id },
+      data: { viewCount: { increment: 1 } },
+    })
+    .catch(() => {});
 
+  res.set("Cache-Control", "public, max-age=15, stale-while-revalidate=60");
   res.json({ success: true, data: invitation });
 });
 
@@ -130,10 +133,12 @@ export const getPublicInvitationByToken = asyncHandler(async (req, res) => {
     throw new ApiError(404, "This invitation is not published yet");
   }
 
-  await prisma.invitation.update({
-    where: { id: invitation.id },
-    data: { viewCount: { increment: 1 } },
-  });
+  prisma.invitation
+    .update({
+      where: { id: invitation.id },
+      data: { viewCount: { increment: 1 } },
+    })
+    .catch(() => {});
 
   const checkInLog = await prisma.activityLog.findFirst({
     where: { entityType: "Guest", entityId: guest.id, action: "GUEST_CHECKIN" },

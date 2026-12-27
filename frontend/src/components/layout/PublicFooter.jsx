@@ -1,8 +1,48 @@
-import { ArrowRight, ArrowUpRight, Mail, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Mail, MapPin, Phone, Send } from "lucide-react";
 import { Link } from "react-router-dom";
 import brandLogo from "../../assets/logo/second-logo.png";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { usePublicSiteContent } from "../../hooks/usePublicSiteContent";
+
+function normalizeTelegramUrl(value) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://t.me/${trimmed.replace(/^@/, "")}`;
+}
+
+function normalizeExternalUrl(value) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function FacebookIcon({ size = 15 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.6V4.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V11H7.5v3h2.8v8h3.2z" />
+    </svg>
+  );
+}
+
+function InstagramIcon({ size = 15 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function TikTokIcon({ size = 15 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5 2.59 2.59 0 0 1-2.59-2.59 2.59 2.59 0 0 1 2.59-2.59c.27 0 .53.04.77.12V9.7a5.66 5.66 0 0 0-.77-.05A5.68 5.68 0 0 0 4.18 15.3 5.68 5.68 0 0 0 9.86 21a5.68 5.68 0 0 0 5.68-5.68V9.01a7.33 7.33 0 0 0 4.28 1.37V7.3a4.28 4.28 0 0 1-3.22-1.48z" />
+    </svg>
+  );
+}
 
 const copy = {
   en: {
@@ -67,7 +107,20 @@ function PublicFooter() {
         ? siteContent.contactLocationKm || base.location
         : siteContent.contactLocation || base.location,
     contactEmail: siteContent.contactEmail || "hello@evorainvite.com",
+    contactPhone: String(siteContent.contactPhone || "").trim(),
+    contactTelegram: String(siteContent.contactTelegram || "").trim(),
+    telegramUrl: normalizeTelegramUrl(siteContent.contactTelegram),
+    facebookUrl: normalizeExternalUrl(siteContent.facebookUrl),
+    instagramUrl: normalizeExternalUrl(siteContent.instagramUrl),
+    tiktokUrl: normalizeExternalUrl(siteContent.tiktokUrl),
   };
+
+  const socialLinks = [
+    t.telegramUrl && { label: "Telegram", href: t.telegramUrl, icon: <Send size={15} /> },
+    t.facebookUrl && { label: "Facebook", href: t.facebookUrl, icon: <FacebookIcon size={15} /> },
+    t.instagramUrl && { label: "Instagram", href: t.instagramUrl, icon: <InstagramIcon size={15} /> },
+    t.tiktokUrl && { label: "TikTok", href: t.tiktokUrl, icon: <TikTokIcon size={15} /> },
+  ].filter(Boolean);
 
   const exploreLinks = [
     { label: t.home, to: "/#home" },
@@ -192,12 +245,60 @@ function PublicFooter() {
                 </span>
               </a>
 
+              {t.contactPhone && (
+                <a
+                  href={`tel:${t.contactPhone.replace(/\s+/g, "")}`}
+                  className="group flex w-fit items-center gap-3 transition-colors hover:text-[#E52D43]"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-md border border-[#E5E7EB] bg-[#FFF0F1] text-[#E52D43]">
+                    <Phone size={15} />
+                  </span>
+                  <span className="font-medium text-[#191919] transition-colors group-hover:text-[#E52D43]">
+                    {t.contactPhone}
+                  </span>
+                </a>
+              )}
+
+              {t.telegramUrl && (
+                <a
+                  href={t.telegramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex w-fit items-center gap-3 transition-colors hover:text-[#E52D43]"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-md border border-[#E5E7EB] bg-[#FFF0F1] text-[#E52D43]">
+                    <Send size={15} />
+                  </span>
+                  <span className="font-medium text-[#191919] transition-colors group-hover:text-[#E52D43]">
+                    {/^https?:\/\//i.test(t.contactTelegram) ? "Telegram" : t.contactTelegram}
+                  </span>
+                </a>
+              )}
+
               <div className="flex items-center gap-3">
                 <span className="grid size-8 shrink-0 place-items-center rounded-md border border-[#E5E7EB] bg-[#FFF0F1] text-[#E52D43]">
                   <MapPin size={15} />
                 </span>
                 <span>{t.location}</span>
               </div>
+
+              {socialLinks.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {socialLinks.map((social) => (
+                    <a
+                      key={social.label}
+                      href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={social.label}
+                      title={social.label}
+                      className="grid size-9 place-items-center rounded-md border border-[#E5E7EB] bg-white text-[#191919] transition hover:border-[#E52D43] hover:bg-[#FFF0F1] hover:text-[#E52D43]"
+                    >
+                      {social.icon}
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

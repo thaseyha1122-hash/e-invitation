@@ -7,6 +7,7 @@ import { testDatabaseConnection } from "./config/database.js";
 import env from "./config/env.js";
 import prisma from "./config/prisma.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { getCached, setCached } from "./utils/cache.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import eventRoutes from "./routes/eventRoutes.js";
@@ -91,11 +92,19 @@ app.get("/api/health", async (req, res) => {
 
 app.use("/api", apiLimiter);
 app.get("/api/settings/public", async (req, res) => {
+  const cacheKey = "public_site_settings";
+  const cached = getCached(cacheKey);
+  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  if (cached !== undefined) {
+    return res.json({ success: true, data: cached });
+  }
   try {
     const setting = await prisma.platformSetting.findUnique({ where: { key: "public_site" } });
-    res.json({ success: true, data: setting?.valueJson || {} });
+    const data = setting?.valueJson || {};
+    setCached(cacheKey, data, 60_000);
+    return res.json({ success: true, data });
   } catch {
-    res.json({ success: true, data: {} });
+    return res.json({ success: true, data: {} });
   }
 });
 app.use("/api/auth", authLimiter, authRoutes);

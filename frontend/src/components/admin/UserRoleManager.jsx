@@ -72,6 +72,7 @@ function UserRoleManager({
 
   const [form, setForm] = useState({
     fullName: "",
+    username: "",
     email: "",
     phone: "",
     password: "",
@@ -107,6 +108,7 @@ function UserRoleManager({
       if (q) {
         return (
           (u.fullName || "").toLowerCase().includes(q) ||
+          (u.username || "").toLowerCase().includes(q) ||
           (u.email || "").toLowerCase().includes(q) ||
           (u.phone || "").toLowerCase().includes(q)
         );
@@ -196,7 +198,7 @@ function UserRoleManager({
       const ok = await onCreateUser?.(form);
       if (ok) {
         setShowCreateModal(false);
-        setForm({ fullName: "", email: "", phone: "", password: "", role: "CUSTOMER" });
+        setForm({ fullName: "", username: "", email: "", phone: "", password: "", role: "CUSTOMER" });
       }
     } finally {
       setSubmitting(false);
@@ -518,7 +520,7 @@ function UserRoleManager({
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search name, email, or phone..."
+            placeholder="Search name, username, email, or phone..."
             className="h-10 w-full rounded-lg border border-[#EAECF0] bg-[#F7F8FA] pl-9 pr-3.5 text-sm text-[#191919] outline-none transition focus:border-[#E52D43] focus:bg-white"
           />
         </div>
@@ -639,7 +641,7 @@ function UserRoleManager({
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-[13px] font-medium text-[#344054]">
-                        {u.username || u.fullName}
+                        {u.username ? `@${u.username}` : "—"}
                       </td>
                       <td className="px-4 py-3.5 text-[13px] text-[#667085]">{u.email}</td>
                       <td className="px-4 py-3.5 text-[13px] text-[#667085]">
@@ -778,6 +780,9 @@ function UserRoleManager({
                 </span>
                 <div>
                   <h3 className="text-lg font-bold text-[#191919]">{detailUser.fullName}</h3>
+                  {detailUser.username && (
+                    <p className="text-xs font-medium text-[#667085]">@{detailUser.username}</p>
+                  )}
                   <div className="mt-1 flex items-center gap-2">
                     <span
                       className={`rounded-sm px-2 py-0.5 text-[11px] font-bold ${
@@ -1026,6 +1031,22 @@ function UserRoleManager({
                   placeholder="Sokha Chan"
                   className="mt-1 h-11 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
                 />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[#344054]">Username (optional)</label>
+                <input
+                  type="text"
+                  value={form.username}
+                  onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))}
+                  placeholder="sokha.chan"
+                  pattern="^[a-zA-Z0-9._-]{3,30}$"
+                  title="3–30 characters: letters, numbers, dot, underscore, or hyphen"
+                  className="mt-1 h-11 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
+                />
+                <p className="mt-1 text-[11px] text-[#667085]">
+                  3–30 characters (letters, numbers, ., _, -). Used for sign-in.
+                </p>
               </div>
 
               <div>

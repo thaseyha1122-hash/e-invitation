@@ -1,4 +1,5 @@
 import prisma from "../config/prisma.js";
+import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 
 export const getProfile = asyncHandler(async (req, res) => {
@@ -6,17 +7,37 @@ export const getProfile = asyncHandler(async (req, res) => {
 });
 
 export const updateProfile = asyncHandler(async (req, res) => {
-  const { fullName, phone } = req.body;
+  const { fullName, username, phone } = req.body;
+  const normalizedUsername =
+    username !== undefined
+      ? username
+        ? String(username).trim().toLowerCase()
+        : null
+      : undefined;
+
+  if (normalizedUsername) {
+    const existing = await prisma.user.findFirst({
+      where: {
+        username: { equals: normalizedUsername, mode: "insensitive" },
+        NOT: { id: req.user.id },
+      },
+    });
+    if (existing) {
+      throw new ApiError(409, "This username is already taken");
+    }
+  }
 
   const updated = await prisma.user.update({
     where: { id: req.user.id },
     data: {
       ...(fullName !== undefined ? { fullName } : {}),
+      ...(normalizedUsername !== undefined ? { username: normalizedUsername } : {}),
       ...(phone !== undefined ? { phone } : {}),
     },
     select: {
       id: true,
       email: true,
+      username: true,
       fullName: true,
       phone: true,
       role: true,

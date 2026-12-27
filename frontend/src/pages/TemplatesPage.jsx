@@ -388,11 +388,11 @@ function TemplatesPage() {
 
         {/* Responsive Grid (1 / 2 / 3 columns) */}
         {loading ? (
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4">
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="rounded-lg border border-[var(--color-border)] bg-white p-2.5 sm:p-3"
+                className="rounded-lg border border-[var(--color-border)] bg-white p-3.5 sm:p-3"
               >
                 <div className="aspect-[4/5] w-full rounded-md bg-[var(--color-soft-lavender)]" />
                 <div className="mt-3 h-2.5 w-20 bg-[var(--color-soft-lavender)]" />
@@ -422,7 +422,7 @@ function TemplatesPage() {
         ) : (
           <div
             id="catalog-grid"
-            className="mt-6 scroll-mt-24 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4"
+            className="mt-6 scroll-mt-24 grid grid-cols-1 gap-5 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4"
           >
             {filtered.map((tpl, index) => (
               <motion.article
@@ -434,7 +434,7 @@ function TemplatesPage() {
                     ? { duration: 0 }
                     : { duration: 0.4, delay: Math.min(index * 0.05, 0.2) }
                 }
-                className={`group flex flex-col rounded-lg border border-[var(--color-border)] bg-white p-2.5 transition sm:p-3 ${
+                className={`group flex flex-col rounded-lg border border-[var(--color-border)] bg-white p-3.5 transition sm:p-3 ${
                   prefersReduced
                     ? ""
                     : "duration-300 hover:border-[var(--color-primary)]/40 hover:shadow-[0_12px_28px_rgba(25,25,25,0.06)]"
@@ -461,14 +461,14 @@ function TemplatesPage() {
                           }`}
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191919]/80 via-transparent to-black/10" />
-                        <div className="pointer-events-none absolute inset-x-2 bottom-2 rounded-sm border border-white/20 bg-[#191919]/75 px-2.5 py-1.5 text-center backdrop-blur-xs sm:inset-x-4 sm:bottom-4 sm:px-3.5 sm:py-2.5">
+                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-sm border border-white/20 bg-[#191919]/75 px-3.5 py-2.5 text-center backdrop-blur-xs">
                           <p
-                            className="truncate text-xs font-bold text-white sm:text-base"
+                            className="truncate text-base font-bold text-white"
                             style={{ fontFamily: headingFont }}
                           >
                             Sokha &amp; Dara
                           </p>
-                          <p className="truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-white/80 sm:text-[10px] sm:tracking-[0.18em]">
+                          <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-white/80">
                             {tpl.name}
                           </p>
                         </div>
@@ -537,14 +537,14 @@ function TemplatesPage() {
                           }`}
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191919]/80 via-transparent to-black/10" />
-                        <div className="pointer-events-none absolute inset-x-2 bottom-2 rounded-sm border border-white/20 bg-[#191919]/75 px-2.5 py-1.5 text-center backdrop-blur-xs sm:inset-x-4 sm:bottom-4 sm:px-3.5 sm:py-2.5">
+                        <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-sm border border-white/20 bg-[#191919]/75 px-3.5 py-2.5 text-center backdrop-blur-xs">
                           <p
-                            className="truncate text-xs font-bold text-white sm:text-base"
+                            className="truncate text-base font-bold text-white"
                             style={{ fontFamily: headingFont }}
                           >
                             Sokha &amp; Dara
                           </p>
-                          <p className="truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-white/80 sm:text-[10px] sm:tracking-[0.18em]">
+                          <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-white/80">
                             {tpl.name}
                           </p>
                         </div>
@@ -596,45 +596,45 @@ function TemplatesPage() {
 
                 {/* Body */}
                 <div className="flex flex-1 flex-col pt-3.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)] sm:text-[10px]">
                     {tpl.category}
                   </p>
                   <h2
-                    className="mt-1 text-base font-bold text-[var(--color-text)] sm:text-[17px]"
+                    className="mt-1 text-lg font-bold text-[var(--color-text)] sm:text-[17px]"
                     style={{ fontFamily: headingFont }}
                   >
                     {tpl.name}
                   </h2>
-                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--color-text-muted)]">
+                  <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[var(--color-text-muted)] sm:text-xs">
                     {tpl.description}
                   </p>
 
                   {/* Two Buttons Pinned to Bottom: Demo + Use Template */}
-                  <div className="mt-auto flex items-center gap-2 pt-4">
+                  <div className="mt-auto flex items-center gap-2.5 pt-4 sm:gap-2">
                     {INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
                       <Link
                         to={INTERACTIVE_DEMO_ROUTES[tpl.slug]}
-                        className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)]"
+                        className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[38px] sm:gap-1 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
                       >
                         <span>{t.interactiveDemo}</span>
-                        <ArrowUpRight size={13} />
+                        <ArrowUpRight size={14} className="sm:size-[13px]" />
                       </Link>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setPreviewTemplate(tpl)}
-                        className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)]"
+                        className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[38px] sm:gap-1 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
                       >
                         <span>{t.interactiveDemo}</span>
-                        <ArrowUpRight size={13} />
+                        <ArrowUpRight size={14} className="sm:size-[13px]" />
                       </button>
                     )}
                     <Link
                       to={user ? "/dashboard" : "/register"}
-                      className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-md bg-[var(--color-primary)] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[var(--color-primary-dark)]"
+                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md bg-[var(--color-primary)] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[var(--color-primary-dark)] sm:min-h-[38px] sm:gap-1 sm:px-2.5 sm:py-1.5 sm:text-[11px]"
                     >
                       <span>{t.useTemplate}</span>
-                      <ArrowRight size={13} />
+                      <ArrowRight size={14} className="sm:size-[13px]" />
                     </Link>
                   </div>
                 </div>

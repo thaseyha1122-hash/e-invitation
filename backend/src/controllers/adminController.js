@@ -3,6 +3,7 @@ import prisma from "../config/prisma.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { logActivity } from "../utils/activityLog.js";
+import { invalidateCacheKey } from "../utils/cache.js";
 
 export const getPlatformStats = asyncHandler(async (req, res) => {
   const [
@@ -51,6 +52,7 @@ export const listCustomers = asyncHandler(async (req, res) => {
     select: {
       id: true,
       email: true,
+      username: true,
       fullName: true,
       phone: true,
       isActive: true,
@@ -82,6 +84,7 @@ export const getCustomerDetails = asyncHandler(async (req, res) => {
     select: {
       id: true,
       email: true,
+      username: true,
       fullName: true,
       phone: true,
       role: true,
@@ -191,6 +194,10 @@ export const upsertSetting = asyncHandler(async (req, res) => {
     create: { key, valueJson },
   });
 
+  if (key === "public_site") {
+    invalidateCacheKey("public_site_settings");
+  }
+
   res.json({ success: true, data: setting });
 });
 
@@ -199,6 +206,7 @@ export const listAllUsers = asyncHandler(async (req, res) => {
     select: {
       id: true,
       email: true,
+      username: true,
       fullName: true,
       phone: true,
       role: true,
@@ -214,6 +222,8 @@ export const listAllUsers = asyncHandler(async (req, res) => {
 
 export const createUser = asyncHandler(async (req, res) => {
   const email = (req.body.email || "").trim().toLowerCase();
+  const rawUsername = req.body.username ? String(req.body.username).trim().toLowerCase() : "";
+  const username = rawUsername || null;
   const fullName = (req.body.fullName || "").trim();
   const phone = req.body.phone ? String(req.body.phone).trim() : null;
   const password = req.body.password || "";
@@ -223,15 +233,32 @@ export const createUser = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Full name, valid email, and password (min 6 chars) are required");
   }
 
+  if (username && !/^[a-z0-9._-]{3,30}$/.test(username)) {
+    throw new ApiError(
+      400,
+      "Username must be 3–30 characters (letters, numbers, ., _, -)"
+    );
+  }
+
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
     throw new ApiError(409, "An account with this email already exists");
+  }
+
+  if (username) {
+    const existingUsername = await prisma.user.findFirst({
+      where: { username: { equals: username, mode: "insensitive" } },
+    });
+    if (existingUsername) {
+      throw new ApiError(409, "An account with this username already exists");
+    }
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
   const created = await prisma.user.create({
     data: {
       email,
+      username,
       fullName,
       phone,
       passwordHash,
@@ -240,6 +267,7 @@ export const createUser = asyncHandler(async (req, res) => {
     select: {
       id: true,
       email: true,
+      username: true,
       fullName: true,
       phone: true,
       role: true,
@@ -254,7 +282,7 @@ export const createUser = asyncHandler(async (req, res) => {
     action: "USER_CREATED_BY_ADMIN",
     entityType: "User",
     entityId: created.id,
-    metadata: { role: created.role, email: created.email },
+    metadata: { role: created.role, email: created.email, username: created.username },
     ipAddress: req.ip,
   });
 
@@ -307,6 +335,7 @@ export const updateUserRole = asyncHandler(async (req, res) => {
     select: {
       id: true,
       email: true,
+      username: true,
       fullName: true,
       phone: true,
       role: true,

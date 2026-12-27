@@ -23,6 +23,7 @@ function sanitizeUser(user) {
   return {
     id: user.id,
     email: user.email || null,
+    username: user.username || null,
     fullName: user.fullName,
     phone: user.phone,
     role: user.role,
@@ -111,22 +112,41 @@ async function issueEmailOtp(user) {
 }
 
 export const register = asyncHandler(async (req, res) => {
-  const { email, password, fullName, phone } = req.body;
+  const { email, username, password, fullName, phone } = req.body;
+  const normalizedUsername = username ? String(username).trim().toLowerCase() : null;
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing && existing.isEmailVerified) {
     throw new ApiError(409, "An account with this email already exists");
   }
 
+  if (normalizedUsername) {
+    const usernameOwner = await prisma.user.findFirst({
+      where: {
+        username: { equals: normalizedUsername, mode: "insensitive" },
+        ...(existing ? { NOT: { id: existing.id } } : {}),
+      },
+    });
+    if (usernameOwner) {
+      throw new ApiError(409, "This username is already taken");
+    }
+  }
+
   const passwordHash = await bcrypt.hash(password, 12);
   const user = existing
     ? await prisma.user.update({
         where: { id: existing.id },
-        data: { fullName, phone: phone || null, passwordHash },
+        data: {
+          fullName,
+          phone: phone || null,
+          ...(normalizedUsername !== null ? { username: normalizedUsername } : {}),
+          passwordHash,
+        },
       })
     : await prisma.user.create({
         data: {
           email,
+          username: normalizedUsername,
           passwordHash,
           fullName,
           phone: phone || null,
@@ -433,6 +453,7 @@ export const login = asyncHandler(async (req, res) => {
     where: {
       OR: [
         { email: { equals: rawIdentifier, mode: "insensitive" } },
+        { username: { equals: rawIdentifier, mode: "insensitive" } },
         { phone: rawIdentifier },
         { fullName: { equals: rawIdentifier, mode: "insensitive" } },
       ],

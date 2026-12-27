@@ -1,7 +1,20 @@
 import { z } from "zod";
 
+const usernameField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .transform((val) => (val === "" ? null : val))
+  .refine(
+    (val) => val === null || /^[a-z0-9._-]{3,30}$/.test(val),
+    "Username must be 3–30 characters (letters, numbers, ., _, -)"
+  )
+  .optional()
+  .nullable();
+
 export const registerSchema = z.object({
   email: z.string().email("Valid email is required").toLowerCase().trim(),
+  username: usernameField,
   password: z.string().min(6, "Password must be at least 6 characters"),
   fullName: z.string().min(2, "Full name is required").max(120).trim(),
   phone: z.string().max(30).trim().optional().nullable(),
@@ -25,6 +38,7 @@ export const changePasswordSchema = z.object({
 
 export const updateProfileSchema = z.object({
   fullName: z.string().min(2).max(120).trim().optional(),
+  username: usernameField,
   phone: z.string().max(30).trim().optional().nullable(),
 });
 
