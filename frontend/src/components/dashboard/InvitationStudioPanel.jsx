@@ -310,8 +310,9 @@ function InvitationStudioPanel({
   }, [category, templates]);
 
   const displayedTemplates = showAllTemplates ? templates : recommendedTemplates;
-  const selectedTemplate =
-    templates.find((t) => t.id === invitationForm.templateId) || templates[0] || null;
+  const selectedTemplate = invitationForm.templateId
+    ? templates.find((t) => t.id === invitationForm.templateId) || null
+    : templates[0] || null;
 
   const enabledSections = invitationForm.enabledSections || {};
   const sectionOrder =

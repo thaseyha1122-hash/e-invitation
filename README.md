@@ -138,3 +138,6 @@ Copies only `template_categories`, `event_types`, `templates` (colors, KM/EN tex
 # for testing
 Admin: admin@evorainvite.com / Admin@123456
 Customer: sokha@evorainvite.com / Customer@123456
+
+cd backend
+npx prisma migrate deploy

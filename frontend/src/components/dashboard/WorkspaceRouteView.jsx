@@ -14,6 +14,7 @@ function WorkspaceRouteView({ tab }) {
     eventMedia,
     selectedEventId,
     setSelectedEventId,
+    loadedEventId,
     selectedEvent,
     invitationForm,
     setInvitationForm,
@@ -63,6 +64,14 @@ function WorkspaceRouteView({ tab }) {
         >
           <Plus size={16} /> {t.newEvent}
         </button>
+      </div>
+    );
+  }
+
+  if (tab === "invitation" && loadedEventId !== selectedEvent.id) {
+    return (
+      <div className="flex min-h-[420px] items-center justify-center rounded-2xl border border-[#EAECF0] bg-white text-sm font-semibold text-[#667085]">
+        Loading Invitation Studio...
       </div>
     );
   }

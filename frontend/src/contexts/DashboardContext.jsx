@@ -108,6 +108,7 @@ export function DashboardProvider({ children }) {
   const [eventTypes, setEventTypes] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [selectedEventId, setSelectedEventId] = useState(null);
+  const [loadedEventId, setLoadedEventId] = useState(null);
   const [payments, setPayments] = useState([]);
   const [activityFeed, setActivityFeed] = useState([]);
 
@@ -285,7 +286,6 @@ export function DashboardProvider({ children }) {
 
         const ev = evRes.data;
         const catPreset = ev?.eventType?.presetJson || {};
-        const defaultPalette = catPreset.palettes?.[0] || {};
         const defaultSections = catPreset.recommendedSections || {
           countdown: true,
           agenda: true,
@@ -315,6 +315,7 @@ export function DashboardProvider({ children }) {
         if (inv) {
           const custom = inv.customDataJson || {};
           const theme = inv.themeOverridesJson || {};
+          const tpl = inv.template || templates.find((item) => item.id === inv.templateId) || null;
           setInvitationForm({
             id: inv.id,
             templateId: inv.templateId,
@@ -343,7 +344,7 @@ export function DashboardProvider({ children }) {
             greetingKm: custom.greetingKm ?? catPreset.defaultGreetingKm ?? "",
             dressCode: custom.dressCode || "",
             agenda: Array.isArray(custom.agenda) ? custom.agenda : [],
-            coverImageUrl: custom.coverImageUrl || "",
+            coverImageUrl: custom.coverImageUrl || tpl?.coverImageUrl || "",
             backgroundImageUrl: custom.backgroundImageUrl || "",
             venueMapImageUrl: custom.venueMapImageUrl || "",
             mapQrImageUrl: custom.mapQrImageUrl || "",
@@ -355,16 +356,16 @@ export function DashboardProvider({ children }) {
             musicUrl: inv.musicUrl || "",
             autoplayMusic: custom.autoplayMusic ?? true,
             animation: theme.animation || "fade",
-            primaryColor: theme.primaryColor || defaultPalette.primary || "#8F78A8",
-            accentColor: theme.accentColor || defaultPalette.accent || "#C6A66B",
-            backgroundColor: theme.backgroundColor || defaultPalette.background || "#FAF7FD",
-            titleTopColor: theme.titleTopColor || "#fbe0b6",
-            titleBottomColor: theme.titleBottomColor || "#e9a96e",
-            shadowColor: theme.shadowColor || "#7a4a2e",
+            primaryColor: theme.primaryColor || tpl?.previewColor || "",
+            accentColor: theme.accentColor || tpl?.accentColor || "",
+            backgroundColor: theme.backgroundColor || tpl?.defaultConfigJson?.backgroundColor || "",
+            titleTopColor: theme.titleTopColor || "",
+            titleBottomColor: theme.titleBottomColor || "",
+            shadowColor: theme.shadowColor || "",
             enableShadow: theme.enableShadow ?? true,
-            buttonColor: theme.buttonColor || "#FFC107",
-            bodyTextColor: theme.bodyTextColor || "#423202",
-            guestFrameColor: theme.guestFrameColor || "#5d442c",
+            buttonColor: theme.buttonColor || "",
+            bodyTextColor: theme.bodyTextColor || "",
+            guestFrameColor: theme.guestFrameColor || "",
             showPetals: theme.showPetals ?? true,
             animationConfig: theme.animationConfig || {
               openingStyle: "curtain",
@@ -376,7 +377,7 @@ export function DashboardProvider({ children }) {
               trigger: "on-scroll",
               sectionAnimations: {},
             },
-            fontFamily: theme.fontFamily || catPreset.fonts?.[0] || "Playfair Display",
+            fontFamily: theme.fontFamily || tpl?.fontFamily || catPreset.fonts?.[0] || "Playfair Display",
             sectionOrder: Array.isArray(custom.sectionOrder) ? custom.sectionOrder : DEFAULT_SECTION_ORDER,
             enabledSections: custom.enabledSections || defaultSections,
             showCountdown: inv.showCountdown ?? true,
@@ -385,10 +386,12 @@ export function DashboardProvider({ children }) {
             isPublished: inv.isPublished,
           });
         } else {
+          const defaultTemplateId =
+            ev?.eventType?.recommendedTemplates?.[0]?.id || templates[0]?.id || "";
+          const tpl = templates.find((item) => item.id === defaultTemplateId) || null;
           setInvitationForm({
             id: null,
-            templateId:
-              ev?.eventType?.recommendedTemplates?.[0]?.id || templates[0]?.id || "",
+            templateId: defaultTemplateId,
             slug: "",
             language: "BILINGUAL",
             coupleEn: ev?.hostNames || "",
@@ -414,7 +417,7 @@ export function DashboardProvider({ children }) {
             greetingKm: catPreset.defaultGreetingKm || "",
             dressCode: "",
             agenda: [],
-            coverImageUrl: "",
+            coverImageUrl: tpl?.coverImageUrl || "",
             backgroundImageUrl: "",
             venueMapImageUrl: "",
             mapQrImageUrl: "",
@@ -426,16 +429,16 @@ export function DashboardProvider({ children }) {
             musicUrl: "",
             autoplayMusic: true,
             animation: "fade",
-            primaryColor: defaultPalette.primary || "#8F78A8",
-            accentColor: defaultPalette.accent || "#C6A66B",
-            backgroundColor: defaultPalette.background || "#FAF7FD",
-            titleTopColor: "#fbe0b6",
-            titleBottomColor: "#e9a96e",
-            shadowColor: "#7a4a2e",
+            primaryColor: tpl?.previewColor || "",
+            accentColor: tpl?.accentColor || "",
+            backgroundColor: tpl?.defaultConfigJson?.backgroundColor || "",
+            titleTopColor: "",
+            titleBottomColor: "",
+            shadowColor: "",
             enableShadow: true,
-            buttonColor: "#FFC107",
-            bodyTextColor: "#423202",
-            guestFrameColor: "#5d442c",
+            buttonColor: "",
+            bodyTextColor: "",
+            guestFrameColor: "",
             showPetals: true,
             animationConfig: {
               openingStyle: "curtain",
@@ -447,7 +450,7 @@ export function DashboardProvider({ children }) {
               trigger: "on-scroll",
               sectionAnimations: {},
             },
-            fontFamily: catPreset.fonts?.[0] || "Playfair Display",
+            fontFamily: tpl?.fontFamily || catPreset.fonts?.[0] || "Playfair Display",
             sectionOrder: DEFAULT_SECTION_ORDER,
             enabledSections: defaultSections,
             showCountdown: true,
@@ -464,6 +467,8 @@ export function DashboardProvider({ children }) {
         setEventMedia(mediaRes.data || []);
       } catch (err) {
         setError(err.message);
+      } finally {
+        setLoadedEventId(eventId);
       }
     },
     [templates]
@@ -558,7 +563,6 @@ export function DashboardProvider({ children }) {
 
       const createdEvent = res.data;
       const preset = wizardData.category?.presetJson || {};
-      const defaultPalette = preset.palettes?.[0] || {};
       const defaultSections = preset.recommendedSections || {
         countdown: true,
         agenda: true,
@@ -570,6 +574,7 @@ export function DashboardProvider({ children }) {
       };
 
       if (wizardData.templateId) {
+        const chosenTemplate = templates.find((item) => item.id === wizardData.templateId) || null;
         await apiRequest("/invitations", {
           method: "POST",
           body: JSON.stringify({
@@ -580,10 +585,10 @@ export function DashboardProvider({ children }) {
             showGallery: defaultSections.gallery ?? true,
             showRsvp: defaultSections.rsvp ?? true,
             themeOverridesJson: {
-              primaryColor: defaultPalette.primary || "#8F78A8",
-              accentColor: defaultPalette.accent || "#C6A66B",
-              backgroundColor: defaultPalette.background || "#FAF7FD",
-              fontFamily: preset.fonts?.[0] || "Playfair Display",
+              primaryColor: chosenTemplate?.previewColor || "",
+              accentColor: chosenTemplate?.accentColor || "",
+              backgroundColor: chosenTemplate?.defaultConfigJson?.backgroundColor || "",
+              fontFamily: chosenTemplate?.fontFamily || preset.fonts?.[0] || "Playfair Display",
               animation: "fade",
             },
             customDataJson: {
@@ -591,6 +596,7 @@ export function DashboardProvider({ children }) {
               coupleKm: wizardData.titleKm || "",
               greetingEn: wizardData.greetingEn || preset.defaultGreetingEn || "",
               greetingKm: wizardData.greetingKm || preset.defaultGreetingKm || "",
+              coverImageUrl: chosenTemplate?.coverImageUrl || "",
               enabledSections: defaultSections,
             },
           }),
@@ -940,6 +946,7 @@ export function DashboardProvider({ children }) {
     activityFeed,
     selectedEventId,
     setSelectedEventId,
+    loadedEventId,
     selectedEvent,
     loading,
     toast,
