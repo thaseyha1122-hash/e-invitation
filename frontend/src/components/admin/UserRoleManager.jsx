@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import KpiCard from "../ui/KpiCard";
 import { apiRequest } from "../../services/api";
 
 const PERMISSION_MATRIX = [
@@ -484,26 +485,11 @@ function UserRoleManager({
       </div>
 
       {/* Real KPI Summary Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[
-          { label: "Total Users", value: users.length, icon: Users, tone: "bg-[#F7F8FA] text-[#191919]" },
-          { label: "Active Users", value: activeCount, icon: UserCheck, tone: "bg-emerald-50 text-emerald-700" },
-          { label: "Suspended", value: suspendedCount, icon: UserX, tone: "bg-rose-50 text-rose-700" },
-          { label: "Administrators", value: adminCount, icon: ShieldCheck, tone: "bg-[#FFF0F1] text-[#E52D43]" },
-        ].map(({ label, value, icon: Icon, tone }) => (
-          <div
-            key={label}
-            className="flex items-center justify-between rounded-[12px] border border-[#EAECF0] bg-white p-5"
-          >
-            <div>
-              <p className="text-[13px] font-medium text-[#667085]">{label}</p>
-              <p className="mt-1 text-2xl font-bold text-[#191919]">{value}</p>
-            </div>
-            <span className={`grid size-10 place-items-center rounded-lg ${tone}`}>
-              <Icon size={19} />
-            </span>
-          </div>
-        ))}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <KpiCard label="Total Users" value={users.length} icon={Users} bgColor="#334155" />
+        <KpiCard label="Active Users" value={activeCount} icon={UserCheck} bgColor="#047857" />
+        <KpiCard label="Suspended" value={suspendedCount} icon={UserX} bgColor="#BE123C" />
+        <KpiCard label="Administrators" value={adminCount} icon={ShieldCheck} bgColor="#7E22CE" />
       </div>
 
       {/* Search & Filters Bar */}

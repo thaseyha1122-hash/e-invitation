@@ -2,12 +2,17 @@ import {
   Archive,
   ArchiveRestore,
   Check,
+  CheckCircle2,
   Copy,
+  Crown,
   Edit3,
   Eye,
+  FileEdit,
   FolderPlus,
+  Gift,
   Globe,
   ImagePlus,
+  LayoutTemplate,
   Music,
   Palette,
   Plus,
@@ -22,6 +27,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../../services/api";
+import KpiCard from "../ui/KpiCard";
 import {
   DECORATIVE_ANIMATIONS,
   ENTRANCE_ANIMATIONS,
@@ -170,7 +176,7 @@ function TemplateManager({ onSuccess, onError }) {
       const [tplRes, catRes, evtRes] = await Promise.all([
         apiRequest("/templates/admin/all"),
         apiRequest("/templates/admin/categories"),
-        apiRequest("/event-types").catch(() => ({ data: [] })),
+        apiRequest("/admin/event-types").catch(() => apiRequest("/events/types").catch(() => ({ data: [] }))),
       ]);
       setTemplates(tplRes.data?.templates || []);
       setStats(tplRes.data?.stats || { total: 0, published: 0, draft: 0, archived: 0, free: 0, premium: 0 });
@@ -558,22 +564,16 @@ function TemplateManager({ onSuccess, onError }) {
   return (
     <div className="space-y-6">
       {/* 1. Template Dashboard Stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {[
-          { label: "Total Templates", value: stats.total, tone: "text-[var(--color-text)]" },
-          { label: "Published", value: stats.published, tone: "text-emerald-700" },
-          { label: "Drafts", value: stats.draft, tone: "text-amber-700" },
-          { label: "Archived", value: stats.archived || 0, tone: "text-[#667085]" },
-          { label: "Free", value: stats.free, tone: "text-[var(--color-primary-dark)]" },
-          { label: "Premium", value: stats.premium, tone: "text-[var(--color-gold-dark)]" },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-background)]/55 p-4"
-          >
-            <p className="type-label text-[var(--color-text-muted)]">{item.label}</p>
-            <p className={`mt-1 font-serif text-3xl font-semibold ${item.tone}`}>{item.value}</p>
-          </div>
+          { label: "Total Templates", value: stats.total, bgColor: "#BE123C", icon: LayoutTemplate },
+          { label: "Published", value: stats.published, bgColor: "#047857", icon: CheckCircle2 },
+          { label: "Drafts", value: stats.draft, bgColor: "#C2410C", icon: FileEdit },
+          { label: "Archived", value: stats.archived || 0, bgColor: "#334155", icon: Archive },
+          { label: "Free", value: stats.free, bgColor: "#1D4ED8", icon: Gift },
+          { label: "Premium", value: stats.premium, bgColor: "#7E22CE", icon: Crown },
+        ].map(({ label, value, bgColor, icon }) => (
+          <KpiCard key={label} label={label} value={value} bgColor={bgColor} icon={icon} />
         ))}
       </div>
 

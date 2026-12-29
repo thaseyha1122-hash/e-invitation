@@ -20,10 +20,43 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useLanguage } from "../../contexts/LanguageContext";
+import KpiCard from "../ui/KpiCard";
 import InvitationStudioPanel from "./InvitationStudioPanel";
+
+const EXPENSE_CATEGORIES = [
+  { value: "Venue", en: "Venue", km: "ទីកន្លែង" },
+  { value: "Catering", en: "Catering / Food", km: "ម្ហូបអាហារ" },
+  { value: "Decoration", en: "Decoration", km: "ការតុបតែង" },
+  { value: "Photography", en: "Photography / Video", km: "ថតរូប / វីដេអូ" },
+  { value: "Attire", en: "Attire / Makeup", km: "សម្លៀកបំពាក់ / ផាត់មុខ" },
+  { value: "Music", en: "Music / Entertainment", km: "តន្ត្រី / កម្សាន្ត" },
+  { value: "Invitations", en: "Invitations", km: "សំបុត្រអញ្ជើញ" },
+  { value: "Transport", en: "Transport", km: "ការដឹកជញ្ជូន" },
+  { value: "Gifts", en: "Gifts / Favors", km: "កាដូ / អនុស្សាវរីយ៍" },
+  { value: "Other", en: "Other", km: "ផ្សេងៗ" },
+];
+
+const EVENT_BADGE_COLORS = [
+  "#BE123C",
+  "#1D4ED8",
+  "#047857",
+  "#C2410C",
+  "#7E22CE",
+  "#334155",
+];
+
+function getEventBadgeColor(label = "") {
+  let hash = 0;
+  for (let i = 0; i < label.length; i += 1) {
+    hash = (hash * 31 + label.charCodeAt(i)) | 0;
+  }
+  return EVENT_BADGE_COLORS[Math.abs(hash) % EVENT_BADGE_COLORS.length];
+}
 
 function EventWorkspace({
   event,
+  events = [],
   templates,
   eventTypes = [],
   eventMedia = [],
@@ -56,6 +89,8 @@ function EventWorkspace({
   onOpenGuestInvitations,
   copied,
 }) {
+  const { language } = useLanguage();
+  const isKm = language === "km";
   const [internalTab, setInternalTab] = useState("invitation");
   const activeTab = controlledTab ?? internalTab;
   const setActiveTab = (tab) => {
@@ -75,8 +110,9 @@ function EventWorkspace({
   const [showAddGiftModal, setShowAddGiftModal] = useState(false);
   const [editingGift, setEditingGift] = useState(null);
   const [newExpense, setNewExpense] = useState({
+    eventId: event?.id || "",
     title: "",
-    category: "Venue",
+    category: "",
     amount: "",
     paidAmount: "",
     notes: "",
@@ -147,11 +183,33 @@ function EventWorkspace({
     if (ok) setEditingGift(null);
   };
 
+  const openAddExpenseModal = () => {
+    setNewExpense({
+      eventId: event?.id || events[0]?.id || "",
+      title: "",
+      category: "",
+      amount: "",
+      paidAmount: "",
+      notes: "",
+    });
+    setShowAddExpenseModal(true);
+  };
+
   const handleExpenseCreate = async (e) => {
     e.preventDefault();
-    const ok = await onAddExpense(newExpense);
+    const ok = await onAddExpense({
+      ...newExpense,
+      eventId: newExpense.eventId || event?.id,
+    });
     if (ok) {
-      setNewExpense({ title: "", category: "Venue", amount: "", paidAmount: "", notes: "" });
+      setNewExpense({
+        eventId: event?.id || "",
+        title: "",
+        category: "",
+        amount: "",
+        paidAmount: "",
+        notes: "",
+      });
       setShowAddExpenseModal(false);
     }
   };
@@ -183,8 +241,10 @@ function EventWorkspace({
 
   return (
     <div className="space-y-3">
-      {/* Quick Link Actions (shown on non-Studio workspace views) */}
+      {/* Quick Link Actions (shown only on non-Studio, non-Gift, non-Expense views) */}
       {activeTab !== "invitation" &&
+        activeTab !== "gifts" &&
+        activeTab !== "expenses" &&
         (publicUrl || (invitationForm.isPublished && invitationForm.slug)) && (
           <div className="flex flex-wrap items-center justify-end gap-2">
             {publicUrl && (
@@ -236,25 +296,25 @@ function EventWorkspace({
       {/* B. GUESTS & RSVP */}
       {activeTab === "guests" && (
         <div className="space-y-3.5 rounded-3xl border border-[#EAECF0] bg-white p-4 shadow-[0_6px_24px_rgba(48,36,58,0.03)] sm:p-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA] p-3.5">
-              <p className="text-xs font-medium text-[#667085]">Going</p>
-              <p className="mt-0.5 font-display text-2xl font-bold text-emerald-700">
-                {rsvpData.stats?.attendingCount || 0}
-              </p>
-            </div>
-            <div className="rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA] p-3.5">
-              <p className="text-xs font-medium text-[#667085]">Total Seats</p>
-              <p className="mt-0.5 font-display text-2xl font-bold text-[#191919]">
-                {rsvpData.stats?.totalAttendingGuests || 0}
-              </p>
-            </div>
-            <div className="rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA] p-3.5">
-              <p className="text-xs font-medium text-[#667085]">Not Going</p>
-              <p className="mt-0.5 font-display text-2xl font-bold text-rose-600">
-                {rsvpData.stats?.declinedCount || 0}
-              </p>
-            </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <KpiCard
+              label="Going"
+              value={rsvpData.stats?.attendingCount || 0}
+              icon={Check}
+              bgColor="#047857"
+            />
+            <KpiCard
+              label="Total Seats"
+              value={rsvpData.stats?.totalAttendingGuests || 0}
+              icon={Users}
+              bgColor="#1D4ED8"
+            />
+            <KpiCard
+              label="Not Going"
+              value={rsvpData.stats?.declinedCount || 0}
+              icon={X}
+              bgColor="#BE123C"
+            />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -453,87 +513,130 @@ function EventWorkspace({
 
       {/* C. GIFTS */}
       {activeTab === "gifts" && (
-        <div className="space-y-5 rounded-[12px] border border-[#EAECF0] bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EAECF0] pb-4">
+        <div className="space-y-4 rounded-xl border border-[#EAECF0] bg-white p-4 sm:p-5">
+          <div className="flex flex-col gap-3 border-b border-[#EAECF0] pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-xl font-bold tracking-[-0.015em] text-[#191919]">
-                Gifts &amp; Contributions
+              <h2 className="text-lg font-bold tracking-[-0.015em] text-[#191919]">
+                {isKm ? "ចំណងដៃ និង វិភាគទាន" : "Gifts & Contributions"}
               </h2>
-              <p className="mt-0.5 text-sm text-[#667085]">
-                Track wedding gifts, envelopes, and guest remarks in one place.
+              <p className="mt-0.5 text-xs text-[#667085] sm:text-sm">
+                {isKm
+                  ? "កត់ត្រាចំណងដៃ ស្រោមសំបុត្រ និងកំណត់សម្គាល់របស់ភ្ញៀវនៅកន្លែងតែមួយ។"
+                  : "Track wedding gifts, envelopes, and guest remarks in one place."}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddGiftModal(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#E52D43] px-5 text-sm font-semibold text-white transition hover:bg-[#C91F35]"
-            >
-              + Add Gift
-            </button>
+            <div className="flex w-full items-center gap-2 sm:w-auto">
+              {publicUrl && (
+                <button
+                  type="button"
+                  onClick={() => onCopyLink(publicUrl)}
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#EAECF0] bg-white px-3.5 text-xs font-semibold text-[#191919] transition hover:border-[#191919]"
+                >
+                  {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                  <span>
+                    {copied ? (isKm ? "បានចម្លង" : "Copied") : isKm ? "ចម្លងតំណ" : "Copy Link"}
+                  </span>
+                </button>
+              )}
+              {invitationForm.isPublished && invitationForm.slug && (
+                <Link
+                  to={`/i/${invitationForm.slug}`}
+                  target="_blank"
+                  className="hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#EAECF0] bg-white px-3.5 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43] sm:inline-flex"
+                >
+                  <span>{isKm ? "បើកសំបុត្រអញ្ជើញ" : "Open Invitation"}</span>
+                  <ExternalLink size={14} />
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowAddGiftModal(true)}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-[#E52D43] px-5 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(229,45,67,0.28)] transition hover:bg-[#C91F35] sm:flex-none"
+              >
+                {isKm ? "+ បន្ថែមចំណងដៃ" : "+ Add Gift"}
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA] p-5">
-              <p className="text-sm font-medium text-[#667085]">Total Gifts (USD)</p>
-              <p className="mt-1.5 font-display text-3xl font-bold text-emerald-700">
-                ${totalGiftsUsd.toLocaleString()}
-              </p>
-            </div>
-            <div className="rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA] p-5">
-              <p className="text-sm font-medium text-[#667085]">Total Entries</p>
-              <p className="mt-1.5 font-display text-3xl font-bold text-[#191919]">
-                {(giftsData.gifts || []).length}
-              </p>
-            </div>
-            <div className="rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA] p-5 sm:col-span-2 lg:col-span-1">
-              <p className="text-sm font-medium text-[#667085]">Average Gift (USD)</p>
-              <p className="mt-1.5 font-display text-3xl font-bold text-[#191919]">
-                $
-                {(giftsData.gifts || []).length > 0
-                  ? Math.round(totalGiftsUsd / giftsData.gifts.length).toLocaleString()
-                  : 0}
-              </p>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <KpiCard
+              label={isKm ? "ចំណងដៃសរុប (USD)" : "Total Gifts (USD)"}
+              value={`$${totalGiftsUsd.toLocaleString()}`}
+              icon={Gift}
+              bgColor="#047857"
+            />
+            <KpiCard
+              label={isKm ? "ចំនួនកំណត់ត្រា" : "Total Entries"}
+              value={(giftsData.gifts || []).length}
+              icon={Users}
+              bgColor="#1D4ED8"
+            />
+            <div className="col-span-2 sm:col-span-1">
+              <KpiCard
+                label={isKm ? "ចំណងដៃមធ្យម (USD)" : "Average Gift (USD)"}
+                value={`$${
+                  (giftsData.gifts || []).length > 0
+                    ? Math.round(totalGiftsUsd / giftsData.gifts.length).toLocaleString()
+                    : 0
+                }`}
+                icon={Sparkles}
+                bgColor="#7E22CE"
+              />
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-[12px] border border-[#EAECF0]">
-            <table className="w-full min-w-[600px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#EAECF0] bg-[#F7F8FA] text-xs font-semibold uppercase tracking-[0.06em] text-[#667085]">
-                  <th className="w-16 px-5 py-3.5">No</th>
-                  <th className="px-5 py-3.5">Guest Name</th>
-                  <th className="px-5 py-3.5">Amount</th>
-                  <th className="px-5 py-3.5">Remark</th>
-                  <th className="px-5 py-3.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EAECF0]">
-                {(giftsData.gifts || []).length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-5 py-12 text-center">
-                      <p className="text-base font-semibold text-[#191919]">No gifts recorded yet</p>
-                      <p className="mt-1 text-sm text-[#667085]">
-                        Start tracking envelopes and gifts from your guests.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setShowAddGiftModal(true)}
-                        className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#E52D43] px-5 text-sm font-semibold text-white transition hover:bg-[#C91F35]"
-                      >
-                        + Add First Gift
-                      </button>
-                    </td>
+          {(giftsData.gifts || []).length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#EAECF0] bg-[#FAFAFB] px-6 py-12 text-center">
+              <span className="grid size-12 place-items-center rounded-xl bg-[#FFF0F1] text-[#E52D43]">
+                <Gift size={22} />
+              </span>
+              <p className="mt-3 text-base font-bold text-[#191919]">
+                {isKm ? "មិនទាន់មានកំណត់ត្រាចំណងដៃទេ" : "No gifts recorded yet"}
+              </p>
+              <p className="mt-1 max-w-xs text-xs text-[#667085]">
+                {isKm
+                  ? "ចាប់ផ្តើមកត់ត្រាស្រោមសំបុត្រ និងចំណងដៃពីភ្ញៀវរបស់អ្នក។"
+                  : "Start tracking envelopes and gifts from your guests."}
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowAddGiftModal(true)}
+                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#E52D43] px-5 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
+              >
+                {isKm ? "+ បន្ថែមចំណងដៃដំបូង" : "+ Add First Gift"}
+              </button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-[#EAECF0]">
+              <table className="w-full min-w-[600px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#EAECF0] bg-[#F7F8FA] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#667085]">
+                    <th className="w-12 px-4 py-3">No</th>
+                    <th className="px-4 py-3">Guest Name</th>
+                    <th className="px-4 py-3">Event</th>
+                    <th className="px-4 py-3">Amount</th>
+                    <th className="px-4 py-3">Remark</th>
+                    <th className="px-4 py-3 text-right">Action</th>
                   </tr>
-                ) : (
-                  giftsData.gifts.map((gift, idx) => (
+                </thead>
+                <tbody className="divide-y divide-[#EAECF0]">
+                  {giftsData.gifts.map((gift, idx) => (
                     <tr key={gift.id} className="hover:bg-[#F7F8FA]/70">
-                      <td className="px-5 py-3.5 text-sm font-medium text-[#667085]">{idx + 1}</td>
-                      <td className="px-5 py-3.5 text-sm font-semibold text-[#191919]">{gift.giverName}</td>
-                      <td className="px-5 py-3.5 text-sm font-bold text-emerald-700">
+                      <td className="px-4 py-3 text-xs font-medium text-[#667085]">{idx + 1}</td>
+                      <td className="px-4 py-3 text-sm font-semibold text-[#191919]">{gift.giverName}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          style={{ backgroundColor: getEventBadgeColor(event?.title || "") }}
+                          className="inline-flex max-w-[180px] truncate rounded-full px-2.5 py-0.5 text-xs font-semibold text-white shadow-2xs"
+                        >
+                          {event?.title || "—"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-sm font-bold text-emerald-700">
                         {Number(gift.amount).toLocaleString()} {gift.currency}
                       </td>
-                      <td className="px-5 py-3.5 text-sm text-[#667085]">{gift.notes || "—"}</td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-4 py-3 text-xs text-[#667085]">{gift.notes || "—"}</td>
+                      <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
@@ -549,7 +652,7 @@ function EventWorkspace({
                             className="rounded-lg border border-[#EAECF0] p-2 text-[#667085] transition hover:border-[#191919] hover:text-[#191919]"
                             aria-label={`Edit ${gift.giverName}`}
                           >
-                            <Edit3 size={15} />
+                            <Edit3 size={14} />
                           </button>
                           <button
                             type="button"
@@ -559,96 +662,138 @@ function EventWorkspace({
                             className="rounded-lg border border-rose-200 p-2 text-rose-600 transition hover:bg-rose-50"
                             aria-label={`Delete ${gift.giverName}`}
                           >
-                            <Trash2 size={15} />
+                            <Trash2 size={14} />
                           </button>
                         </div>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
       {/* D. EXPENSES */}
       {activeTab === "expenses" && (
-        <div className="space-y-5 rounded-[12px] border border-[#EAECF0] bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EAECF0] pb-4">
+        <div className="space-y-4 rounded-xl border border-[#EAECF0] bg-white p-4 sm:p-5">
+          <div className="flex flex-col gap-3 border-b border-[#EAECF0] pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-xl font-bold tracking-[-0.015em] text-[#191919]">
-                Event Expenses
+              <h2 className="text-lg font-bold tracking-[-0.015em] text-[#191919]">
+                {isKm ? "ការចំណាយកម្មវិធី" : "Event Expenses"}
               </h2>
-              <p className="mt-0.5 text-sm text-[#667085]">
-                Manage your budget, paid items, and remaining balance.
+              <p className="mt-0.5 text-xs text-[#667085] sm:text-sm">
+                {isKm
+                  ? "គ្រប់គ្រងថវិកា មុខទំនិញដែលបានបង់ និងសមតុល្យនៅសល់។"
+                  : "Manage your budget, paid items, and remaining balance."}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddExpenseModal(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#E52D43] px-5 text-sm font-semibold text-white transition hover:bg-[#C91F35]"
-            >
-              + Add Expense
-            </button>
+            <div className="flex w-full items-center gap-2 sm:w-auto">
+              {publicUrl && (
+                <button
+                  type="button"
+                  onClick={() => onCopyLink(publicUrl)}
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#EAECF0] bg-white px-3.5 text-xs font-semibold text-[#191919] transition hover:border-[#191919]"
+                >
+                  {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                  <span>
+                    {copied ? (isKm ? "បានចម្លង" : "Copied") : isKm ? "ចម្លងតំណ" : "Copy Link"}
+                  </span>
+                </button>
+              )}
+              {invitationForm.isPublished && invitationForm.slug && (
+                <Link
+                  to={`/i/${invitationForm.slug}`}
+                  target="_blank"
+                  className="hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#EAECF0] bg-white px-3.5 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43] sm:inline-flex"
+                >
+                  <span>{isKm ? "បើកសំបុត្រអញ្ជើញ" : "Open Invitation"}</span>
+                  <ExternalLink size={14} />
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={openAddExpenseModal}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-[#E52D43] px-5 text-sm font-semibold text-white shadow-[0_2px_8px_rgba(229,45,67,0.28)] transition hover:bg-[#C91F35] sm:flex-none"
+              >
+                {isKm ? "+ បន្ថែមចំណាយ" : "+ Add Expense"}
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA] p-5">
-              <p className="text-sm font-medium text-[#667085]">Budget</p>
-              <p className="mt-1.5 font-display text-3xl font-bold text-[#191919]">
-                ${totalBudget.toLocaleString()}
-              </p>
-            </div>
-            <div className="rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA] p-5">
-              <p className="text-sm font-medium text-[#667085]">Paid</p>
-              <p className="mt-1.5 font-display text-3xl font-bold text-[#E52D43]">
-                ${totalPaid.toLocaleString()}
-              </p>
-            </div>
-            <div className="rounded-[12px] border border-[#EAECF0] bg-[#F7F8FA] p-5">
-              <p className="text-sm font-medium text-[#667085]">Balance</p>
-              <p className="mt-1.5 font-display text-3xl font-bold text-[#191919]">
-                ${remainingBudget.toLocaleString()}
-              </p>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <KpiCard
+              label={isKm ? "ថវិកា" : "Budget"}
+              value={`$${totalBudget.toLocaleString()}`}
+              icon={Receipt}
+              bgColor="#334155"
+            />
+            <KpiCard
+              label={isKm ? "បានបង់" : "Paid"}
+              value={`$${totalPaid.toLocaleString()}`}
+              icon={Check}
+              bgColor="#047857"
+            />
+            <div className="col-span-2 sm:col-span-1">
+              <KpiCard
+                label={isKm ? "នៅសល់" : "Balance"}
+                value={`$${remainingBudget.toLocaleString()}`}
+                icon={Sparkles}
+                bgColor="#C2410C"
+              />
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-[12px] border border-[#EAECF0]">
-            <table className="w-full min-w-[660px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#EAECF0] bg-[#F7F8FA] text-xs font-semibold uppercase tracking-[0.06em] text-[#667085]">
-                  <th className="w-16 px-5 py-3.5">No</th>
-                  <th className="px-5 py-3.5">Item</th>
-                  <th className="px-5 py-3.5">Category</th>
-                  <th className="px-5 py-3.5">Budget</th>
-                  <th className="px-5 py-3.5">Paid</th>
-                  <th className="px-5 py-3.5">Remark</th>
-                  <th className="px-5 py-3.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EAECF0]">
-                {(expensesData.expenses || []).length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-5 py-12 text-center">
-                      <p className="text-base font-semibold text-[#191919]">No expenses added yet</p>
-                      <p className="mt-1 text-sm text-[#667085]">
-                        Add your first expense item to keep your event budget on track.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setShowAddExpenseModal(true)}
-                        className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#E52D43] px-5 text-sm font-semibold text-white transition hover:bg-[#C91F35]"
-                      >
-                        + Add First Expense
-                      </button>
-                    </td>
+          {(expensesData.expenses || []).length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#EAECF0] bg-[#FAFAFB] px-6 py-12 text-center">
+              <span className="grid size-12 place-items-center rounded-xl bg-[#FFF0F1] text-[#E52D43]">
+                <Receipt size={22} />
+              </span>
+              <p className="mt-3 text-base font-bold text-[#191919]">
+                {isKm ? "មិនទាន់មានកំណត់ត្រាចំណាយទេ" : "No expenses added yet"}
+              </p>
+              <p className="mt-1 max-w-xs text-xs text-[#667085]">
+                {isKm
+                  ? "បន្ថែមមុខចំណាយដំបូង ដើម្បីតាមដានថវិកាកម្មវិធីរបស់អ្នក។"
+                  : "Add your first expense item to keep your event budget on track."}
+              </p>
+              <button
+                type="button"
+                onClick={openAddExpenseModal}
+                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#E52D43] px-5 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
+              >
+                {isKm ? "+ បន្ថែមចំណាយដំបូង" : "+ Add First Expense"}
+              </button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-[#EAECF0]">
+              <table className="w-full min-w-[660px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#EAECF0] bg-[#F7F8FA] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#667085]">
+                    <th className="w-12 px-4 py-3">No</th>
+                    <th className="px-4 py-3">Item</th>
+                    <th className="px-4 py-3">Event</th>
+                    <th className="px-4 py-3">Category</th>
+                    <th className="px-4 py-3">Budget</th>
+                    <th className="px-4 py-3">Paid</th>
+                    <th className="px-4 py-3">Remark</th>
+                    <th className="px-4 py-3 text-right">Action</th>
                   </tr>
-                ) : (
-                  expensesData.expenses.map((ex, idx) => (
+                </thead>
+                <tbody className="divide-y divide-[#EAECF0]">
+                  {expensesData.expenses.map((ex, idx) => (
                     <tr key={ex.id} className="hover:bg-[#F7F8FA]">
                       <td className="px-4 py-3 text-xs font-semibold text-[#667085]">{idx + 1}</td>
                       <td className="px-4 py-3 font-medium text-[#191919]">{ex.title}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          style={{ backgroundColor: getEventBadgeColor(event?.title || "") }}
+                          className="inline-flex max-w-[180px] truncate rounded-full px-2.5 py-0.5 text-xs font-semibold text-white shadow-2xs"
+                        >
+                          {event?.title || "—"}
+                        </span>
+                      </td>
                       <td className="px-4 py-3 text-xs text-[#667085]">{ex.category || "—"}</td>
                       <td className="px-4 py-3 font-semibold text-[#191919]">
                         ${Number(ex.amount).toLocaleString()}
@@ -664,6 +809,7 @@ function EventWorkspace({
                             onClick={() =>
                               setEditingExpense({
                                 id: ex.id,
+                                eventId: ex.eventId || event?.id || "",
                                 title: ex.title || "",
                                 category: ex.category || "",
                                 amount: ex.amount ?? "",
@@ -689,11 +835,11 @@ function EventWorkspace({
                         </div>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
@@ -811,7 +957,7 @@ function EventWorkspace({
             >
               <div className="flex items-center justify-between pb-4">
                 <h3 className="text-base font-semibold text-[#191919]">
-                  {isEdit ? "Edit Expense" : "Add Expense"}
+                  {isEdit ? (isKm ? "កែសម្រួលចំណាយ" : "Edit Expense") : isKm ? "បន្ថែមចំណាយ" : "Add Expense"}
                 </h3>
                 <button
                   type="button"
@@ -825,33 +971,69 @@ function EventWorkspace({
                 onSubmit={isEdit ? handleExpenseSaveEdit : handleExpenseCreate}
                 className="space-y-3.5"
               >
+                <div>
+                  <label className="text-xs font-semibold text-[#344054]">
+                    {isKm ? "ឈ្មោះកម្មវិធី *" : "Event Name *"}
+                  </label>
+                  <select
+                    required
+                    value={expenseForm.eventId || event?.id || ""}
+                    onChange={(e) => setExpenseForm((ex) => ({ ...ex, eventId: e.target.value }))}
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
+                  >
+                    <option value="">{isKm ? "ជ្រើសរើសកម្មវិធី..." : "Select event..."}</option>
+                    {events.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.title}
+                      </option>
+                    ))}
+                    {events.length === 0 && event && (
+                      <option value={event.id}>{event.title}</option>
+                    )}
+                  </select>
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-[#344054]">Item *</label>
+                    <label className="text-xs font-semibold text-[#344054]">
+                      {isKm ? "មុខទំនិញ *" : "Item *"}
+                    </label>
                     <input
                       type="text"
                       required
-                      placeholder="Catering"
+                      placeholder={isKm ? "ម្ហូបអាហារ" : "Catering"}
                       value={expenseForm.title}
                       onChange={(e) => setExpenseForm((ex) => ({ ...ex, title: e.target.value }))}
                       className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-[#F7F8FA]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43] focus:bg-white"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-[#344054]">Category *</label>
-                    <input
-                      type="text"
+                    <label className="text-xs font-semibold text-[#344054]">
+                      {isKm ? "ប្រភេទ *" : "Category *"}
+                    </label>
+                    <select
                       required
-                      placeholder="Venue, Food..."
                       value={expenseForm.category}
                       onChange={(e) => setExpenseForm((ex) => ({ ...ex, category: e.target.value }))}
-                      className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-[#F7F8FA]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43] focus:bg-white"
-                    />
+                      className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
+                    >
+                      <option value="">{isKm ? "ជ្រើសរើសប្រភេទ..." : "Select category..."}</option>
+                      {EXPENSE_CATEGORIES.map((cat) => (
+                        <option key={cat.value} value={cat.value}>
+                          {isKm ? cat.km : cat.en}
+                        </option>
+                      ))}
+                      {expenseForm.category &&
+                        !EXPENSE_CATEGORIES.some((cat) => cat.value === expenseForm.category) && (
+                          <option value={expenseForm.category}>{expenseForm.category}</option>
+                        )}
+                    </select>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-[#344054]">Budget ($) *</label>
+                    <label className="text-xs font-semibold text-[#344054]">
+                      {isKm ? "ថវិកា ($) *" : "Budget ($) *"}
+                    </label>
                     <input
                       type="number"
                       required
@@ -864,7 +1046,9 @@ function EventWorkspace({
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-[#344054]">Paid ($)</label>
+                    <label className="text-xs font-semibold text-[#344054]">
+                      {isKm ? "បានបង់ ($)" : "Paid ($)"}
+                    </label>
                     <input
                       type="number"
                       min="0"
@@ -879,10 +1063,12 @@ function EventWorkspace({
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-[#344054]">Remark (optional)</label>
+                  <label className="text-xs font-semibold text-[#344054]">
+                    {isKm ? "កំណត់សម្គាល់ (ស្រេចចិត្ត)" : "Remark (optional)"}
+                  </label>
                   <input
                     type="text"
-                    placeholder="e.g. Deposit paid to vendor"
+                    placeholder={isKm ? "ឧ. ប្រាក់កក់បង់ឱ្យអ្នកផ្គត់ផ្គង់" : "e.g. Deposit paid to vendor"}
                     value={expenseForm.notes}
                     onChange={(e) => setExpenseForm((ex) => ({ ...ex, notes: e.target.value }))}
                     className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-[#F7F8FA]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43] focus:bg-white"
@@ -892,7 +1078,13 @@ function EventWorkspace({
                   type="submit"
                   className="w-full rounded-full bg-[#E52D43] py-2.5 text-sm font-semibold text-white shadow-xs transition hover:brightness-105"
                 >
-                  {isEdit ? "Save Expense" : "+ Add Expense"}
+                  {isEdit
+                    ? isKm
+                      ? "រក្សាទុកចំណាយ"
+                      : "Save Expense"
+                    : isKm
+                      ? "+ បន្ថែមចំណាយ"
+                      : "+ Add Expense"}
                 </button>
               </form>
             </div>

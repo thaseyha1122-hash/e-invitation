@@ -90,6 +90,7 @@ export const dashboardCopy = {
 };
 
 const EVENT_SCOPED_SECTIONS = new Set([
+  "invitation-studio",
   "studio",
   "guests",
   "guest-invitations",
@@ -254,7 +255,7 @@ export function DashboardProvider({ children }) {
       const [eventsRes, typesRes, tplRes, payRes, actRes] = await Promise.all([
         apiRequest("/events"),
         apiRequest("/events/types"),
-        apiRequest("/templates"),
+        apiRequest("/templates/my-access").catch(() => apiRequest("/templates")),
         apiRequest("/payments").catch(() => ({ data: [] })),
         apiRequest("/users/me/activity").catch(() => ({ data: [] })),
       ]);
@@ -549,12 +550,35 @@ export function DashboardProvider({ children }) {
 
   const openEventWorkspace = useCallback(
     (eventId, tab = "invitation") => {
-      const section = tab === "invitation" ? "studio" : tab;
+      const section = tab === "invitation" || tab === "studio" ? "invitation-studio" : tab;
       setSelectedEventId(eventId);
       navigate(`/dashboard/${section}/${eventId}`);
     },
     [navigate]
   );
+
+  const handleRenameEvent = async (ev, nextTitle) => {
+    const trimmed = String(nextTitle || "").trim();
+    if (!trimmed) {
+      setError("Event name is required.");
+      return false;
+    }
+    try {
+      await apiRequest(`/events/${ev.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ title: trimmed }),
+      });
+      setEvents((prev) => prev.map((e) => (e.id === ev.id ? { ...e, title: trimmed } : e)));
+      if (selectedEventId === ev.id) {
+        setEventEditForm((prev) => ({ ...prev, title: trimmed }));
+      }
+      showToast("Event name updated.");
+      return true;
+    } catch (err) {
+      setError(err.message);
+      return false;
+    }
+  };
 
   const handleArchiveEvent = async (ev) => {
     try {
@@ -940,10 +964,11 @@ export function DashboardProvider({ children }) {
   };
 
   const handleAddExpense = async (expensePayload) => {
+    const targetEventId = expensePayload.eventId || selectedEventId;
     try {
       await apiRequest("/expenses", {
         method: "POST",
-        body: JSON.stringify({ ...expensePayload, eventId: selectedEventId }),
+        body: JSON.stringify({ ...expensePayload, eventId: targetEventId }),
       });
       loadEventDetails(selectedEventId);
       showToast("Expense added.");
@@ -956,15 +981,19 @@ export function DashboardProvider({ children }) {
 
   const handleUpdateExpense = async (expenseId, expensePayload) => {
     try {
+      const payload = {
+        title: expensePayload.title,
+        category: expensePayload.category,
+        amount: expensePayload.amount,
+        paidAmount: expensePayload.paidAmount === "" ? 0 : expensePayload.paidAmount,
+        notes: expensePayload.notes || null,
+      };
+      if (expensePayload.eventId) {
+        payload.eventId = expensePayload.eventId;
+      }
       await apiRequest(`/expenses/${expenseId}`, {
         method: "PATCH",
-        body: JSON.stringify({
-          title: expensePayload.title,
-          category: expensePayload.category,
-          amount: expensePayload.amount,
-          paidAmount: expensePayload.paidAmount === "" ? 0 : expensePayload.paidAmount,
-          notes: expensePayload.notes || null,
-        }),
+        body: JSON.stringify(payload),
       });
       loadEventDetails(selectedEventId);
       showToast("Expense updated.");
@@ -1031,6 +1060,7 @@ export function DashboardProvider({ children }) {
     loadEventDetails,
     navigateToSection,
     openEventWorkspace,
+    handleRenameEvent,
     handleArchiveEvent,
     handleDeleteEvent,
     handleCreateEvent,

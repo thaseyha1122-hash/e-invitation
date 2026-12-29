@@ -55,6 +55,9 @@ export const updateExpense = asyncHandler(async (req, res) => {
   await assertEventAccess(existing.eventId, req.user);
 
   const data = { ...req.body };
+  if (data.eventId && data.eventId !== existing.eventId) {
+    await assertEventAccess(data.eventId, req.user);
+  }
   if (data.dueDate) data.dueDate = new Date(data.dueDate);
 
   const updated = await prisma.expense.update({

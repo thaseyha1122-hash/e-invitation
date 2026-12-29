@@ -113,9 +113,10 @@ html[data-lang="km"] label,
 html[data-lang="km"] input,
 html[data-lang="km"] select,
 html[data-lang="km"] textarea,
+html[data-lang="km"] option,
 html[data-lang="km"] button,
 html[data-lang="km"] a {
-  font-family: "Inter", "Kantumruy Pro", "Noto Sans Khmer", sans-serif;
+  font-family: "Kantumruy Pro", "Noto Sans Khmer", "Inter", system-ui, sans-serif;
   letter-spacing: 0em !important;
 }
 
@@ -137,11 +138,34 @@ html[data-lang="km"] .type-label {
   line-height: 1.65;
 }
 
-html[data-lang="km"] input,
+html[data-lang="km"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 html[data-lang="km"] select,
 html[data-lang="km"] textarea {
-  line-height: 1.7;
-  padding-block: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+html[data-lang="km"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-lang="km"] select {
+  min-height: 2.75rem;
+  padding-block: 0.45rem;
+}
+
+html[data-lang="km"] select {
+  padding-right: 2rem;
+}
+
+html[data-lang="km"] input::placeholder,
+html[data-lang="km"] textarea::placeholder {
+  font-family: "Kantumruy Pro", "Noto Sans Khmer", "Inter", system-ui, sans-serif;
+  line-height: 1.65;
+  opacity: 0.8;
+}
+
+html[data-lang="km"] option {
+  font-size: 0.9375rem;
+  line-height: 1.8;
+  padding-block: 0.35rem;
 }
 
 html[data-lang="km"] th,

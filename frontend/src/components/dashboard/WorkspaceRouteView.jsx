@@ -79,6 +79,7 @@ function WorkspaceRouteView({ tab }) {
   return (
     <EventWorkspace
       event={selectedEvent}
+      events={events}
       templates={templates}
       eventTypes={eventTypes}
       eventMedia={eventMedia}

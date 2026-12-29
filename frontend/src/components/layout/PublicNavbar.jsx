@@ -51,7 +51,7 @@ function PublicNavbar() {
 
   const dashboardTarget = user
     ? user.role === "ADMIN"
-      ? "/admin"
+      ? "/admin/dashboard"
       : "/dashboard"
     : "/login";
 

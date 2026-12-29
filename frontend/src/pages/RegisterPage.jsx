@@ -240,7 +240,7 @@ function RegisterPage() {
       setSubmitting(true);
       try {
         const loggedInUser = await loginWithGoogle(credential);
-        navigate(loggedInUser?.role === "ADMIN" ? "/admin" : "/dashboard");
+        navigate(loggedInUser?.role === "ADMIN" ? "/admin/dashboard" : "/dashboard");
       } catch (err) {
         setError(err.message || "Google sign-in failed");
       } finally {
@@ -256,7 +256,7 @@ function RegisterPage() {
       setSubmitting(true);
       try {
         const loggedInUser = await loginWithTelegram(telegramPayload);
-        navigate(loggedInUser?.role === "ADMIN" ? "/admin" : "/dashboard");
+        navigate(loggedInUser?.role === "ADMIN" ? "/admin/dashboard" : "/dashboard");
       } catch (err) {
         setError(err.message || "Telegram sign-in failed");
       } finally {

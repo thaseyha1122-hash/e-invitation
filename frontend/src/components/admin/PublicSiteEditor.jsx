@@ -1,5 +1,6 @@
-import { Image as ImageIcon, RotateCcw, Save, Upload } from "lucide-react";
+import { Image as ImageIcon, Maximize2, RotateCcw, Save, Upload } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 function compressImageFile(file, maxWidth = 1200) {
   return new Promise((resolve, reject) => {
@@ -115,12 +116,20 @@ function PublicSiteEditor({ publicSite, setPublicSite, onSave, onError }) {
           </p>
         </div>
 
-        <button
-          type="submit"
-          className="inline-flex items-center gap-2 rounded-full bg-[#E52D43] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
-        >
-          <Save size={14} /> Save All Changes
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/admin/public-site/editor"
+            className="inline-flex items-center gap-2 rounded-full border border-[#E52D43]/25 bg-[#FFF0F1] px-4 py-2.5 text-xs font-semibold text-[#E52D43] transition hover:bg-[#E52D43] hover:text-white"
+          >
+            <Maximize2 size={13} /> Open Visual Editor
+          </Link>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 rounded-full bg-[#E52D43] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_18px_rgba(118,83,154,0.28)] transition hover:brightness-105"
+          >
+            <Save size={14} /> Save All Changes
+          </button>
+        </div>
       </div>
 
       {/* Section Tabs + Language Switcher */}

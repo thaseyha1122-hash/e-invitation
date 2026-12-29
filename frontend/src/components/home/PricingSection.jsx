@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { usePublicSiteContent } from "../../hooks/usePublicSiteContent";
 import SectionHeading from "./SectionHeading";
 
 const copy = {
@@ -69,7 +70,19 @@ const copy = {
 function PricingSection() {
   const { user } = useAuth();
   const { language } = useLanguage();
-  const t = copy[language] || copy.en;
+  const baseT = copy[language] || copy.en;
+  const siteContent = usePublicSiteContent();
+  const t = {
+    ...baseT,
+    title:
+      language === "km"
+        ? siteContent.pricingTitleKm || baseT.title
+        : siteContent.pricingTitle || baseT.title,
+    description:
+      language === "km"
+        ? siteContent.pricingDescriptionKm || baseT.description
+        : siteContent.pricingDescription || baseT.description,
+  };
 
   return (
     <section

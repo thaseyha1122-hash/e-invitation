@@ -10,6 +10,7 @@ import {
   getTemplate,
   listAdminCategories,
   listAdminTemplates,
+  listMyAccessibleTemplates,
   listPublicCategories,
   listTemplateAudio,
   listTemplates,
@@ -36,6 +37,7 @@ const audioUpload = multer({
 // Public routes (only published templates & active categories)
 router.get("/", listTemplates);
 router.get("/categories", listPublicCategories);
+router.get("/my-access", authenticate, listMyAccessibleTemplates);
 
 // Admin routes (must be placed before /:idOrSlug)
 router.get("/admin/all", authenticate, authorize("ADMIN"), listAdminTemplates);

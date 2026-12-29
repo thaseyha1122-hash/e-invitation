@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { usePublicSiteContent } from "../../hooks/usePublicSiteContent";
 import SectionHeading from "./SectionHeading";
 
 const copy = {
@@ -79,7 +80,19 @@ const copy = {
 
 function FaqSection() {
   const { language } = useLanguage();
-  const t = copy[language] || copy.en;
+  const baseT = copy[language] || copy.en;
+  const siteContent = usePublicSiteContent();
+  const t = {
+    ...baseT,
+    title:
+      language === "km"
+        ? siteContent.faqTitleKm || baseT.title
+        : siteContent.faqTitle || baseT.title,
+    description:
+      language === "km"
+        ? siteContent.faqDescriptionKm || baseT.description
+        : siteContent.faqDescription || baseT.description,
+  };
   const [openIndex, setOpenIndex] = useState(0);
 
   return (

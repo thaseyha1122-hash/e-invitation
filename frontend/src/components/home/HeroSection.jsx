@@ -40,6 +40,7 @@ function HeroSection() {
 
   const mainImage = siteContent.heroMainImage || heroEditorial;
   const secondaryImage = siteContent.heroSecondaryImage || showcaseCelebration;
+  const isReversed = siteContent.sectionLayouts?.hero === "reversed";
 
   const t =
     language === "km"
@@ -87,7 +88,7 @@ function HeroSection() {
             hidden: {},
             visible: { transition: { staggerChildren: 0.07 } },
           }}
-          className="lg:col-span-6"
+          className={`lg:col-span-6 ${isReversed ? "lg:order-2" : ""}`}
         >
           <motion.div
             variants={{
@@ -175,7 +176,7 @@ function HeroSection() {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, delay: 0.08 }}
-          className="relative lg:col-span-6"
+          className={`relative lg:col-span-6 ${isReversed ? "lg:order-1" : ""}`}
         >
           <div className="relative mx-auto grid max-w-[540px] grid-cols-12 items-end gap-4">
             <div className="relative col-span-8">

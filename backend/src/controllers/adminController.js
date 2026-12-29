@@ -4,6 +4,11 @@ import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { logActivity } from "../utils/activityLog.js";
 import { invalidateCacheKey } from "../utils/cache.js";
+import {
+  getCustomerAssignedTemplateIds,
+  getTemplateAccessMap,
+  setCustomerAssignedTemplateIds,
+} from "../utils/templateAccess.js";
 
 export const getPlatformStats = asyncHandler(async (req, res) => {
   const [
@@ -47,22 +52,43 @@ export const getPlatformStats = asyncHandler(async (req, res) => {
 });
 
 export const listCustomers = asyncHandler(async (req, res) => {
-  const customers = await prisma.user.findMany({
-    where: { role: "CUSTOMER" },
-    select: {
-      id: true,
-      email: true,
-      username: true,
-      fullName: true,
-      phone: true,
-      isActive: true,
-      createdAt: true,
-      _count: { select: { events: true, payments: true } },
-    },
-    orderBy: { createdAt: "desc" },
+  const [customers, activeTemplates, accessMap] = await Promise.all([
+    prisma.user.findMany({
+      where: { role: "CUSTOMER" },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        fullName: true,
+        phone: true,
+        isActive: true,
+        createdAt: true,
+        _count: { select: { events: true, payments: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.template.findMany({
+      where: { isActive: true, isArchived: false },
+      select: { id: true, isPublished: true },
+    }),
+    getTemplateAccessMap(),
+  ]);
+
+  const activeIds = new Set(activeTemplates.map((t) => t.id));
+  const publishedIds = activeTemplates.filter((t) => t.isPublished).map((t) => t.id);
+
+  const enriched = customers.map((c) => {
+    const rawAssigned = Array.isArray(accessMap[c.id]) ? accessMap[c.id] : [];
+    const validAssigned = Array.from(new Set(rawAssigned.filter((id) => activeIds.has(id))));
+    const usableSet = new Set([...publishedIds, ...validAssigned]);
+    return {
+      ...c,
+      totalTemplatesCanUse: usableSet.size,
+      assignedTemplatesCount: validAssigned.length,
+    };
   });
 
-  res.json({ success: true, data: customers });
+  res.json({ success: true, data: enriched });
 });
 
 export const toggleCustomerStatus = asyncHandler(async (req, res) => {
@@ -501,4 +527,146 @@ export const deleteAdminEventCategory = asyncHandler(async (req, res) => {
 
   await prisma.eventType.delete({ where: { id: existing.id } });
   res.json({ success: true, message: "Event category deleted" });
+});
+
+export const getCustomerTemplates = asyncHandler(async (req, res) => {
+  const customerId = req.params.id;
+  const customer = await prisma.user.findUnique({
+    where: { id: customerId },
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      phone: true,
+      role: true,
+      isActive: true,
+      createdAt: true,
+    },
+  });
+  if (!customer) {
+    throw new ApiError(404, "Customer not found");
+  }
+
+  const [allTemplates, assignedIds, customerInvitations] = await Promise.all([
+    prisma.template.findMany({
+      where: { isActive: true },
+      include: {
+        templateCategory: { select: { id: true, name: true, slug: true } },
+        eventTypes: { select: { id: true, slug: true, nameEn: true, nameKm: true } },
+      },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
+    }),
+    getCustomerAssignedTemplateIds(customerId),
+    prisma.invitation.findMany({
+      where: { event: { userId: customerId } },
+      select: { templateId: true, eventId: true },
+    }),
+  ]);
+
+  const assignedSet = new Set(assignedIds);
+  const usageCounts = new Map();
+  for (const inv of customerInvitations) {
+    usageCounts.set(inv.templateId, (usageCounts.get(inv.templateId) || 0) + 1);
+  }
+
+  const templates = allTemplates.map((tpl) => {
+    const usageCount = usageCounts.get(tpl.id) || 0;
+    return {
+      ...tpl,
+      isAssigned: assignedSet.has(tpl.id),
+      isUsed: usageCount > 0,
+      usageCount,
+      isGloballyPublished: Boolean(tpl.isPublished && !tpl.isArchived),
+    };
+  });
+
+  const stats = {
+    totalTemplates: templates.length,
+    usedCount: templates.filter((t) => t.isUsed).length,
+    assignedCount: templates.filter((t) => t.isAssigned).length,
+    unassignedCount: templates.filter((t) => !t.isAssigned).length,
+  };
+
+  res.json({
+    success: true,
+    data: { customer, templates, stats },
+  });
+});
+
+export const assignCustomerTemplates = asyncHandler(async (req, res) => {
+  const customerId = req.params.id;
+  const rawIds = Array.isArray(req.body.templateIds) ? req.body.templateIds : [];
+  if (rawIds.length === 0) {
+    throw new ApiError(400, "Select at least one template to assign");
+  }
+
+  const customer = await prisma.user.findUnique({
+    where: { id: customerId },
+    select: { id: true, fullName: true },
+  });
+  if (!customer) {
+    throw new ApiError(404, "Customer not found");
+  }
+
+  const validTemplates = await prisma.template.findMany({
+    where: { id: { in: rawIds.map(String) }, isActive: true },
+    select: { id: true },
+  });
+  const validIds = validTemplates.map((t) => t.id);
+  if (validIds.length === 0) {
+    throw new ApiError(400, "No valid active templates found");
+  }
+
+  const currentIds = await getCustomerAssignedTemplateIds(customerId);
+  const currentSet = new Set(currentIds);
+  const newlyAdded = validIds.filter((id) => !currentSet.has(id));
+  const mergedIds = await setCustomerAssignedTemplateIds(customerId, [...currentIds, ...validIds]);
+
+  await logActivity({
+    userId: req.user.id,
+    action: "CUSTOMER_TEMPLATE_ASSIGNED",
+    entityType: "User",
+    entityId: customerId,
+    metadataJson: { templateIds: newlyAdded, totalAssigned: mergedIds.length },
+    ipAddress: req.ip,
+  });
+
+  res.json({
+    success: true,
+    message:
+      newlyAdded.length > 0
+        ? `Assigned ${newlyAdded.length} template${newlyAdded.length === 1 ? "" : "s"} to ${customer.fullName}.`
+        : "Selected templates are already assigned.",
+    data: { assignedTemplateIds: mergedIds, addedCount: newlyAdded.length },
+  });
+});
+
+export const removeCustomerTemplateAccess = asyncHandler(async (req, res) => {
+  const { id: customerId, templateId } = req.params;
+  const customer = await prisma.user.findUnique({
+    where: { id: customerId },
+    select: { id: true, fullName: true },
+  });
+  if (!customer) {
+    throw new ApiError(404, "Customer not found");
+  }
+
+  const currentIds = await getCustomerAssignedTemplateIds(customerId);
+  const nextIds = currentIds.filter((id) => id !== templateId);
+  await setCustomerAssignedTemplateIds(customerId, nextIds);
+
+  await logActivity({
+    userId: req.user.id,
+    action: "CUSTOMER_TEMPLATE_REMOVED",
+    entityType: "User",
+    entityId: customerId,
+    metadataJson: { templateId, remainingAssigned: nextIds.length },
+    ipAddress: req.ip,
+  });
+
+  res.json({
+    success: true,
+    message: "Template access removed. Existing customer invitations remain untouched.",
+    data: { assignedTemplateIds: nextIds },
+  });
 });

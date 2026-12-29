@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { usePublicSiteContent } from "../../hooks/usePublicSiteContent";
 import { apiRequest } from "../../services/api";
 import { TEMPLATE_COVERS_BY_SLUG as fallbackCoverBySlug } from "../../utils/templateSampleMedia";
 
@@ -91,7 +92,19 @@ const DEMO_ROUTES = {
 function FeaturedTemplates() {
   const { user } = useAuth();
   const { language } = useLanguage();
-  const t = sectionCopy[language] || sectionCopy.en;
+  const baseT = sectionCopy[language] || sectionCopy.en;
+  const siteContent = usePublicSiteContent();
+  const t = {
+    ...baseT,
+    headingTop:
+      language === "km"
+        ? siteContent.templatesHeadingTopKm || baseT.headingTop
+        : siteContent.templatesHeadingTop || baseT.headingTop,
+    subtitle:
+      language === "km"
+        ? siteContent.templatesSubtitleKm || baseT.subtitle
+        : siteContent.templatesSubtitle || baseT.subtitle,
+  };
   const isKm = language === "km";
 
   const [templates, setTemplates] = useState(defaultTemplates);

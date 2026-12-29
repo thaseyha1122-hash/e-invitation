@@ -70,12 +70,16 @@ function FinalCtaSection() {
     language === "km"
       ? {
           ...base,
+          testimonialsHeading: siteContent.testimonialsHeadingKm || base.testimonialsHeading,
+          testimonialsAccent: siteContent.testimonialsAccentKm || base.testimonialsAccent,
           ctaHeading: siteContent.ctaHeadingKm || base.ctaHeading,
           ctaSub: siteContent.ctaSubKm || base.ctaSub,
           ctaBtn: siteContent.ctaBtnKm || base.ctaBtn,
         }
       : {
           ...base,
+          testimonialsHeading: siteContent.testimonialsHeading || base.testimonialsHeading,
+          testimonialsAccent: siteContent.testimonialsAccent || base.testimonialsAccent,
           ctaHeading: siteContent.ctaHeading || base.ctaHeading,
           ctaSub: siteContent.ctaSub || base.ctaSub,
           ctaBtn: siteContent.ctaBtn || base.ctaBtn,

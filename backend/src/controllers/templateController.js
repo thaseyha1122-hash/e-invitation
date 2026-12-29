@@ -9,6 +9,7 @@ import asyncHandler from "../utils/asyncHandler.js";
 import { logActivity } from "../utils/activityLog.js";
 import { getCached, invalidateCachePrefix, setCached } from "../utils/cache.js";
 import { slugify } from "../utils/ownership.js";
+import { getCustomerAssignedTemplateIds } from "../utils/templateAccess.js";
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const ALLOWED_AUDIO_TYPES = new Set([
@@ -94,6 +95,35 @@ export const listTemplates = asyncHandler(async (req, res) => {
     setCached(cacheKey, templates, 60_000);
   }
   res.json({ success: true, data: templates });
+});
+
+export const listMyAccessibleTemplates = asyncHandler(async (req, res) => {
+  const assignedIds = await getCustomerAssignedTemplateIds(req.user.id);
+
+  const templates = await prisma.template.findMany({
+    where: {
+      isActive: true,
+      isArchived: false,
+      OR: [
+        { isPublished: true },
+        ...(assignedIds.length > 0 ? [{ id: { in: assignedIds } }] : []),
+      ],
+    },
+    include: {
+      templateCategory: { select: { id: true, name: true, slug: true } },
+      eventTypes: { select: { id: true, slug: true, nameEn: true, nameKm: true } },
+      images: { orderBy: { sortOrder: "asc" } },
+    },
+    orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
+  });
+
+  const assignedSet = new Set(assignedIds);
+  const annotated = templates.map((tpl) => ({
+    ...tpl,
+    isAssignedToMe: assignedSet.has(tpl.id),
+  }));
+
+  res.json({ success: true, data: annotated });
 });
 
 export const listPublicCategories = asyncHandler(async (req, res) => {

@@ -24,6 +24,7 @@ import {
 import { QRCodeCanvas } from "qrcode.react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../../contexts/LanguageContext";
+import KpiCard from "../ui/KpiCard";
 import { apiRequest } from "../../services/api";
 import GuestTicketModal from "./GuestTicketModal";
 
@@ -103,6 +104,7 @@ const guestCopy = {
     phone: "លេខទូរស័ព្ទ",
     emailOptional: "អ៊ីមែល (ស្រេចចិត្ត)",
     guestGroup: "ក្រុមភ្ញៀវ",
+    selectGroup: "ជ្រើសរើសក្រុម...",
     allocatedSeats: "ចំនួនកៅអី",
     rsvpStatus: "ស្ថានភាពឆ្លើយតប",
     personalNote: "សារផ្ទាល់ខ្លួន (ស្រេចចិត្ត)",
@@ -157,6 +159,7 @@ const guestCopy = {
     phone: "Phone",
     emailOptional: "Email (optional)",
     guestGroup: "Guest Group",
+    selectGroup: "Select group...",
     allocatedSeats: "Allocated Seats",
     rsvpStatus: "RSVP Status",
     personalNote: "Personal Message (optional)",
@@ -223,7 +226,7 @@ function GuestInvitationsView({
     fullName: "",
     phone: "",
     email: "",
-    groupName: "Friends",
+    groupName: "",
     maxSeats: 1,
     notes: "",
     rsvpStatus: "PENDING",
@@ -289,7 +292,7 @@ function GuestInvitationsView({
       fullName: "",
       phone: "",
       email: "",
-      groupName: "Friends",
+      groupName: "",
       maxSeats: 1,
       notes: "",
       rsvpStatus: "PENDING",
@@ -303,7 +306,7 @@ function GuestInvitationsView({
       fullName: guest.fullName || "",
       phone: guest.phone || "",
       email: guest.email || "",
-      groupName: guest.groupName || "Other",
+      groupName: guest.groupName || "",
       maxSeats: guest.maxSeats || 1,
       notes: guest.notes || "",
       rsvpStatus: guest.rsvps?.[0]?.status || "PENDING",
@@ -319,7 +322,7 @@ function GuestInvitationsView({
         fullName: guestForm.fullName.trim(),
         phone: guestForm.phone.trim() || null,
         email: guestForm.email.trim() || null,
-        groupName: guestForm.groupName,
+        groupName: guestForm.groupName || null,
         side: GROUP_TO_SIDE[guestForm.groupName] || "OTHER",
         maxSeats: Number(guestForm.maxSeats) || 1,
         notes: guestForm.notes.trim() || null,
@@ -477,29 +480,14 @@ function GuestInvitationsView({
       </div>
 
       {/* 5 Overview KPI Cards (balanced on mobile — 5th spans full width) */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
-        {[
-          { label: t.totalGuests, value: stats.total, icon: Users, badge: "bg-[#FFF0F1] text-[#C91F35]" },
-          { label: t.sent, value: stats.sent, icon: Send, badge: "bg-sky-50 text-sky-700" },
-          { label: t.going, value: stats.confirmed, icon: CheckCircle2, badge: "bg-emerald-50 text-emerald-700" },
-          { label: t.pending, value: stats.pending, icon: QrCode, badge: "bg-amber-50 text-amber-700" },
-          { label: t.checkedIn, value: stats.checkedIn, icon: UserCheck, badge: "bg-[#FFF0F1] text-[#C91F35]" },
-        ].map(({ label, value, icon: Icon, badge }, idx) => (
-          <div
-            key={label}
-            className={`flex items-center justify-between rounded-2xl border border-[#EAECF0] bg-white px-4 py-3.5 shadow-[0_2px_10px_rgba(16,24,40,0.03)] transition hover:border-[#D0D5DD] ${
-              idx === 4 ? "col-span-2 lg:col-span-1" : ""
-            }`}
-          >
-            <div className="min-w-0">
-              <p className="truncate text-[11px] font-semibold text-[#667085] sm:text-xs">{label}</p>
-              <p className="mt-0.5 font-display text-2xl font-bold text-[#191919] tabular-nums">{value}</p>
-            </div>
-            <span className={`grid size-9 shrink-0 place-items-center rounded-xl sm:size-10 ${badge}`}>
-              <Icon size={17} />
-            </span>
-          </div>
-        ))}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-5">
+        <KpiCard label={t.totalGuests} value={stats.total} icon={Users} bgColor="#BE123C" />
+        <KpiCard label={t.sent} value={stats.sent} icon={Send} bgColor="#1D4ED8" />
+        <KpiCard label={t.going} value={stats.confirmed} icon={CheckCircle2} bgColor="#047857" />
+        <KpiCard label={t.pending} value={stats.pending} icon={QrCode} bgColor="#C2410C" />
+        <div className="col-span-2 lg:col-span-1">
+          <KpiCard label={t.checkedIn} value={stats.checkedIn} icon={UserCheck} bgColor="#7E22CE" />
+        </div>
       </div>
 
       {/* QR Check-In Verifier */}
@@ -594,6 +582,7 @@ function GuestInvitationsView({
             <tr className="border-b border-[#EAECF0] bg-[#F7F8FA]/70 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#667085]">
               <th className="w-12 px-4 py-3.5">{t.colNo}</th>
               <th className="px-4 py-3.5">{t.colName}</th>
+              <th className="px-4 py-3.5">{language === "km" ? "កម្មវិធី" : "Event"}</th>
               <th className="px-4 py-3.5">{t.colGroup}</th>
               <th className="px-4 py-3.5">{t.colSeats}</th>
               <th className="px-4 py-3.5">{t.colContact}</th>
@@ -607,7 +596,7 @@ function GuestInvitationsView({
           <tbody className="divide-y divide-[#EAECF0]">
             {paginated.length === 0 ? (
               <tr>
-                <td colSpan={10} className="px-4 py-12 text-center text-sm text-[#667085]">
+                <td colSpan={11} className="px-4 py-12 text-center text-sm text-[#667085]">
                   {t.emptyGuests}
                 </td>
               </tr>
@@ -621,6 +610,11 @@ function GuestInvitationsView({
                     </td>
                     <td className="px-4 py-3.5">
                       <p className="font-semibold text-[#191919]">{g.fullName}</p>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span className="inline-flex max-w-[160px] truncate rounded-md bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-medium text-[#344054]">
+                        {event?.title || "—"}
+                      </span>
                     </td>
                     <td className="px-4 py-3.5">
                       <span className="inline-flex rounded-full bg-[#FFF0F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#C91F35]">
@@ -864,8 +858,9 @@ function GuestInvitationsView({
                   <select
                     value={guestForm.groupName}
                     onChange={(e) => setGuestForm((f) => ({ ...f, groupName: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3.5 py-2.5 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#EAECF0] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#E52D43]"
                   >
+                    <option value="">{t.selectGroup}</option>
                     {GROUP_OPTIONS.map((grp) => (
                       <option key={grp} value={grp}>
                         {groupLabels[grp] || grp}

@@ -17,7 +17,7 @@ function ProtectedRoute({ children }) {
   }
 
   if (user.role === "ADMIN") {
-    return <Navigate to="/admin" replace />;
+    return <Navigate to="/admin/dashboard" replace />;
   }
 
   return children;

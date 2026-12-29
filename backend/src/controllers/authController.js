@@ -445,21 +445,57 @@ export const telegramAuth = asyncHandler(async (req, res) => {
   });
 });
 
+const LOGIN_USER_SELECT = {
+  id: true,
+  email: true,
+  username: true,
+  passwordHash: true,
+  fullName: true,
+  phone: true,
+  role: true,
+  isActive: true,
+  isEmailVerified: true,
+  telegramId: true,
+  telegramUsername: true,
+  avatarUrl: true,
+  createdAt: true,
+};
+
 export const login = asyncHandler(async (req, res) => {
   const rawIdentifier = (req.body.identifier || req.body.email || "").trim();
   const { password } = req.body;
 
-  const candidates = await prisma.user.findMany({
-    where: {
-      OR: [
-        { email: { equals: rawIdentifier, mode: "insensitive" } },
-        { username: { equals: rawIdentifier, mode: "insensitive" } },
-        { phone: rawIdentifier },
-        { fullName: { equals: rawIdentifier, mode: "insensitive" } },
-      ],
-    },
-    take: 5,
-  });
+  let candidates = [];
+  if (rawIdentifier.includes("@")) {
+    const normalizedEmail = rawIdentifier.toLowerCase();
+    const directMatch = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: LOGIN_USER_SELECT,
+    });
+    if (directMatch) {
+      candidates = [directMatch];
+    } else {
+      const fallbackMatch = await prisma.user.findFirst({
+        where: { email: { equals: rawIdentifier, mode: "insensitive" } },
+        select: LOGIN_USER_SELECT,
+      });
+      if (fallbackMatch) {
+        candidates = [fallbackMatch];
+      }
+    }
+  } else {
+    candidates = await prisma.user.findMany({
+      where: {
+        OR: [
+          { username: { equals: rawIdentifier, mode: "insensitive" } },
+          { phone: rawIdentifier },
+          { fullName: { equals: rawIdentifier, mode: "insensitive" } },
+        ],
+      },
+      select: LOGIN_USER_SELECT,
+      take: 5,
+    });
+  }
 
   let user = null;
   for (const candidate of candidates) {
@@ -475,7 +511,10 @@ export const login = asyncHandler(async (req, res) => {
     throw new ApiError(401, "Invalid email, phone, username, or password");
   }
 
-  await logActivity({
+  const token = signToken(user);
+
+  // Do not block the login response on audit log persistence.
+  void logActivity({
     userId: user.id,
     action: "USER_LOGIN",
     entityType: "User",
@@ -483,7 +522,6 @@ export const login = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
   });
 
-  const token = signToken(user);
   res.json({
     success: true,
     data: {

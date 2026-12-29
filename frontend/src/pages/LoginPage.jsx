@@ -65,7 +65,7 @@ function LoginPage() {
 
     try {
       const loggedInUser = await login(email, password);
-      navigate(loggedInUser?.role === "ADMIN" ? "/admin" : "/dashboard");
+      navigate(loggedInUser?.role === "ADMIN" ? "/admin/dashboard" : "/dashboard");
     } catch (err) {
       if (err.details?.code === "EMAIL_NOT_VERIFIED" && err.details?.email) {
         navigate(`/register?verify=${encodeURIComponent(err.details.email)}`);
@@ -83,7 +83,7 @@ function LoginPage() {
       setSubmitting(true);
       try {
         const loggedInUser = await loginWithGoogle(credential);
-        navigate(loggedInUser?.role === "ADMIN" ? "/admin" : "/dashboard");
+        navigate(loggedInUser?.role === "ADMIN" ? "/admin/dashboard" : "/dashboard");
       } catch (err) {
         setError(err.message || "Google sign-in failed");
       } finally {
@@ -99,7 +99,7 @@ function LoginPage() {
       setSubmitting(true);
       try {
         const loggedInUser = await loginWithTelegram(telegramPayload);
-        navigate(loggedInUser?.role === "ADMIN" ? "/admin" : "/dashboard");
+        navigate(loggedInUser?.role === "ADMIN" ? "/admin/dashboard" : "/dashboard");
       } catch (err) {
         setError(err.message || "Telegram sign-in failed");
       } finally {

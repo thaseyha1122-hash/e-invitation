@@ -1,10 +1,12 @@
 import { Router } from "express";
 import {
+  assignCustomerTemplates,
   createAdminEventCategory,
   createUser,
   deleteAdminEventCategory,
   deleteCustomer,
   getCustomerDetails,
+  getCustomerTemplates,
   getPlatformStats,
   getSettings,
   listActivityLogs,
@@ -13,6 +15,7 @@ import {
   listAllPayments,
   listAllUsers,
   listCustomers,
+  removeCustomerTemplateAccess,
   resetUserPassword,
   toggleCustomerStatus,
   updateAdminEventCategory,
@@ -32,6 +35,9 @@ router.patch("/users/:id/role", updateUserRole);
 router.patch("/users/:id/password", resetUserPassword);
 router.get("/customers", listCustomers);
 router.get("/customers/:id", getCustomerDetails);
+router.get("/customers/:id/templates", getCustomerTemplates);
+router.post("/customers/:id/templates", assignCustomerTemplates);
+router.delete("/customers/:id/templates/:templateId", removeCustomerTemplateAccess);
 router.patch("/customers/:id/status", toggleCustomerStatus);
 router.delete("/customers/:id", deleteCustomer);
 router.get("/events", listAllEvents);

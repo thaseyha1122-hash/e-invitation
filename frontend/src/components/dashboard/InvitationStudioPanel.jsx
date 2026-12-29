@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Gift,
   Globe,
+  GripVertical,
   Image as ImageIcon,
   ListChecks,
   MapPin,
@@ -184,6 +185,8 @@ function InvitationStudioPanel({
   const [showAllTemplates, setShowAllTemplates] = useState(false);
   const [uploadingPurpose, setUploadingPurpose] = useState("");
   const [agendaDraft, setAgendaDraft] = useState({ time: "", title: "" });
+  const [dragAgendaIdx, setDragAgendaIdx] = useState(null);
+  const [dragOverAgendaIdx, setDragOverAgendaIdx] = useState(null);
   const [activeSectionKey, setActiveSectionKey] = useState("");
   const [lightboxImage, setLightboxImage] = useState(null);
   const [autoSaveStatus, setAutoSaveStatus] = useState("idle");
@@ -477,6 +480,17 @@ function InvitationStudioPanel({
       agenda: [...(f.agenda || []), { time: agendaDraft.time.trim(), title: agendaDraft.title.trim() }],
     }));
     setAgendaDraft({ time: "", title: "" });
+  };
+
+  const reorderAgendaItems = (fromIdx, toIdx) => {
+    if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
+    setInvitationForm((f) => {
+      const list = [...(f.agenda || [])];
+      if (fromIdx < 0 || fromIdx >= list.length || toIdx < 0 || toIdx >= list.length) return f;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      return { ...f, agenda: list };
+    });
   };
 
   const toggleSection = (key) => {
@@ -1202,11 +1216,47 @@ function InvitationStudioPanel({
             </div>
             {(invitationForm.agenda || []).length > 0 && (
               <div className="space-y-1.5 pt-1">
+                {(invitationForm.agenda || []).length > 1 && (
+                  <p className="text-[11px] text-[#667085]">
+                    Drag to reorder or use the arrow buttons.
+                  </p>
+                )}
                 {(invitationForm.agenda || []).map((item, idx) => (
                   <div
                     key={`agenda-row-${idx}`}
-                    className="grid min-w-0 grid-cols-[120px_1fr_auto] items-center gap-1.5 rounded-lg border border-[#EAECF0] bg-white p-1.5"
+                    draggable
+                    onDragStart={() => setDragAgendaIdx(idx)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (dragOverAgendaIdx !== idx) setDragOverAgendaIdx(idx);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverAgendaIdx === idx) setDragOverAgendaIdx(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      reorderAgendaItems(dragAgendaIdx, idx);
+                      setDragAgendaIdx(null);
+                      setDragOverAgendaIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragAgendaIdx(null);
+                      setDragOverAgendaIdx(null);
+                    }}
+                    className={`flex min-w-0 flex-wrap items-center gap-1.5 rounded-lg border bg-white p-1.5 transition sm:flex-nowrap ${
+                      dragOverAgendaIdx === idx && dragAgendaIdx !== idx
+                        ? "border-[#E52D43] bg-[#FFF0F1]/40 ring-1 ring-[#E52D43]/30"
+                        : dragAgendaIdx === idx
+                          ? "border-dashed border-[#D0D5DD] opacity-60"
+                          : "border-[#EAECF0]"
+                    }`}
                   >
+                    <span
+                      title="Drag to reorder"
+                      className="grid size-6 shrink-0 cursor-grab place-items-center rounded-md text-[#98A2B3] hover:bg-[#F7F8FA] hover:text-[#344054] active:cursor-grabbing"
+                    >
+                      <GripVertical size={13} />
+                    </span>
                     <input
                       type="text"
                       value={item.time}
@@ -1221,7 +1271,7 @@ function InvitationStudioPanel({
                       }}
                       placeholder="Time"
                       aria-label={`Agenda time ${idx + 1}`}
-                      className="min-w-0 rounded-md border border-[#EAECF0] bg-[#F9FAFB] px-2 py-1.5 text-[11.5px] font-semibold text-[#C91F35] outline-none transition focus:border-[#E52D43] focus:bg-white"
+                      className="w-[110px] shrink-0 rounded-md border border-[#EAECF0] bg-[#F9FAFB] px-2 py-1.5 text-[11.5px] font-semibold text-[#C91F35] outline-none transition focus:border-[#E52D43] focus:bg-white"
                     />
                     <input
                       type="text"
@@ -1237,21 +1287,43 @@ function InvitationStudioPanel({
                       }}
                       placeholder="Activity title"
                       aria-label={`Agenda title ${idx + 1}`}
-                      className="min-w-0 rounded-md border border-[#EAECF0] bg-[#F9FAFB] px-2 py-1.5 text-[11.5px] text-[#191919] outline-none transition focus:border-[#E52D43] focus:bg-white"
+                      className="min-w-[120px] flex-1 rounded-md border border-[#EAECF0] bg-[#F9FAFB] px-2 py-1.5 text-[11.5px] text-[#191919] outline-none transition focus:border-[#E52D43] focus:bg-white"
                     />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setInvitationForm((f) => ({
-                          ...f,
-                          agenda: f.agenda.filter((_, i) => i !== idx),
-                        }))
-                      }
-                      aria-label="Remove agenda item"
-                      className="grid size-7 shrink-0 place-items-center rounded-md text-[#667085] transition hover:bg-rose-50 hover:text-rose-600"
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                    <div className="ml-auto flex shrink-0 items-center gap-0.5">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => reorderAgendaItems(idx, idx - 1)}
+                        aria-label="Move agenda item up"
+                        title="Move up"
+                        className="grid size-6 place-items-center rounded-md text-[#667085] transition hover:bg-[#F7F8FA] hover:text-[#191919] disabled:opacity-30"
+                      >
+                        <ArrowUp size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === (invitationForm.agenda || []).length - 1}
+                        onClick={() => reorderAgendaItems(idx, idx + 1)}
+                        aria-label="Move agenda item down"
+                        title="Move down"
+                        className="grid size-6 place-items-center rounded-md text-[#667085] transition hover:bg-[#F7F8FA] hover:text-[#191919] disabled:opacity-30"
+                      >
+                        <ArrowDown size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setInvitationForm((f) => ({
+                            ...f,
+                            agenda: f.agenda.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        aria-label="Remove agenda item"
+                        className="grid size-6 place-items-center rounded-md text-[#667085] transition hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

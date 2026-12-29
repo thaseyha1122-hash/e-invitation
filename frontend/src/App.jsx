@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import AdminRoute from "./components/auth/AdminRoute";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -7,8 +7,12 @@ import { DashboardProvider } from "./contexts/DashboardContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import PublicHomePage from "./pages/PublicHomePage";
 
+const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
 const DashboardLayout = lazy(() => import("./layouts/DashboardLayout"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
+const CustomerTemplatesPage = lazy(() => import("./pages/admin/CustomerTemplatesPage"));
+const PublicSiteVisualEditorPage = lazy(() => import("./pages/admin/PublicSiteVisualEditorPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const EmeraldPalaceDemoPage = lazy(() => import("./pages/EmeraldPalaceDemoPage"));
 const EventsPage = lazy(() => import("./pages/dashboard/EventsPage"));
 const ExpensesPage = lazy(() => import("./pages/dashboard/ExpensesPage"));
@@ -74,6 +78,8 @@ function App() {
             >
               <Route index element={<OverviewPage />} />
               <Route path="events" element={<EventsPage />} />
+              <Route path="invitation-studio" element={<StudioPage />} />
+              <Route path="invitation-studio/:eventId" element={<StudioPage />} />
               <Route path="studio" element={<StudioPage />} />
               <Route path="studio/:eventId" element={<StudioPage />} />
               <Route path="guests" element={<GuestInvitationsPage />} />
@@ -86,17 +92,60 @@ function App() {
               <Route path="expenses/:eventId" element={<ExpensesPage />} />
               <Route path="payments" element={<PaymentsPage />} />
               <Route path="profile" element={<ProfilePage />} />
-              <Route path="settings" element={<SettingsPage />} />
+              <Route path="settings" element={<Navigate to="/dashboard/profile" replace />} />
+              <Route
+                path="*"
+                element={
+                  <NotFoundPage
+                    compact
+                    homeTo="/dashboard"
+                    homeLabel="Back to Dashboard"
+                  />
+                }
+              />
             </Route>
+            <Route
+              path="/admin/public-site/editor"
+              element={
+                <AdminRoute>
+                  <PublicSiteVisualEditorPage />
+                </AdminRoute>
+              }
+            />
             <Route
               path="/admin"
               element={
                 <AdminRoute>
-                  <AdminPage />
+                  <AdminLayout />
                 </AdminRoute>
               }
-            />
-            <Route path="*" element={<PublicHomePage />} />
+            >
+              <Route index element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="dashboard" element={<AdminPage section="dashboard" />} />
+              <Route path="users" element={<AdminPage section="users" />} />
+              <Route path="roles" element={<AdminPage section="roles" />} />
+              <Route path="customers" element={<AdminPage section="customers" />} />
+              <Route path="customers/:customerId/templates" element={<CustomerTemplatesPage />} />
+              <Route path="events" element={<AdminPage section="events" />} />
+              <Route path="event-categories" element={<AdminPage section="categories" />} />
+              <Route path="templates" element={<AdminPage section="templates" />} />
+              <Route path="payments" element={<AdminPage section="payments" />} />
+              <Route path="public-site" element={<AdminPage section="public-site" />} />
+              <Route path="settings" element={<AdminPage section="settings" />} />
+              <Route path="audit-logs" element={<AdminPage section="logs" />} />
+              <Route path="profile" element={<AdminPage section="profile" />} />
+              <Route
+                path="*"
+                element={
+                  <NotFoundPage
+                    compact
+                    homeTo="/admin/dashboard"
+                    homeLabel="Back to Admin Dashboard"
+                  />
+                }
+              />
+            </Route>
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
       </AuthProvider>

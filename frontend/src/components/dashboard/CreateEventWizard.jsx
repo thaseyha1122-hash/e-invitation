@@ -81,15 +81,19 @@ function CreateEventWizard({
   onSubmit,
 }) {
   const [step, setStep] = useState(1);
-  const [showAllTemplates, setShowAllTemplates] = useState(false);
+  const [showAllTemplates, setShowAllTemplates] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [eventTypeId, setEventTypeId] = useState("");
   const [templateId, setTemplateId] = useState("");
+  const [eventName, setEventName] = useState("");
+  const [eventNameError, setEventNameError] = useState("");
 
   useEffect(() => {
     if (!open) return;
     setStep(1);
-    setShowAllTemplates(false);
+    setShowAllTemplates(true);
+    setEventName("");
+    setEventNameError("");
     const defaultType = eventTypes[0];
     const defaultTpl = defaultType?.recommendedTemplates?.[0] || templates[0] || null;
     setEventTypeId(defaultType?.id || "");
@@ -122,6 +126,12 @@ function CreateEventWizard({
   };
 
   const handleFinalSubmit = async () => {
+    const trimmedName = eventName.trim();
+    if (!trimmedName) {
+      setEventNameError("Please enter an event name.");
+      return;
+    }
+    setEventNameError("");
     setSubmitting(true);
     try {
       const defaultDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
@@ -129,7 +139,7 @@ function CreateEventWizard({
         eventTypeId: eventTypeId || selectedCategory?.id,
         templateId: templateId || selectedTemplate?.id,
         category: selectedCategory,
-        title: `My ${selectedCategory?.nameEn || "Event"}`,
+        title: trimmedName,
         titleKm: selectedCategory?.nameKm || "",
         eventDate: defaultDate,
       });
@@ -140,20 +150,22 @@ function CreateEventWizard({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/55 p-3 backdrop-blur-[2px] sm:p-5"
+      className="fixed inset-0 z-50 flex items-stretch justify-center bg-[#191919]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-5"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-[920px] flex-col overflow-hidden rounded-2xl border border-[#EAECF0] bg-white shadow-[0_24px_64px_rgba(16,24,40,0.22)]"
+        className="flex h-dvh max-h-dvh w-full max-w-[920px] flex-col overflow-hidden rounded-none border-0 bg-white shadow-[0_24px_64px_rgba(16,24,40,0.22)] sm:h-auto sm:max-h-[90vh] sm:rounded-2xl sm:border sm:border-[#EAECF0]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-6 pb-4 pt-5 sm:px-7">
+        <div className="flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-4 sm:gap-4 sm:px-7 sm:pb-4 sm:pt-5">
           <div className="min-w-0">
-            <h2 className="text-xl font-bold tracking-tight text-[#191919]">Create New Event</h2>
-            <p className="mt-0.5 text-[13px] text-[#667085]">
+            <h2 className="text-lg font-bold tracking-tight text-[#191919] sm:text-xl">
+              Create New Event
+            </h2>
+            <p className="mt-0.5 text-xs text-[#667085] sm:text-[13px]">
               {step === 1
                 ? "Pick your celebration type to see matching templates."
                 : `Choose a design for your ${selectedCategory?.nameEn || "event"}.`}
@@ -170,7 +182,7 @@ function CreateEventWizard({
         </div>
 
         {/* Modern Horizontal Stepper */}
-        <div className="flex items-center gap-3 border-y border-[#EAECF0] bg-[#FAFAFB] px-6 py-3 sm:px-7">
+        <div className="flex shrink-0 items-center gap-2.5 border-y border-[#EAECF0] bg-[#FAFAFB] px-4 py-2.5 sm:gap-3 sm:px-7 sm:py-3">
           {STEPS.map((s, idx) => {
             const done = step > s.id;
             const current = step === s.id;
@@ -217,9 +229,9 @@ function CreateEventWizard({
         </div>
 
         {/* Step Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 sm:px-7">
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-7 sm:py-5">
           {step === 1 && (
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">
               {eventTypes.map((cat) => {
                 const selected = cat.id === eventTypeId;
                 return (
@@ -269,6 +281,34 @@ function CreateEventWizard({
 
           {step === 2 && (
             <div className="space-y-4">
+              <div className="rounded-xl border border-[#EAECF0] bg-[#FAFAFB] p-3.5">
+                <label
+                  htmlFor="wizard-event-name"
+                  className="mb-1.5 block text-xs font-semibold text-[#344054]"
+                >
+                  Event Name <span className="text-[#E52D43]">*</span>
+                </label>
+                <input
+                  id="wizard-event-name"
+                  type="text"
+                  autoFocus
+                  value={eventName}
+                  onChange={(e) => {
+                    setEventName(e.target.value);
+                    if (eventNameError && e.target.value.trim()) setEventNameError("");
+                  }}
+                  placeholder={`e.g. Sokha & Dara ${selectedCategory?.nameEn || "Event"}`}
+                  className={`h-10 w-full rounded-lg border bg-white px-3.5 text-sm text-[#191919] outline-none transition placeholder:text-[#9CA3AF] focus:ring-2 ${
+                    eventNameError
+                      ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
+                      : "border-[#D0D5DD] focus:border-[#E52D43] focus:ring-[#E52D43]/15"
+                  }`}
+                />
+                {eventNameError && (
+                  <p className="mt-1 text-xs font-medium text-rose-600">{eventNameError}</p>
+                )}
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-[15px] font-bold text-[#191919]">
@@ -290,7 +330,7 @@ function CreateEventWizard({
               </div>
 
               {/* Visual Template Gallery */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
                 {displayedTemplates.map((tpl) => {
                   const active = (templateId || selectedTemplate?.id) === tpl.id;
                   const sampleCover = tpl.coverImageUrl || getTemplateSampleMedia(tpl.slug).cover;
@@ -372,7 +412,7 @@ function CreateEventWizard({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between border-t border-[#EAECF0] bg-white px-6 py-4 sm:px-7">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[#EAECF0] bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-7 sm:py-4">
           <button
             type="button"
             onClick={() => (step === 1 ? onClose() : setStep(1))}

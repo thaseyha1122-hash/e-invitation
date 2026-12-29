@@ -3,6 +3,7 @@ import prisma from "../config/prisma.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { logActivity } from "../utils/activityLog.js";
+import { getCustomerAssignedTemplateIds } from "../utils/templateAccess.js";
 import { assertEventAccess, slugify } from "../utils/ownership.js";
 
 function buildTemplateSnapshot(template) {
@@ -190,7 +191,10 @@ export const upsertInvitation = asyncHandler(async (req, res) => {
 
   const switchingTemplate = !existing || existing.templateId !== template.id;
   if (switchingTemplate && req.user.role !== "ADMIN" && (!template.isPublished || template.isArchived)) {
-    throw new ApiError(403, "Only published templates can be selected for customer events");
+    const assignedIds = await getCustomerAssignedTemplateIds(req.user.id);
+    if (!assignedIds.includes(template.id)) {
+      throw new ApiError(403, "You do not have access to this template");
+    }
   }
 
   const slug = req.body.slug || existing?.slug || (await buildUniqueSlug(event.title));
