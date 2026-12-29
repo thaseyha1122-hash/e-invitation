@@ -2,9 +2,11 @@ import {
   Archive,
   ArrowDown,
   ArrowUp,
+  Building2,
   Check,
   CheckCircle2,
   Copy,
+  CreditCard,
   Edit3,
   Eye,
   FileEdit,
@@ -14,12 +16,21 @@ import {
   Package,
   Plus,
   Search,
+  ShoppingBag,
   Sparkles,
   Tag,
   Trash2,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import CustomQuotesTab from "../../components/admin/CustomQuotesTab";
+import {
+  FeaturesTab,
+  IndividualProductsTab,
+  OrdersTab,
+  TemplatePricingTab,
+} from "../../components/admin/HybridPricingTabs";
 import KpiCard from "../../components/ui/KpiCard";
 import TemplateAssignmentGallery from "../../components/admin/TemplateAssignmentGallery";
 import { apiRequest } from "../../services/api";
@@ -79,6 +90,7 @@ function PricingManagementPage() {
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [hubTab, setHubTab] = useState("packages");
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState("basic");
@@ -384,6 +396,43 @@ function PricingManagementPage() {
         </button>
       </div>
 
+      {/* Pricing Hub Sub-Navigation */}
+      <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1">
+        {[
+          { id: "packages", label: "Package Management", icon: Package },
+          { id: "products", label: "Individual Products", icon: Sparkles },
+          { id: "features", label: "Feature Management", icon: Layers },
+          { id: "template-pricing", label: "Template Pricing", icon: LayoutTemplate },
+          { id: "custom-quotes", label: "Custom / Quotes", icon: Building2 },
+          { id: "orders", label: "Orders & Purchases", icon: ShoppingBag },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = hubTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setHubTab(item.id)}
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition ${
+                active
+                  ? "bg-[#191919] text-white shadow-xs"
+                  : "border border-[#EAECF0] bg-white text-[#344054] hover:border-[#191919]"
+              }`}
+            >
+              <Icon size={13} />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+        <Link
+          to="/admin/payments"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#EAECF0] bg-white px-3.5 text-xs font-semibold text-[#344054] transition hover:border-[#E52D43] hover:text-[#E52D43]"
+        >
+          <CreditCard size={13} />
+          <span>Payment Management</span>
+        </Link>
+      </div>
+
       {/* Inline Toast */}
       {toast && (
         <div className="rounded-xl bg-[#047857] px-4 py-2.5 text-xs font-semibold text-white shadow-sm">
@@ -405,6 +454,29 @@ function PricingManagementPage() {
         </div>
       )}
 
+      {hubTab === "products" && (
+        <IndividualProductsTab onNotice={showNotice} onError={setError} />
+      )}
+      {hubTab === "features" && (
+        <FeaturesTab onNotice={showNotice} onError={setError} />
+      )}
+      {hubTab === "template-pricing" && (
+        <TemplatePricingTab
+          templates={templates}
+          onSaved={loadData}
+          onNotice={showNotice}
+          onError={setError}
+        />
+      )}
+      {hubTab === "custom-quotes" && (
+        <CustomQuotesTab onNotice={showNotice} onError={setError} />
+      )}
+      {hubTab === "orders" && (
+        <OrdersTab onNotice={showNotice} onError={setError} />
+      )}
+
+      {hubTab === "packages" && (
+      <>
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <KpiCard label="Total Packages" value={stats.total} icon={Package} bgColor="#BE123C" />
@@ -584,6 +656,8 @@ function PricingManagementPage() {
           </table>
         </div>
       </div>
+      </>
+      )}
 
       {/* Create / Edit Package Centered Modal */}
       {drawerOpen && (
