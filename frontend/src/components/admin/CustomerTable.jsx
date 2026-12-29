@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Eye,
   LayoutTemplate,
+  Pencil,
   Search,
   Trash2,
   UserCheck,
@@ -18,7 +19,7 @@ import { apiRequest } from "../../services/api";
 
 const PAGE_SIZE = 8;
 
-function CustomerTable({ customers, onToggleStatus, onDeleteCustomer, onError }) {
+function CustomerTable({ customers, onUpdateCustomer, onToggleStatus, onDeleteCustomer, onError }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [page, setPage] = useState(1);
@@ -26,6 +27,41 @@ function CustomerTable({ customers, onToggleStatus, onDeleteCustomer, onError })
   const [detailsModal, setDetailsModal] = useState(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
+  const [editForm, setEditForm] = useState({
+    fullName: "",
+    username: "",
+    email: "",
+    phone: "",
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const openEditModal = (customer) => {
+    setEditTarget(customer);
+    setEditForm({
+      fullName: customer.fullName || "",
+      username: customer.username || "",
+      email: customer.email || "",
+      phone: customer.phone || "",
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    setSavingEdit(true);
+    try {
+      const ok = await onUpdateCustomer?.(editTarget, {
+        fullName: editForm.fullName.trim(),
+        username: editForm.username.trim() || null,
+        email: editForm.email.trim(),
+        phone: editForm.phone.trim() || null,
+      });
+      if (ok) setEditTarget(null);
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   const summary = useMemo(() => {
     const active = customers.filter((c) => c.isActive).length;
@@ -282,12 +318,22 @@ function CustomerTable({ customers, onToggleStatus, onDeleteCustomer, onError })
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
                             to={`/admin/customers/${c.id}/templates`}
-                            className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#667085] transition hover:border-[#E52D43] hover:bg-[#FFF0F1] hover:text-[#E52D43]"
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E52D43]/25 bg-[#FFF0F1] px-2.5 text-[11px] font-semibold text-[#E52D43] transition hover:border-[#E52D43] hover:bg-[#E52D43] hover:text-white"
                             title="Manage template access"
                             aria-label={`Manage templates for ${c.fullName}`}
                           >
-                            <LayoutTemplate size={14} />
+                            <LayoutTemplate size={13} />
+                            <span>Templates</span>
                           </Link>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(c)}
+                            className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#667085] transition hover:border-[#1D4ED8] hover:bg-blue-50 hover:text-[#1D4ED8]"
+                            title="Edit customer info"
+                            aria-label={`Edit ${c.fullName}`}
+                          >
+                            <Pencil size={14} />
+                          </button>
                           <button
                             type="button"
                             onClick={() => openDetails(c.id)}
@@ -503,6 +549,100 @@ function CustomerTable({ customers, onToggleStatus, onDeleteCustomer, onError })
                 Delete
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Customer Info Modal */}
+      {editTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setEditTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-[#EAECF0] bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#EAECF0] pb-4">
+              <div>
+                <h3 className="text-base font-bold text-[#191919]">Edit Customer Information</h3>
+                <p className="text-xs text-[#667085]">Update profile details for {editTarget.fullName}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditTarget(null)}
+                aria-label="Close"
+                className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] text-[#191919] hover:border-[#191919]"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="mt-4 space-y-3.5">
+              <div>
+                <label className="text-xs font-semibold text-[#344054]">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={editForm.fullName}
+                  onChange={(e) => setEditForm((f) => ({ ...f, fullName: e.target.value }))}
+                  className="mt-1 h-10 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[#344054]">Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={editForm.email}
+                  onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
+                  className="mt-1 h-10 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs font-semibold text-[#344054]">Username</label>
+                  <input
+                    type="text"
+                    value={editForm.username}
+                    onChange={(e) => setEditForm((f) => ({ ...f, username: e.target.value }))}
+                    placeholder="Optional"
+                    className="mt-1 h-10 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#344054]">Phone</label>
+                  <input
+                    type="tel"
+                    value={editForm.phone}
+                    onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
+                    placeholder="+855 ..."
+                    className="mt-1 h-10 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditTarget(null)}
+                  className="h-10 rounded-lg border border-[#EAECF0] px-4 text-xs font-semibold text-[#191919]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="h-10 rounded-lg bg-[#E52D43] px-5 text-xs font-semibold text-white hover:bg-[#C91F35] disabled:opacity-60"
+                >
+                  {savingEdit ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

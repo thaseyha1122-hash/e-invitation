@@ -1,6 +1,8 @@
-import { ArrowRight, ArrowUpRight, Mail, MapPin, Phone, Send } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Mail, MapPin, Phone, Send, X } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import brandLogo from "../../assets/logo/second-logo.png";
+import simpleWayLogo from "../../assets/logo/simple_way.png";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { usePublicSiteContent } from "../../hooks/usePublicSiteContent";
 
@@ -47,7 +49,7 @@ function TikTokIcon({ size = 15 }) {
 const copy = {
   en: {
     brandDesc:
-      "Digital invitations and modern event management built by DigitX Technology in Phnom Penh, Cambodia.",
+      "Digital invitations and modern event management built by Simple Way Digital Solution in Phnom Penh, Cambodia.",
     ctaLabel: "Explore Our Templates",
     navHeading: "Explore",
     home: "Home",
@@ -63,13 +65,13 @@ const copy = {
     contactHeading: "Contact",
     location: "Phnom Penh, Cambodia",
     copyright: "© 2026 Likhit Digital. All rights reserved.",
-    builtPrefix: "Built by",
-    builtBrand: "DigitX Technology",
+    builtPrefix: "Developed by",
+    builtBrand: "Simple Way Digital Solution",
     builtSuffix: "· Cambodia",
   },
   km: {
     brandDesc:
-      "វេទិកាសំបុត្រអញ្ជើញឌីជីថល និងការគ្រប់គ្រងកម្មវិធីទំនើប បង្កើតឡើងដោយ DigitX Technology នៅរាជធានីភ្នំពេញ។",
+      "វេទិកាសំបុត្រអញ្ជើញឌីជីថល និងការគ្រប់គ្រងកម្មវិធីទំនើប បង្កើតឡើងដោយ Simple Way Digital Solution នៅរាជធានីភ្នំពេញ។",
     ctaLabel: "ស្វែងរកគំរូទាំងអស់",
     navHeading: "ស្វែងយល់",
     home: "ទំព័រដើម",
@@ -85,14 +87,15 @@ const copy = {
     contactHeading: "ទំនាក់ទំនង",
     location: "រាជធានីភ្នំពេញ ប្រទេសកម្ពុជា",
     copyright: "© 2026 Likhit Digital រក្សាសិទ្ធិគ្រប់យ៉ាង។",
-    builtPrefix: "បង្កើតឡើងដោយ",
-    builtBrand: "DigitX Technology",
+    builtPrefix: "អភិវឌ្ឍដោយ",
+    builtBrand: "Simple Way Digital Solution",
     builtSuffix: "· កម្ពុជា",
   },
 };
 
 function PublicFooter() {
   const { language } = useLanguage();
+  const [showLogoPreview, setShowLogoPreview] = useState(false);
   const base = copy[language] || copy.en;
   const siteContent = usePublicSiteContent();
 
@@ -308,13 +311,54 @@ function PublicFooter() {
       <div className="bg-[#191919] text-white">
         <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-2 px-5 py-4 text-center text-[13px] text-white/70 sm:flex-row sm:px-6 sm:text-left lg:px-10">
           <p>{t.copyright}</p>
-          <p>
-            {t.builtPrefix}{" "}
-            <span className="font-semibold text-[#E52D43]">{t.builtBrand}</span>{" "}
-            {t.builtSuffix}
+          <p className="inline-flex flex-wrap items-center justify-center gap-2 sm:justify-end">
+            <span>{t.builtPrefix}</span>
+            <button
+              type="button"
+              onClick={() => setShowLogoPreview(true)}
+              title="View Simple Way Digital Solution logo"
+              className="inline-flex cursor-zoom-in items-center gap-1.5 rounded-md bg-white px-2 py-0.5 shadow-xs transition hover:scale-105"
+            >
+              <img
+                src={simpleWayLogo}
+                alt="Simple Way Digital Solution"
+                className="h-4 w-auto object-contain"
+              />
+            </button>
+            <span className="font-semibold text-[#E52D43]">{t.builtBrand}</span>
+            <span>{t.builtSuffix}</span>
           </p>
         </div>
       </div>
+
+      {showLogoPreview && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-xs sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowLogoPreview(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setShowLogoPreview(false)}
+            aria-label="Close logo preview"
+            className="fixed right-4 top-4 z-10 grid size-10 place-items-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+          >
+            <X size={20} />
+          </button>
+          <div
+            className="flex max-h-[92vh] max-w-3xl flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={simpleWayLogo}
+              alt="Simple Way Digital Solution"
+              className="max-h-[82vh] w-auto max-w-full rounded-xl object-contain shadow-2xl"
+            />
+            <p className="text-sm font-bold text-white/95">Simple Way Digital Solution</p>
+          </div>
+        </div>
+      )}
     </footer>
   );
 }

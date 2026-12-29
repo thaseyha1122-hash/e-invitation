@@ -315,6 +315,69 @@ export const createUser = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: created });
 });
 
+export const updateUser = asyncHandler(async (req, res) => {
+  const target = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!target) throw new ApiError(404, "User not found");
+
+  const fullName =
+    req.body.fullName !== undefined ? String(req.body.fullName).trim() : target.fullName;
+  const email =
+    req.body.email !== undefined ? String(req.body.email).trim().toLowerCase() : target.email;
+  const username =
+    req.body.username !== undefined
+      ? String(req.body.username).trim().toLowerCase() || null
+      : target.username;
+  const phone =
+    req.body.phone !== undefined ? String(req.body.phone).trim() || null : target.phone;
+
+  if (!fullName) {
+    throw new ApiError(400, "Full name is required");
+  }
+  if (!email) {
+    throw new ApiError(400, "Email is required");
+  }
+
+  if (email !== target.email) {
+    const existingEmail = await prisma.user.findUnique({ where: { email } });
+    if (existingEmail && existingEmail.id !== target.id) {
+      throw new ApiError(409, "An account with this email already exists");
+    }
+  }
+
+  if (username && username !== target.username) {
+    const existingUsername = await prisma.user.findUnique({ where: { username } });
+    if (existingUsername && existingUsername.id !== target.id) {
+      throw new ApiError(409, "This username is already taken");
+    }
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: target.id },
+    data: { fullName, email, username, phone },
+    select: {
+      id: true,
+      email: true,
+      username: true,
+      fullName: true,
+      phone: true,
+      role: true,
+      isActive: true,
+      createdAt: true,
+    },
+  });
+
+  await logActivity({
+    userId: req.user.id,
+    action: "ADMIN_UPDATE_USER",
+    entityType: "User",
+    entityId: target.id,
+    metadata: { email: updated.email, fullName: updated.fullName },
+    ipAddress: req.ip,
+  });
+
+  res.json({ success: true, data: updated, message: "User information updated" });
+});
+
 export const resetUserPassword = asyncHandler(async (req, res) => {
   const newPassword = String(req.body.password || "");
   if (newPassword.length < 6) {

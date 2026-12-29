@@ -28,6 +28,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../../services/api";
 import KpiCard from "../ui/KpiCard";
+import MultiCheckboxSelect from "../ui/MultiCheckboxSelect";
 import {
   DECORATIVE_ANIMATIONS,
   ENTRANCE_ANIMATIONS,
@@ -1046,36 +1047,18 @@ function TemplateManager({ onSuccess, onError }) {
                           <label className="type-label block uppercase tracking-[0.12em] text-[var(--color-text-secondary)]">
                             Event Categories (for /templates filter)
                           </label>
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {eventTypes.map((et) => {
-                              const selected = Array.isArray(form.eventTypeIds) && form.eventTypeIds.includes(et.id);
-                              return (
-                                <button
-                                  key={et.id}
-                                  type="button"
-                                  onClick={() =>
-                                    setForm((f) => {
-                                      const prev = Array.isArray(f.eventTypeIds) ? f.eventTypeIds : [];
-                                      return {
-                                        ...f,
-                                        eventTypeIds: selected
-                                          ? prev.filter((id) => id !== et.id)
-                                          : [...prev, et.id],
-                                      };
-                                    })
-                                  }
-                                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                                    selected
-                                      ? "border-[#E52D43] bg-[#E52D43] text-white"
-                                      : "border-[var(--color-border)] bg-white text-[#344054] hover:border-[#191919]"
-                                  }`}
-                                >
-                                  {et.nameEn}
-                                  {et.nameKm ? ` · ${et.nameKm}` : ""}
-                                </button>
-                              );
-                            })}
-                          </div>
+                          <MultiCheckboxSelect
+                            options={eventTypes.map((et) => ({
+                              id: et.id,
+                              label: et.nameEn,
+                              sublabel: et.nameKm || "",
+                            }))}
+                            selectedIds={Array.isArray(form.eventTypeIds) ? form.eventTypeIds : []}
+                            onChange={(nextIds) =>
+                              setForm((f) => ({ ...f, eventTypeIds: nextIds }))
+                            }
+                            placeholder="Select event categories..."
+                          />
                         </div>
                       )}
 

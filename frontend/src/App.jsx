@@ -1,7 +1,8 @@
-import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AdminRoute from "./components/auth/AdminRoute";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
+import VisitorTracker from "./components/analytics/VisitorTracker";
 import { AuthProvider } from "./contexts/AuthContext";
 import { DashboardProvider } from "./contexts/DashboardContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
@@ -12,6 +13,8 @@ const DashboardLayout = lazy(() => import("./layouts/DashboardLayout"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const CustomerTemplatesPage = lazy(() => import("./pages/admin/CustomerTemplatesPage"));
 const PublicSiteVisualEditorPage = lazy(() => import("./pages/admin/PublicSiteVisualEditorPage"));
+const PricingManagementPage = lazy(() => import("./pages/admin/PricingManagementPage"));
+const VisitorAnalyticsPage = lazy(() => import("./pages/admin/VisitorAnalyticsPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const EmeraldPalaceDemoPage = lazy(() => import("./pages/EmeraldPalaceDemoPage"));
 const EventsPage = lazy(() => import("./pages/dashboard/EventsPage"));
@@ -23,6 +26,7 @@ const PaymentsPage = lazy(() => import("./pages/dashboard/PaymentsPage"));
 const ProfilePage = lazy(() => import("./pages/dashboard/ProfilePage"));
 const SettingsPage = lazy(() => import("./pages/dashboard/SettingsPage"));
 const StudioPage = lazy(() => import("./pages/dashboard/StudioPage"));
+const TemplatesCatalogPage = lazy(() => import("./pages/dashboard/TemplatesCatalogPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const OwnerInvitationPreviewPage = lazy(() => import("./pages/OwnerInvitationPreviewPage"));
 const PublicInvitationPage = lazy(() => import("./pages/PublicInvitationPage"));
@@ -41,10 +45,21 @@ function PageFallback() {
   );
 }
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname, hash]);
+  return null;
+}
+
 function App() {
   return (
     <LanguageProvider>
       <AuthProvider>
+        <ScrollToTop />
+        <VisitorTracker />
         <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route path="/" element={<PublicHomePage />} />
@@ -78,6 +93,7 @@ function App() {
             >
               <Route index element={<OverviewPage />} />
               <Route path="events" element={<EventsPage />} />
+              <Route path="templates" element={<TemplatesCatalogPage />} />
               <Route path="invitation-studio" element={<StudioPage />} />
               <Route path="invitation-studio/:eventId" element={<StudioPage />} />
               <Route path="studio" element={<StudioPage />} />
@@ -122,6 +138,7 @@ function App() {
             >
               <Route index element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="dashboard" element={<AdminPage section="dashboard" />} />
+              <Route path="analytics" element={<VisitorAnalyticsPage />} />
               <Route path="users" element={<AdminPage section="users" />} />
               <Route path="roles" element={<AdminPage section="roles" />} />
               <Route path="customers" element={<AdminPage section="customers" />} />
@@ -130,6 +147,7 @@ function App() {
               <Route path="event-categories" element={<AdminPage section="categories" />} />
               <Route path="templates" element={<AdminPage section="templates" />} />
               <Route path="payments" element={<AdminPage section="payments" />} />
+              <Route path="pricing" element={<PricingManagementPage />} />
               <Route path="public-site" element={<AdminPage section="public-site" />} />
               <Route path="settings" element={<AdminPage section="settings" />} />
               <Route path="audit-logs" element={<AdminPage section="logs" />} />

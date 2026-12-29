@@ -192,6 +192,26 @@ function AdminPage({ section = "dashboard" }) {
     }
   };
 
+  const handleUpdateUser = async (targetUser, payload) => {
+    try {
+      const res = await apiRequest(`/admin/users/${targetUser.id}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      setUsers((prev) =>
+        prev.map((u) => (u.id === targetUser.id ? { ...u, ...res.data } : u))
+      );
+      setCustomers((prev) =>
+        prev.map((c) => (c.id === targetUser.id ? { ...c, ...res.data } : c))
+      );
+      showToast(`Updated information for ${res.data.fullName}.`);
+      return true;
+    } catch (err) {
+      setError(err.message || "Failed to update user information");
+      return false;
+    }
+  };
+
   const handleResetUserPassword = async (targetUser, password) => {
     try {
       await apiRequest(`/admin/users/${targetUser.id}/password`, {
@@ -451,6 +471,7 @@ function AdminPage({ section = "dashboard" }) {
             users={users}
             currentUserId={user?.id}
             onCreateUser={handleCreateUser}
+            onUpdateUser={handleUpdateUser}
             onChangeRole={handleChangeUserRole}
             onToggleStatus={handleToggleCustomer}
             onDeleteUser={handleDeleteCustomer}
@@ -476,6 +497,7 @@ function AdminPage({ section = "dashboard" }) {
         <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
           <CustomerTable
             customers={customers}
+            onUpdateCustomer={handleUpdateUser}
             onToggleStatus={handleToggleCustomer}
             onDeleteCustomer={handleDeleteCustomer}
             onError={setError}

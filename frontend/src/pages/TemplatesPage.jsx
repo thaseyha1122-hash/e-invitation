@@ -1,11 +1,12 @@
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Sparkles, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, ArrowUpRight, ArrowUpDown, Search, Share2, Sparkles, Wand2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import heroBg from "../assets/hero-editorial.jpg";
 import InvitationRenderer from "../components/invitation/InvitationRenderer";
 import PublicFooter from "../components/layout/PublicFooter";
 import PublicNavbar from "../components/layout/PublicNavbar";
-import TemplatesHeroBanner from "../components/templates/TemplatesHeroBanner";
+import FilterSelect from "../components/ui/FilterSelect";
 import EmeraldPalaceTemplate from "../components/templates/emerald-palace/EmeraldPalaceTemplate";
 import { sampleEmeraldPalaceData } from "../components/templates/emerald-palace/emeraldPalaceCopy";
 import RoyalAngkorTemplate from "../components/templates/royal-angkor/RoyalAngkorTemplate";
@@ -146,6 +147,25 @@ const FALLBACK_TEMPLATES = [
   },
 ];
 
+const TEMPLATE_DESCRIPTIONS_KM = {
+  "emerald-palace":
+    "ដំណើរសំបុត្រអញ្ជើញបែបរាជវាំងខ្មែរពណ៌បៃតងត្បូងមរកត និងមាសចាស់ ជាមួយក្បាច់ខ្មែរ អក្សរខ្មែរ-អង់គ្លេស និងសារជូនពរភ្ញៀវ។",
+  "royal-angkor":
+    "សំបុត្រអញ្ជើញបើកទ្វាររាជវាំងអង្គរ 3D ពណ៌ឈាមជ្រូក និងមាសរាជវង្ស ជាមួយក្បាច់ចម្លាក់ប្រពៃណីខ្មែរ។",
+  "scratch-of-love":
+    "សំបុត្រអញ្ជើញកោសសន្លឹកមាសដើម្បីបង្ហាញកាលបរិច្ឆេទ ពណ៌ផ្កាឈូកស្រទន់ និងមាស ជាមួយភាសាខ្មែរ និងអង់គ្លេសពេញលេញ។",
+  "wedding-trifold-card":
+    "កាតអញ្ជើញបត់បីសន្លឹកបែបប្រពៃណី ក្រដាសពណ៌បៃតងស្រាល និងអក្សរមាស ជាមួយរាប់ថយក្រោយ និងកម្មវិធីពិធី។",
+  "royal-lavender":
+    "សំបុត្រអញ្ជើញរ៉ូមែនទិកផ្កាឡាវេនឌ័រ ជាមួយការរាប់ថយក្រោយផ្ទាល់ កម្មវិធីពីរភាសា និងការឆ្លើយតប RSVP។",
+  "lavender-promise":
+    "ប្លង់ទំនើបសាមញ្ញស្អាត សម្រាប់ពិធីមង្គលការ ភ្ជាប់ពាក្យ និងកម្មវិធីជួបជុំតូចៗបែបកម្ពុជា។",
+  "khmer-heritage":
+    "សំបុត្រអញ្ជើញមង្គលការបែបប្រពៃណីខ្មែរ លើកតម្កើងកាលវិភាគពិធី ពរជ័យគ្រួសារ និងអក្សរសិល្ប៍ខ្មែរ។",
+  "golden-hour":
+    "ប្លង់មាសស្រទន់បែបទស្សនាវដ្តី សម្រាប់ពិធីជប់លៀងប្រណិត ពិធីរាត្រីសមោសរ និងខួបអាពាហ៍ពិពាហ៍។",
+};
+
 const pageCopy = {
   en: {
     eyebrow: "Template Collection",
@@ -200,54 +220,51 @@ function TemplatesPage() {
 
   const [searchParams] = useSearchParams();
   const initialCategory = searchParams.get("event") || searchParams.get("category") || "all";
-  const [rawTemplates, setRawTemplates] = useState(FALLBACK_TEMPLATES);
-  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+  const [rawTemplates, setRawTemplates] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [eventTypes, setEventTypes] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [tierFilter, setTierFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("popular");
   const [previewTemplate, setPreviewTemplate] = useState(null);
+  const [lightboxTemplate, setLightboxTemplate] = useState(null);
 
   useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        const [tplRes, catRes, evtRes] = await Promise.all([
-          apiRequest("/templates"),
-          apiRequest("/templates/categories"),
-          apiRequest("/event-types").catch(() => ({ data: [] })),
-        ]);
-        if (!active) return;
-        const apiList =
-          Array.isArray(tplRes.data) && tplRes.data.length > 0
-            ? tplRes.data
-            : FALLBACK_TEMPLATES;
-        const existingSlugs = new Set(apiList.map((item) => item.slug));
-        const missingLocal = FALLBACK_TEMPLATES.filter(
-          (item) => item.slug === "wedding-trifold-card" && !existingSlugs.has(item.slug)
-        );
-        const apiTemplates = [...missingLocal, ...apiList];
-        const apiCategories =
-          Array.isArray(catRes.data) && catRes.data.length > 0
-            ? catRes.data
-            : DEFAULT_CATEGORIES;
-        setRawTemplates(apiTemplates);
-        setCategories(apiCategories);
-        setEventTypes(Array.isArray(evtRes?.data) ? evtRes.data : []);
-      } catch {
-        if (active) {
-          setRawTemplates(FALLBACK_TEMPLATES);
-          setCategories(DEFAULT_CATEGORIES);
-          setEventTypes([]);
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    load();
-    return () => {
-      active = false;
+    if (!lightboxTemplate) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") setLightboxTemplate(null);
     };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxTemplate]);
+
+  const loadCatalog = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const [tplRes, catRes, evtRes] = await Promise.all([
+        apiRequest("/templates"),
+        apiRequest("/templates/categories").catch(() => ({ data: [] })),
+        apiRequest("/events/types").catch(() => ({ data: [] })),
+      ]);
+      const apiList = Array.isArray(tplRes?.data) ? tplRes.data : [];
+      setRawTemplates(apiList);
+      setCategories(Array.isArray(catRes?.data) ? catRes.data : []);
+      setEventTypes(Array.isArray(evtRes?.data) ? evtRes.data : []);
+    } catch (err) {
+      setLoadError(err.message || "Unable to load templates right now.");
+      setRawTemplates([]);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadCatalog();
+  }, [loadCatalog]);
 
   const useEventFilters = eventTypes.length > 0;
   const filterItems = useMemo(() => {
@@ -286,8 +303,12 @@ function TemplatesPage() {
         isFree: priceValue === 0,
         priceLabel: priceValue > 0 ? `$${priceValue}` : t.free,
         description:
-          tpl.description ||
-          "Thoughtfully crafted digital invitation with Khmer and English support, live countdown, and RSVP.",
+          language === "km"
+            ? tpl.descriptionKm ||
+              TEMPLATE_DESCRIPTIONS_KM[tpl.slug] ||
+              "សំបុត្រអញ្ជើញឌីជីថលរចនាឡើងយ៉ាងប្រណិត គាំទ្រភាសាខ្មែរ និងអង់គ្លេស មានការរាប់ថយក្រោយ និង RSVP។"
+            : tpl.description ||
+              "Thoughtfully crafted digital invitation with Khmer and English support, live countdown, and RSVP.",
         colors: {
           primary: tpl.previewColor || "#6F4E9C",
           accent: tpl.accentColor || "#BA9C68",
@@ -298,65 +319,195 @@ function TemplatesPage() {
     });
   }, [rawTemplates, t.free, language]);
 
-  const filtered = useMemo(() => {
-    if (selectedCategory === "all") return templates;
-    const target = selectedCategory.toLowerCase();
-    return templates.filter((tpl) => {
-      if (useEventFilters) {
-        return tpl.eventTypes.some(
-          (et) =>
-            et.id === selectedCategory ||
-            String(et.slug || "").toLowerCase() === target ||
-            String(et.nameEn || "").toLowerCase() === target
+  const categoryCounts = useMemo(() => {
+    const counts = new Map();
+    for (const cat of filterItems) {
+      const target = String(cat.slug || "").toLowerCase();
+      const count = templates.filter((tpl) => {
+        if (useEventFilters) {
+          return tpl.eventTypes.some(
+            (et) =>
+              et.id === cat.id ||
+              String(et.slug || "").toLowerCase() === target ||
+              String(et.nameEn || "").toLowerCase() === String(cat.rawNameEn || "").toLowerCase()
+          );
+        }
+        return (
+          tpl.categoryId === cat.id ||
+          tpl.categorySlug === target ||
+          tpl.styleCategory.toLowerCase() === String(cat.name || "").toLowerCase()
         );
-      }
-      return (
-        tpl.categoryId === selectedCategory ||
-        tpl.categorySlug === target ||
-        tpl.styleCategory.toLowerCase() === target ||
-        tpl.category.toLowerCase() === target
-      );
-    });
-  }, [templates, selectedCategory, useEventFilters]);
+      }).length;
+      counts.set(cat.id, count);
+    }
+    return counts;
+  }, [filterItems, templates, useEventFilters]);
 
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = templates.filter((tpl) => {
+      if (tierFilter === "free" && !tpl.isFree) return false;
+      if (tierFilter === "premium" && tpl.isFree) return false;
+
+      if (selectedCategory !== "all") {
+        const target = selectedCategory.toLowerCase();
+        const matchesCat = useEventFilters
+          ? tpl.eventTypes.some(
+              (et) =>
+                et.id === selectedCategory ||
+                String(et.slug || "").toLowerCase() === target ||
+                String(et.nameEn || "").toLowerCase() === target
+            )
+          : tpl.categoryId === selectedCategory ||
+            tpl.categorySlug === target ||
+            tpl.styleCategory.toLowerCase() === target ||
+            tpl.category.toLowerCase() === target;
+        if (!matchesCat) return false;
+      }
+
+      if (q) {
+        const hitName = (tpl.name || "").toLowerCase().includes(q);
+        const hitDesc = (tpl.description || "").toLowerCase().includes(q);
+        const hitCat = (tpl.category || "").toLowerCase().includes(q);
+        if (!hitName && !hitDesc && !hitCat) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === "newest") {
+      return [...list].sort(
+        (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+      );
+    }
+    return [...list].sort((a, b) => Number(b.popular) - Number(a.popular));
+  }, [templates, selectedCategory, useEventFilters, tierFilter, searchQuery, sortBy]);
+
+  const isKm = language === "km";
   const headingFont = 'var(--font-display)';
   const bodyFont = 'var(--font-sans)';
+
+  const getUseTemplateUrl = (tpl) =>
+    user
+      ? `/dashboard/events?template=${encodeURIComponent(tpl.id)}`
+      : `/register?template=${encodeURIComponent(tpl.id)}`;
 
   return (
     <div className="min-h-screen bg-white text-[var(--color-text)]" style={{ fontFamily: bodyFont }}>
       <PublicNavbar />
 
-      <TemplatesHeroBanner
-        language={language}
-        onExplore={() => {
-          document.getElementById("catalog-grid")?.scrollIntoView({ behavior: "smooth" });
-        }}
-        onDiscover={() => {
-          document.getElementById("catalog-filters")?.scrollIntoView({ behavior: "smooth" });
-        }}
-      />
+      {/* Modern Marketplace Hero */}
+      <section className="relative overflow-hidden border-b border-[#EAECF0] bg-[#191919] text-white">
+        <img
+          src={heroBg}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#191919]/75 via-[#191919]/65 to-[#191919]/85"
+        />
+        <div className="relative mx-auto max-w-[1280px] px-3.5 py-10 text-center sm:px-5 sm:py-14 lg:px-6 lg:py-18">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-[#BE123C]/90 px-4 py-1.5 font-semibold text-white shadow-md ${
+              isKm ? "text-[13.5px] leading-relaxed" : "text-xs"
+            }`}
+          >
+            <Sparkles size={13} className="text-amber-300" />
+            {isKm ? "បណ្តុំគំរូសំបុត្រអញ្ជើញឌីជីថល" : "Digital Invitation Marketplace"}
+          </span>
 
-      <main className="mx-auto max-w-[1280px] px-5 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-        {/* Filter Chips + Live Count */}
+          <h1
+            className={`mx-auto mt-4 max-w-3xl font-bold tracking-tight text-white drop-shadow-sm ${
+              isKm
+                ? "text-3xl leading-[1.45] sm:text-4xl lg:text-5xl"
+                : "text-3xl leading-[1.12] sm:text-5xl"
+            }`}
+            style={{ fontFamily: headingFont }}
+          >
+            {isKm
+              ? "ស្វែងរកសំបុត្រអញ្ជើញដ៏ល្អឥតខ្ចោះសម្រាប់ថ្ងៃពិសេសរបស់អ្នក"
+              : "Find the Perfect Invitation for Your Special Day"}
+          </h1>
+
+          <p
+            className={`mx-auto mt-3 max-w-2xl text-white/85 ${
+              isKm ? "text-base leading-relaxed" : "text-sm sm:text-base leading-relaxed"
+            }`}
+          >
+            {isKm
+              ? "ស្វែងរកគំរូសំបុត្រអញ្ជើញឌីជីថលដ៏ស្រស់ស្អាតសម្រាប់ពិធីមង្គលការ ភ្ជាប់ពាក្យ ខួបកំណើត និងកម្មវិធីពិសេសផ្សេងៗ។"
+              : "Explore beautiful digital invitations for weddings, engagements, birthdays, and other special occasions."}
+          </p>
+
+          <div className="mx-auto mt-7 flex max-w-xl flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search
+                size={16}
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#667085]"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={isKm ? "ស្វែងរកឈ្មោះគំរូ..." : "Search templates..."}
+                className="h-12 w-full rounded-xl border border-white/20 bg-white pl-11 pr-9 text-sm text-[#191919] shadow-lg outline-none transition focus:border-[#E52D43] focus:ring-2 focus:ring-[#E52D43]/30"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#98A2B3] hover:text-[#191919]"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                document.getElementById("catalog-filters")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#E52D43] px-6 text-sm font-semibold text-white shadow-[0_4px_18px_rgba(229,45,67,0.45)] transition hover:bg-[#C91F35]"
+            >
+              <span>{isKm ? "រុករកគំរូ" : "Explore Templates"}</span>
+              <ArrowRight size={15} />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <main className="mx-auto max-w-[1280px] px-3 py-5 sm:px-5 sm:py-8 lg:px-6 lg:py-10">
+        {/* Event Category Tabs + Tier & Sort Controls */}
         <div
           id="catalog-filters"
-          className="scroll-mt-24 flex flex-col gap-4 border-b border-[var(--color-border)] pb-5 sm:flex-row sm:items-center sm:justify-between"
+          className="scroll-mt-24 space-y-2.5 border-b border-[var(--color-border)] pb-4"
         >
           <div
-            className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="group"
-            aria-label="Filter templates by category"
+            aria-label="Filter templates by event category"
           >
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
-              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-md px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+              className={`min-h-[42px] shrink-0 whitespace-nowrap rounded-full px-4 py-2 font-semibold transition ${
+                isKm ? "text-[14px] leading-relaxed" : "text-xs sm:text-sm"
+              } ${
                 selectedCategory === "all"
-                  ? "bg-[var(--color-primary)] text-white"
-                  : "border border-[var(--color-border)] bg-white text-[var(--color-text)] hover:border-[var(--color-text)]"
+                  ? "bg-[#E52D43] text-white shadow-xs"
+                  : "border border-[#EAECF0] bg-white text-[#344054] hover:border-[#191919]"
               }`}
             >
-              {t.allCategories}
+              {isKm ? "គំរូទាំងអស់" : "All Templates"}
+              <span
+                className={`ml-1.5 rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums ${
+                  selectedCategory === "all" ? "bg-white/25 text-white" : "bg-[#F2F4F7] text-[#667085]"
+                }`}
+              >
+                {templates.length}
+              </span>
             </button>
             {filterItems.map((cat) => {
               const isActive =
@@ -364,27 +515,95 @@ function TemplatesPage() {
                 selectedCategory === cat.slug ||
                 selectedCategory === cat.name ||
                 (cat.rawNameEn && selectedCategory === cat.rawNameEn);
+              const count = categoryCounts.get(cat.id) ?? 0;
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-md px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                  className={`min-h-[42px] shrink-0 whitespace-nowrap rounded-full px-4 py-2 font-semibold transition ${
+                    isKm ? "text-[14px] leading-relaxed" : "text-xs sm:text-sm"
+                  } ${
                     isActive
-                      ? "bg-[var(--color-primary)] text-white"
-                      : "border border-[var(--color-border)] bg-white text-[var(--color-text)] hover:border-[var(--color-text)]"
+                      ? "bg-[#E52D43] text-white shadow-xs"
+                      : "border border-[#EAECF0] bg-white text-[#344054] hover:border-[#191919]"
                   }`}
                 >
                   {cat.name}
+                  <span
+                    className={`ml-1.5 rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums ${
+                      isActive ? "bg-white/25 text-white" : "bg-[#F2F4F7] text-[#667085]"
+                    }`}
+                  >
+                    {count}
+                  </span>
                 </button>
               );
             })}
           </div>
 
-          <p className="shrink-0 text-xs font-semibold text-[var(--color-text-muted)] sm:text-sm">
-            {t.countLabel(filtered.length)}
-          </p>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div
+              className={`grid w-full grid-cols-3 rounded-xl border border-[#EAECF0] bg-[#FAFAFB] p-1 font-semibold sm:inline-flex sm:w-auto ${
+                isKm ? "text-[13.5px]" : "text-xs"
+              }`}
+            >
+              {[
+                { id: "all", label: isKm ? "ទាំងអស់" : "All" },
+                { id: "free", label: isKm ? "ឥតគិតថ្លៃ" : "Free" },
+                { id: "premium", label: isKm ? "ពិសេស" : "Premium" },
+              ].map((tier) => (
+                <button
+                  key={tier.id}
+                  type="button"
+                  onClick={() => setTierFilter(tier.id)}
+                  className={`rounded-lg px-3 py-2 text-center transition sm:py-1.5 ${
+                    tierFilter === tier.id
+                      ? "bg-[#E52D43] text-white shadow-xs"
+                      : "text-[#667085] hover:text-[#191919]"
+                  }`}
+                >
+                  {tier.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+              <FilterSelect
+                value={sortBy}
+                onChange={setSortBy}
+                icon={ArrowUpDown}
+                align="left"
+                ariaLabel="Sort templates"
+                options={[
+                  { value: "popular", label: isKm ? "តម្រៀប៖ ពេញនិយម" : "Sort: Popular" },
+                  { value: "newest", label: isKm ? "តម្រៀប៖ ថ្មីបំផុត" : "Sort: Newest" },
+                ]}
+              />
+              <span
+                className={`inline-flex shrink-0 items-center rounded-full bg-[#F7F8FA] px-3 py-1.5 font-semibold text-[#344054] ${
+                  isKm ? "text-[13.5px]" : "text-xs"
+                }`}
+              >
+                {isKm ? `${filtered.length} គំរូ` : t.countLabel(filtered.length)}
+              </span>
+            </div>
+          </div>
         </div>
+
+        {/* Error State */}
+        {loadError && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={loadCatalog}
+              className="rounded-lg bg-rose-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+            >
+              {isKm ? "សាកល្បងម្តងទៀត" : "Retry"}
+            </button>
+          </div>
+        )}
 
         {/* Responsive Grid (1 / 2 / 3 columns) */}
         {loading ? (
@@ -422,7 +641,7 @@ function TemplatesPage() {
         ) : (
           <div
             id="catalog-grid"
-            className="mt-6 scroll-mt-24 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4"
+            className="mt-4 scroll-mt-24 grid grid-cols-2 gap-2.5 sm:mt-6 sm:gap-4 lg:grid-cols-4"
           >
             {filtered.map((tpl, index) => (
               <motion.article
@@ -440,12 +659,13 @@ function TemplatesPage() {
                     : "duration-300 hover:border-[var(--color-primary)]/40 hover:shadow-[0_12px_28px_rgba(25,25,25,0.06)]"
                 }`}
               >
-                {/* Top: Responsive Cover Area (Links directly to Interactive Demo if available) */}
+                {/* Top: Responsive Cover Area — click image to view full photo */}
                 {INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
-                  <Link
-                    to={INTERACTIVE_DEMO_ROUTES[tpl.slug]}
-                    aria-label={`${t.interactiveDemo} ${tpl.name}`}
-                    className="relative block aspect-[4/5] w-full overflow-hidden border border-[var(--color-border)] text-left"
+                  <button
+                    type="button"
+                    onClick={() => setLightboxTemplate(tpl)}
+                    aria-label={`${isKm ? "មើលរូបភាពពេញ" : "View full photo"} ${tpl.name}`}
+                    className="relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden border border-[var(--color-border)] text-left"
                     style={{ backgroundColor: tpl.colors.primary }}
                   >
                     {tpl.thumbnail ? (
@@ -507,21 +727,21 @@ function TemplatesPage() {
                     )}
 
                     <span
-                      className={`absolute right-2 top-2 rounded-sm px-2 py-0.5 text-[10px] font-bold sm:right-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-xs ${
+                      className={`absolute right-2 top-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-sm sm:right-3 sm:top-3 sm:px-3 sm:py-1 sm:text-xs ${
                         tpl.isFree
-                          ? "bg-[var(--color-primary)] text-white"
-                          : "bg-[#191919] text-white"
+                          ? "bg-[#047857] text-white"
+                          : "bg-[#BE123C] text-white"
                       }`}
                     >
                       {tpl.priceLabel}
                     </span>
-                  </Link>
+                  </button>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setPreviewTemplate(tpl)}
-                    aria-label={`${t.interactiveDemo} ${tpl.name}`}
-                    className="relative aspect-[4/5] w-full overflow-hidden border border-[var(--color-border)] text-left"
+                    onClick={() => setLightboxTemplate(tpl)}
+                    aria-label={`${isKm ? "មើលរូបភាពពេញ" : "View full photo"} ${tpl.name}`}
+                    className="relative aspect-[4/5] w-full cursor-zoom-in overflow-hidden border border-[var(--color-border)] text-left"
                     style={{ backgroundColor: tpl.colors.primary }}
                   >
                     {tpl.thumbnail ? (
@@ -583,10 +803,10 @@ function TemplatesPage() {
                     )}
 
                     <span
-                      className={`absolute right-2 top-2 rounded-sm px-2 py-0.5 text-[10px] font-bold sm:right-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-xs ${
+                      className={`absolute right-2 top-2 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-sm sm:right-3 sm:top-3 sm:px-3 sm:py-1 sm:text-xs ${
                         tpl.isFree
-                          ? "bg-[var(--color-primary)] text-white"
-                          : "bg-[#191919] text-white"
+                          ? "bg-[#047857] text-white"
+                          : "bg-[#BE123C] text-white"
                       }`}
                     >
                       {tpl.priceLabel}
@@ -596,16 +816,28 @@ function TemplatesPage() {
 
                 {/* Body */}
                 <div className="flex flex-1 flex-col pt-3.5">
-                  <p className="truncate text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--color-primary)] sm:text-[10px]">
+                  <p
+                    className={`truncate font-semibold text-[var(--color-primary)] ${
+                      isKm
+                        ? "text-[13.5px] leading-relaxed"
+                        : "text-[10px] uppercase tracking-[0.12em] sm:text-[11px]"
+                    }`}
+                  >
                     {tpl.category}
                   </p>
                   <h2
-                    className="mt-0.5 truncate text-[13px] font-bold text-[var(--color-text)] sm:mt-1 sm:text-[17px]"
+                    className={`mt-0.5 truncate font-bold text-[var(--color-text)] sm:mt-1 ${
+                      isKm ? "text-[15px] leading-snug sm:text-[17px]" : "text-[13px] sm:text-[17px]"
+                    }`}
                     style={{ fontFamily: headingFont }}
                   >
                     {tpl.name}
                   </h2>
-                  <p className="mt-1 line-clamp-2 hidden text-xs leading-relaxed text-[var(--color-text-muted)] sm:mt-1.5 sm:block">
+                  <p
+                    className={`mt-1 line-clamp-2 hidden leading-relaxed text-[var(--color-text-muted)] sm:mt-1.5 sm:block ${
+                      isKm ? "text-[13.5px]" : "text-xs"
+                    }`}
+                  >
                     {tpl.description}
                   </p>
 
@@ -614,7 +846,9 @@ function TemplatesPage() {
                     {INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
                       <Link
                         to={INTERACTIVE_DEMO_ROUTES[tpl.slug]}
-                        className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2 py-1.5 text-[11px] font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[38px] sm:px-2.5"
+                        className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2 py-1.5 font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[40px] sm:px-2.5 ${
+                          isKm ? "text-[13px]" : "text-[11px]"
+                        }`}
                       >
                         <span>{t.interactiveDemo}</span>
                         <ArrowUpRight size={12} className="sm:size-[13px]" />
@@ -623,15 +857,19 @@ function TemplatesPage() {
                       <button
                         type="button"
                         onClick={() => setPreviewTemplate(tpl)}
-                        className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2 py-1.5 text-[11px] font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[38px] sm:px-2.5"
+                        className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2 py-1.5 font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[40px] sm:px-2.5 ${
+                          isKm ? "text-[13px]" : "text-[11px]"
+                        }`}
                       >
                         <span>{t.interactiveDemo}</span>
                         <ArrowUpRight size={12} className="sm:size-[13px]" />
                       </button>
                     )}
                     <Link
-                      to={user ? "/dashboard" : "/register"}
-                      className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-md bg-[var(--color-primary)] px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[var(--color-primary-dark)] sm:min-h-[38px] sm:px-2.5"
+                      to={getUseTemplateUrl(tpl)}
+                      className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-md bg-[var(--color-primary)] px-2 py-1.5 font-semibold text-white transition hover:bg-[var(--color-primary-dark)] sm:min-h-[40px] sm:px-2.5 ${
+                        isKm ? "text-[13px]" : "text-[11px]"
+                      }`}
                     >
                       <span>{t.useTemplate}</span>
                       <ArrowRight size={12} className="sm:size-[13px]" />
@@ -642,7 +880,178 @@ function TemplatesPage() {
             ))}
           </div>
         )}
+
+        {/* How It Works */}
+        <section className="mt-10 border-t border-[#EAECF0] pt-8 sm:mt-14 sm:pt-10">
+          <div className="text-center">
+            <span
+              className={`font-bold text-[#E52D43] ${
+                isKm ? "text-[14px]" : "text-xs uppercase tracking-[0.16em]"
+              }`}
+            >
+              {isKm ? "របៀបប្រើប្រាស់" : "How It Works"}
+            </span>
+            <h2
+              className="mt-2 text-2xl font-bold text-[#191919] sm:text-3xl"
+              style={{ fontFamily: headingFont }}
+            >
+              {isKm ? "បង្កើតសំបុត្រអញ្ជើញក្នុង ៣ ជំហាន" : "Create Your Invitation in 3 Easy Steps"}
+            </h2>
+          </div>
+
+          <div className="mt-6 grid gap-3 sm:mt-8 sm:grid-cols-3 sm:gap-4">
+            {[
+              {
+                step: "01",
+                icon: Sparkles,
+                color: "#BE123C",
+                title: isKm ? "ជ្រើសរើសគំរូ" : "Choose Your Template",
+                desc: isKm
+                  ? "ស្វែងរក និងជ្រើសរើសគំរូដែលត្រូវនឹងកម្មវិធីរបស់អ្នក។"
+                  : "Browse and preview designs tailored to your celebration.",
+              },
+              {
+                step: "02",
+                icon: Wand2,
+                color: "#1D4ED8",
+                title: isKm ? "ប្ដូរតាមបំណង" : "Customize Your Invitation",
+                desc: isKm
+                  ? "បញ្ចូលឈ្មោះ កាលបរិច្ឆេទ ទីតាំង រូបថត និងកម្មវិធីជាភាសាខ្មែរ/អង់គ្លេស។"
+                  : "Add names, schedule, venue map, and photos in Khmer or English.",
+              },
+              {
+                step: "03",
+                icon: Share2,
+                color: "#047857",
+                title: isKm ? "ចែករំលែកទៅភ្ញៀវ" : "Share With Your Guests",
+                desc: isKm
+                  ? "ផ្ញើតំណភ្ជាប់ផ្ទាល់ខ្លួន និងកូដ QR តាម Telegram ឬ Facebook។"
+                  : "Send personal links and QR codes via Telegram, Facebook, or SMS.",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.step}
+                  className="flex items-start gap-3.5 rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-[0_2px_10px_rgba(16,24,40,0.03)] transition hover:border-[#E52D43]/40 sm:flex-col sm:gap-0 sm:p-5"
+                >
+                  <div className="flex shrink-0 items-center justify-between sm:w-full">
+                    <span
+                      style={{ backgroundColor: item.color }}
+                      className="grid size-11 place-items-center rounded-xl text-white shadow-sm"
+                    >
+                      <Icon size={19} />
+                    </span>
+                    <span
+                      style={{ color: item.color, backgroundColor: `${item.color}14` }}
+                      className="hidden rounded-full px-2.5 py-0.5 font-display text-xs font-extrabold sm:inline-flex"
+                    >
+                      {item.step}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1 sm:mt-4">
+                    <div className="flex items-center gap-2">
+                      <span
+                        style={{ color: item.color, backgroundColor: `${item.color}14` }}
+                        className="inline-flex rounded-full px-2 py-px font-display text-[11px] font-extrabold sm:hidden"
+                      >
+                        {item.step}
+                      </span>
+                      <h3
+                        className={`font-bold text-[#191919] ${
+                          isKm ? "text-[15.5px] leading-snug" : "text-base"
+                        }`}
+                      >
+                        {item.title}
+                      </h3>
+                    </div>
+                    <p
+                      className={`mt-1 leading-relaxed text-[#667085] ${
+                        isKm ? "text-[13.5px]" : "text-sm"
+                      }`}
+                    >
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Call to Action */}
+        <section className="mt-8 rounded-2xl bg-[#191919] px-5 py-8 text-center text-white sm:mt-10 sm:px-10 sm:py-12">
+          <h2
+            className="text-2xl font-bold sm:text-3xl"
+            style={{ fontFamily: headingFont }}
+          >
+            {isKm ? "ត្រៀមខ្លួនបង្កើតសំបុត្រអញ្ជើញហើយឬនៅ?" : "Ready to Create Your Invitation?"}
+          </h2>
+          <p className="mx-auto mt-2.5 max-w-xl text-sm text-white/75 sm:text-base">
+            {isKm
+              ? "ធ្វើឱ្យកម្មវិធីពិសេសរបស់អ្នកគួរឱ្យចងចាំជាមួយសំបុត្រអញ្ជើញឌីជីថលដ៏ស្រស់ស្អាត។"
+              : "Make your special occasion memorable with a beautiful digital invitation."}
+          </p>
+          <Link
+            to={user ? "/dashboard/events" : "/register"}
+            className="mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#E52D43] px-7 text-sm font-semibold text-white shadow-lg transition hover:bg-[#C91F35]"
+          >
+            <span>{isKm ? "បង្កើតសំបុត្រអញ្ជើញ" : "Create Your Invitation"}</span>
+            <ArrowRight size={16} />
+          </Link>
+        </section>
       </main>
+
+      {/* Full Photo Lightbox Modal */}
+      {lightboxTemplate && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-3 backdrop-blur-xs sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${lightboxTemplate.name} full photo`}
+          onClick={() => setLightboxTemplate(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxTemplate(null)}
+            aria-label="Close full photo"
+            className="fixed right-4 top-4 z-10 grid size-10 place-items-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+          >
+            <X size={20} />
+          </button>
+
+          <div
+            className="flex max-h-[92vh] max-w-3xl flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {lightboxTemplate.thumbnail ? (
+              <img
+                src={lightboxTemplate.thumbnail}
+                alt={lightboxTemplate.name}
+                className="max-h-[82vh] w-auto max-w-full rounded-xl object-contain shadow-2xl"
+              />
+            ) : (
+              <div
+                className="flex h-80 w-64 items-center justify-center rounded-xl p-6 text-center text-white"
+                style={{ backgroundColor: lightboxTemplate.colors.primary }}
+              >
+                <p className="text-xl font-bold">{lightboxTemplate.name}</p>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-center gap-2 text-center text-white">
+              <p className="text-sm font-bold sm:text-base">{lightboxTemplate.name}</p>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                  lightboxTemplate.isFree ? "bg-[#047857] text-white" : "bg-[#BE123C] text-white"
+                }`}
+              >
+                {lightboxTemplate.priceLabel}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Mobile-Frame Preview Modal */}
       {previewTemplate && (
@@ -665,7 +1074,13 @@ function TemplatesPage() {
                 >
                   {previewTemplate.name}
                 </h3>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-primary)]">
+                <p
+                  className={`font-semibold text-[var(--color-primary)] ${
+                    isKm
+                      ? "text-[13.5px] leading-relaxed"
+                      : "text-[11px] uppercase tracking-[0.12em]"
+                  }`}
+                >
                   {previewTemplate.category} · {previewTemplate.priceLabel}
                 </p>
               </div>
@@ -833,7 +1248,7 @@ function TemplatesPage() {
                 </Link>
               )}
               <Link
-                to={user ? "/dashboard" : "/register"}
+                to={getUseTemplateUrl(previewTemplate)}
                 className="inline-flex min-h-[44px] flex-1 items-center justify-center bg-[var(--color-primary)] px-4 py-2 text-center text-xs font-semibold tracking-wide text-white transition hover:bg-[var(--color-primary-dark)]"
               >
                 {t.useTemplate}

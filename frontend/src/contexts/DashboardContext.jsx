@@ -8,6 +8,7 @@ export const dashboardCopy = {
   en: {
     overview: "Overview",
     myEvents: "My Events",
+    templates: "Templates",
     celebrations: "Your Celebrations",
     welcomePrefix: "Welcome back",
     subtitle: "Manage your events, customize invitations, and track RSVPs.",
@@ -49,6 +50,7 @@ export const dashboardCopy = {
   km: {
     overview: "ទិដ្ឋភាពទូទៅ",
     myEvents: "កម្មវិធីរបស់ខ្ញុំ",
+    templates: "គំរូសំបុត្រ",
     celebrations: "កម្មវិធីពិសេសរបស់អ្នក",
     welcomePrefix: "សូមស្វាគមន៍",
     subtitle: "គ្រប់គ្រងកម្មវិធី និងបង្កើតសំបុត្រអញ្ជើញឌីជីថលដ៏ស្រស់ស្អាត។",

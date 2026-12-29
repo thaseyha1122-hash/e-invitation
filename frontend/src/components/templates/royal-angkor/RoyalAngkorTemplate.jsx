@@ -673,7 +673,7 @@ function RoyalAngkorTemplate({
                 color: champagne,
               }}
             >
-              © {new Date().getFullYear()} LIKHiT DIGITAL • រក្សាសិទ្ធិគ្រប់យ៉ាង • DigitX Technology
+              © {new Date().getFullYear()} LIKHiT DIGITAL • រក្សាសិទ្ធិគ្រប់យ៉ាង • Simple Way Digital Solution
             </footer>
           </motion.div>
         )}

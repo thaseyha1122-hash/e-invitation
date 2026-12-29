@@ -12,7 +12,7 @@ const copy = {
     headingTop: "Built for real",
     headingAccent: "celebrations",
     body: "Planning a wedding or family event is busy enough. Likhit Digital brings your bilingual invitation, ceremony schedule, Google Maps directions, and RSVP forms together in one fast link.",
-    author: "Likhit Digital · DigitX Technology · Phnom Penh",
+    author: "Likhit Digital · Simple Way Digital Solution · Phnom Penh",
     cta: "Browse Templates",
     quote:
       "\"Our guests loved how fast it was to open the invitation on Telegram, check the map, and confirm their seats.\"",
@@ -23,7 +23,7 @@ const copy = {
     headingTop: "រចនាឡើងសម្រាប់",
     headingAccent: "ថ្ងៃពិសេសទំនើប",
     body: "យើងជួយឱ្យគូស្វាមីភរិយា និងគ្រួសាររៀបចំលិខិតអញ្ជើញឌីជីថលប្រកបដោយភាពទំនើប និងងាយស្រួល។ រួមបញ្ចូលទាំងភាសាខ្មែរ អង់គ្លេស ផែនទី និង RSVP ក្នុងតំណភ្ជាប់តែមួយ។",
-    author: "Likhit Digital · DigitX Technology · រាជធានីភ្នំពេញ",
+    author: "Likhit Digital · Simple Way Digital Solution · រាជធានីភ្នំពេញ",
     cta: "ស្វែងរកគំរូ",
     quote:
       "\"នេះជាសំបុត្រអញ្ជើញឌីជីថលដ៏ស្រស់ស្អាតបំផុត។ ជួយឱ្យការអញ្ជើញភ្ញៀវរបស់យើងមានភាពងាយស្រួលបំផុត។\"",

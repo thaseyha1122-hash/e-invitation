@@ -20,17 +20,37 @@ import {
   toggleCustomerStatus,
   updateAdminEventCategory,
   updatePaymentStatus,
+  updateUser,
   updateUserRole,
   upsertSetting,
 } from "../controllers/adminController.js";
+import {
+  getAdminAnalyticsConfig,
+  getVisitorActivity,
+  getVisitorAnalytics,
+  updateAdminAnalyticsConfig,
+} from "../controllers/analyticsController.js";
+import {
+  createAdminPricingPackage,
+  deleteAdminPricingPackage,
+  duplicateAdminPricingPackage,
+  listAdminPricingPackages,
+  updateAdminPricingPackage,
+  updateAdminPricingPackageStatus,
+} from "../controllers/pricingController.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 
 const router = Router();
 
 router.use(authenticate, authorize("ADMIN"));
 router.get("/stats", getPlatformStats);
+router.get("/analytics/visitors", getVisitorAnalytics);
+router.get("/analytics/activity", getVisitorActivity);
+router.get("/analytics/config", getAdminAnalyticsConfig);
+router.put("/analytics/config", updateAdminAnalyticsConfig);
 router.get("/users", listAllUsers);
 router.post("/users", createUser);
+router.patch("/users/:id", updateUser);
 router.patch("/users/:id/role", updateUserRole);
 router.patch("/users/:id/password", resetUserPassword);
 router.get("/customers", listCustomers);
@@ -43,6 +63,12 @@ router.delete("/customers/:id", deleteCustomer);
 router.get("/events", listAllEvents);
 router.get("/payments", listAllPayments);
 router.patch("/payments/:id/status", updatePaymentStatus);
+router.get("/pricing/packages", listAdminPricingPackages);
+router.post("/pricing/packages", createAdminPricingPackage);
+router.patch("/pricing/packages/:id", updateAdminPricingPackage);
+router.post("/pricing/packages/:id/duplicate", duplicateAdminPricingPackage);
+router.patch("/pricing/packages/:id/status", updateAdminPricingPackageStatus);
+router.delete("/pricing/packages/:id", deleteAdminPricingPackage);
 router.get("/settings", getSettings);
 router.put("/settings", upsertSetting);
 router.get("/activity-logs", listActivityLogs);

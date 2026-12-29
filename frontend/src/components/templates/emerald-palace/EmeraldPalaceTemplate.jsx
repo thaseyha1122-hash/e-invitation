@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import brandLogo from "../../../assets/logo/second-logo.png";
+import simpleWayLogo from "../../../assets/logo/simple_way.png";
 import { usePublicSiteContent } from "../../../hooks/usePublicSiteContent";
 import { EASE_IN_OUT, EASE_OUT } from "../../../motion/config";
 import { Reveal } from "../../../motion/Reveal";
@@ -885,6 +886,7 @@ function EmeraldPalaceTemplate({
     "";
   const [lightboxIdx, setLightboxIdx] = useState(-1);
   const [coverLightboxOpen, setCoverLightboxOpen] = useState(false);
+  const [partnerLogoOpen, setPartnerLogoOpen] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
   const [khqrCurrency, setKhqrCurrency] = useState("USD");
@@ -3230,7 +3232,7 @@ function EmeraldPalaceTemplate({
                 </div>
               </div>
 
-              {/* Frosted Partner Logo Card (LIKHiT Digital x DigitX Technology) */}
+              {/* Frosted Partner Logo Card (LIKHiT Digital x Simple Way Digital Solution) */}
               <div className="relative mx-auto max-w-[330px] rounded-[20px] border border-white/25 bg-white/14 px-5 py-4 shadow-[0_12px_30px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-md">
                 {/* Subtle rounded corner frames */}
                 <span aria-hidden="true" className="pointer-events-none absolute -left-1.5 -top-1.5 h-5 w-5 rounded-tl-xl border-l border-t border-[#E8C374]/35" />
@@ -3249,14 +3251,26 @@ function EmeraldPalaceTemplate({
 
                   <span className="text-lg font-bold text-[#F1D48A]/90" aria-hidden="true">×</span>
 
-                  <div className="text-left leading-tight">
-                    <span className="block text-[14px] font-extrabold tracking-wide text-[#7EC8FF]">
-                      DigitX
+                  <button
+                    type="button"
+                    onClick={() => setPartnerLogoOpen(true)}
+                    title="View Simple Way Digital Solution logo"
+                    className="flex cursor-zoom-in items-center gap-2 rounded-xl bg-white px-2.5 py-1.5 shadow-sm transition hover:scale-105"
+                  >
+                    <img
+                      src={simpleWayLogo}
+                      alt="Simple Way Digital Solution"
+                      className="h-8 w-auto shrink-0 object-contain"
+                    />
+                    <span className="text-left leading-tight">
+                      <span className="block text-[12px] font-extrabold text-[#191919]">
+                        Simple Way
+                      </span>
+                      <span className="block text-[9px] font-semibold text-[#667085]">
+                        Digital Solution
+                      </span>
                     </span>
-                    <span className="block text-[10px] font-medium tracking-[0.1em] text-white/80">
-                      technology
-                    </span>
-                  </div>
+                  </button>
                 </div>
               </div>
 
@@ -3548,6 +3562,35 @@ function EmeraldPalaceTemplate({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {partnerLogoOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-xs sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setPartnerLogoOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setPartnerLogoOpen(false)}
+            aria-label="Close logo preview"
+            className="fixed right-4 top-4 z-10 grid size-10 place-items-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+          >
+            <X size={20} />
+          </button>
+          <div
+            className="flex max-h-[92vh] max-w-3xl flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={simpleWayLogo}
+              alt="Simple Way Digital Solution"
+              className="max-h-[82vh] w-auto max-w-full rounded-xl object-contain shadow-2xl"
+            />
+            <p className="text-sm font-bold text-white/95">Simple Way Digital Solution</p>
+          </div>
+        </div>
+      )}
 
       {/* Floating Equalizer Music Player (plays by default until user pauses) */}
       <TemplateMusicPlayer

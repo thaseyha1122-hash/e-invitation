@@ -9,6 +9,7 @@ import prisma from "./config/prisma.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { getCached, setCached } from "./utils/cache.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import analyticsRoutes from "./routes/analyticsRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import eventRoutes from "./routes/eventRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
@@ -17,6 +18,7 @@ import guestRoutes from "./routes/guestRoutes.js";
 import invitationRoutes from "./routes/invitationRoutes.js";
 import mediaRoutes from "./routes/mediaRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
+import pricingRoutes from "./routes/pricingRoutes.js";
 import rsvpRoutes from "./routes/rsvpRoutes.js";
 import subscriptionRoutes from "./routes/subscriptionRoutes.js";
 import templateRoutes from "./routes/templateRoutes.js";
@@ -117,8 +119,10 @@ app.use("/api/rsvps", rsvpRoutes);
 app.use("/api/gifts", giftRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/pricing", pricingRoutes);
 app.use("/api/subscriptions", subscriptionRoutes);
 app.use("/api/media", mediaRoutes);
+app.use("/api/analytics", analyticsRoutes);
 app.use("/api/admin", adminRoutes);
 
 function escapeHtml(str) {

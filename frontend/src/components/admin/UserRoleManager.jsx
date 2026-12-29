@@ -9,6 +9,7 @@ import {
   KeyRound,
   Loader2,
   Mail,
+  Pencil,
   Phone,
   Plus,
   Search,
@@ -45,6 +46,7 @@ function UserRoleManager({
   customRoles = [],
   currentUserId,
   onCreateUser,
+  onUpdateUser,
   onChangeRole,
   onToggleStatus,
   onDeleteUser,
@@ -64,6 +66,13 @@ function UserRoleManager({
   const [detailUser, setDetailUser] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
+  const [editForm, setEditForm] = useState({
+    fullName: "",
+    username: "",
+    email: "",
+    phone: "",
+  });
   const [resetTarget, setResetTarget] = useState(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -154,6 +163,33 @@ function UserRoleManager({
     try {
       await onDeleteUser?.(deleteTarget);
       setDeleteTarget(null);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openEditModal = (u) => {
+    setEditTarget(u);
+    setEditForm({
+      fullName: u.fullName || "",
+      username: u.username || "",
+      email: u.email || "",
+      phone: u.phone || "",
+    });
+  };
+
+  const handleConfirmEditUser = async (e) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    setSubmitting(true);
+    try {
+      const ok = await onUpdateUser?.(editTarget, {
+        fullName: editForm.fullName.trim(),
+        username: editForm.username.trim() || null,
+        email: editForm.email.trim(),
+        phone: editForm.phone.trim() || null,
+      });
+      if (ok) setEditTarget(null);
     } finally {
       setSubmitting(false);
     }
@@ -670,6 +706,15 @@ function UserRoleManager({
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
+                            onClick={() => openEditModal(u)}
+                            title="Edit information"
+                            aria-label={`Edit ${u.fullName}`}
+                            className="rounded-lg border border-[#EAECF0] p-2 text-[#667085] transition hover:border-[#1D4ED8] hover:bg-blue-50 hover:text-[#1D4ED8]"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => openUserDetails(u)}
                             title="View details"
                             className="rounded-lg border border-[#EAECF0] p-2 text-[#667085] transition hover:border-[#191919] hover:text-[#191919]"
@@ -1092,6 +1137,101 @@ function UserRoleManager({
                 {submitting && <Loader2 size={15} className="animate-spin" />}
                 <span>{submitting ? "Creating..." : "Create User"}</span>
               </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit User Information Modal */}
+      {editTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/55 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setEditTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-[12px] border border-[#EAECF0] bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#EAECF0] pb-4">
+              <div>
+                <h3 className="text-base font-bold text-[#191919]">Edit User Information</h3>
+                <p className="text-xs text-[#667085]">Update profile details for {editTarget.fullName}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditTarget(null)}
+                aria-label="Close"
+                className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] text-[#191919] hover:border-[#191919]"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmEditUser} className="mt-4 space-y-3.5">
+              <div>
+                <label className="text-xs font-semibold text-[#344054]">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={editForm.fullName}
+                  onChange={(e) => setEditForm((f) => ({ ...f, fullName: e.target.value }))}
+                  className="mt-1 h-10 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[#344054]">Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={editForm.email}
+                  onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
+                  className="mt-1 h-10 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs font-semibold text-[#344054]">Username</label>
+                  <input
+                    type="text"
+                    value={editForm.username}
+                    onChange={(e) => setEditForm((f) => ({ ...f, username: e.target.value }))}
+                    placeholder="Optional"
+                    className="mt-1 h-10 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#344054]">Phone</label>
+                  <input
+                    type="tel"
+                    value={editForm.phone}
+                    onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
+                    placeholder="+855 ..."
+                    className="mt-1 h-10 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditTarget(null)}
+                  className="h-10 rounded-lg border border-[#EAECF0] bg-white px-4 text-xs font-semibold text-[#344054] hover:border-[#191919]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#E52D43] px-5 text-xs font-semibold text-white transition hover:bg-[#C91F35] disabled:opacity-60"
+                >
+                  {submitting && <Loader2 size={14} className="animate-spin" />}
+                  <span>{submitting ? "Saving..." : "Save Changes"}</span>
+                </button>
+              </div>
             </form>
           </div>
         </div>

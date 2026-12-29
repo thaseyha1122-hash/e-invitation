@@ -1,5 +1,6 @@
 import {
   Activity,
+  BarChart3,
   CalendarDays,
   CreditCard,
   ExternalLink,
@@ -11,6 +12,7 @@ import {
   LogOut,
   Menu,
   Settings,
+  Tag,
   User,
   UserCog,
   Users,
@@ -31,6 +33,7 @@ const adminCopy = {
     signOut: "Sign Out",
     nav: {
       dashboard: "Dashboard",
+      analytics: "Visitor Analytics",
       users: "User Management",
       roles: "Roles & Permissions",
       customers: "Customers",
@@ -38,6 +41,7 @@ const adminCopy = {
       "event-categories": "Event Categories",
       templates: "Templates",
       payments: "Payments",
+      pricing: "Pricing",
       "public-site": "Public Site",
       settings: "Settings",
       "audit-logs": "Audit Logs",
@@ -50,6 +54,7 @@ const adminCopy = {
     signOut: "ចាកចេញ",
     nav: {
       dashboard: "ផ្ទាំងគ្រប់គ្រង",
+      analytics: "វិភាគអ្នកទស្សនា",
       users: "គ្រប់គ្រងអ្នកប្រើ",
       roles: "តួនាទី និងសិទ្ធិ",
       customers: "អតិថិជន",
@@ -57,6 +62,7 @@ const adminCopy = {
       "event-categories": "ប្រភេទកម្មវិធី",
       templates: "គំរូ",
       payments: "ការទូទាត់",
+      pricing: "តម្លៃកញ្ចប់",
       "public-site": "គេហទំព័រសាធារណៈ",
       settings: "ការកំណត់",
       "audit-logs": "កំណត់ត្រាសកម្មភាព",
@@ -68,7 +74,10 @@ const adminCopy = {
 export const adminNavGroups = [
   {
     title: "MAIN",
-    items: [{ id: "dashboard", path: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard }],
+    items: [
+      { id: "dashboard", path: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { id: "analytics", path: "/admin/analytics", label: "Visitor Analytics", icon: BarChart3 },
+    ],
   },
   {
     title: "MANAGEMENT",
@@ -88,7 +97,10 @@ export const adminNavGroups = [
   },
   {
     title: "FINANCE",
-    items: [{ id: "payments", path: "/admin/payments", label: "Payments", icon: CreditCard }],
+    items: [
+      { id: "payments", path: "/admin/payments", label: "Payments", icon: CreditCard },
+      { id: "pricing", path: "/admin/pricing", label: "Pricing", icon: Tag },
+    ],
   },
   {
     title: "WEBSITE",

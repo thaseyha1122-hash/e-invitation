@@ -178,6 +178,14 @@ html[data-lang="km"] .uppercase {
   text-transform: none;
 }
 
+/* Ensure tiny micro-text classes stay readable in Khmer script */
+html[data-lang="km"] .text-\[9px\],
+html[data-lang="km"] .text-\[10px\],
+html[data-lang="km"] .text-\[11px\] {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
 html[data-lang="km"] .truncate {
   padding-block: 2px;
 }

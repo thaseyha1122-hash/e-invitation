@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import ConfirmLogoutModal from "../components/auth/ConfirmLogoutModal";
 import { apiRequest, getStoredToken, setStoredToken } from "../services/api";
 
 const AuthContext = createContext(null);
@@ -6,6 +7,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
   const refreshUser = useCallback(async () => {
     const token = getStoredToken();
@@ -90,10 +92,15 @@ export function AuthProvider({ children }) {
     return res.data.user;
   };
 
-  const logout = () => {
+  const logoutNow = useCallback(() => {
+    setLogoutModalOpen(false);
     setStoredToken(null);
     setUser(null);
-  };
+  }, []);
+
+  const logout = useCallback(() => {
+    setLogoutModalOpen(true);
+  }, []);
 
   return (
     <AuthContext.Provider
@@ -107,10 +114,16 @@ export function AuthProvider({ children }) {
         loginWithGoogle,
         loginWithTelegram,
         logout,
+        logoutNow,
         refreshUser,
       }}
     >
       {children}
+      <ConfirmLogoutModal
+        open={logoutModalOpen}
+        onCancel={() => setLogoutModalOpen(false)}
+        onConfirm={logoutNow}
+      />
     </AuthContext.Provider>
   );
 }

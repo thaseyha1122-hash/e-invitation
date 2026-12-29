@@ -1152,14 +1152,16 @@ function EventCategoryManager({ onSuccess, onError }) {
         </div>
       )}
 
-      {/* Create / Edit Slide-Over Drawer */}
+      {/* Create / Edit Centered Modal */}
       {showDrawer && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-[#191919]/50 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/55 p-3 backdrop-blur-xs sm:p-5"
+          role="dialog"
+          aria-modal="true"
           onClick={() => !saving && setShowDrawer(false)}
         >
           <div
-            className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl"
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#EAECF0] bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex shrink-0 items-center justify-between border-b border-[#EAECF0] px-5 py-4">

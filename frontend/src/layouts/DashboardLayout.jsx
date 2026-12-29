@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Gift,
   LayoutDashboard,
+  LayoutTemplate,
   LogOut,
   Menu,
   Receipt,
@@ -89,6 +90,7 @@ function DashboardLayout() {
   const workspaceNavItems = [
     { id: "overview", label: t.overview, icon: LayoutDashboard },
     { id: "events", label: t.myEvents, icon: CalendarDays },
+    { id: "templates", label: t.templates || "Templates", icon: LayoutTemplate },
     { id: "invitation-studio", label: t.studio, icon: Sparkles },
     { id: "guests", label: t.guestInvitations, icon: Send },
     { id: "gifts", label: t.gifts, icon: Gift },
