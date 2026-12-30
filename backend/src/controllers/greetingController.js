@@ -75,7 +75,7 @@ function validatePhotoUrl(raw) {
   if (/^https?:\/\//i.test(value)) {
     return value.slice(0, 1000);
   }
-  if (/^\/assets\/[a-zA-Z0-9._-]+\.(jpe?g|png|webp|gif)$/i.test(value)) {
+  if (/^\/(?:src\/)?assets\/[a-zA-Z0-9._/-]+\.(jpe?g|png|webp|gif)(\?[a-zA-Z0-9=&_-]*)?$/i.test(value) && !value.includes("..")) {
     return value;
   }
   if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(value)) {
