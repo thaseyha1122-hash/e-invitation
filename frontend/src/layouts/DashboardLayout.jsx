@@ -579,7 +579,7 @@ function DashboardLayout() {
 
                       return (
                         <Link
-                          to="/#pricing"
+                          to="/?view=public#pricing"
                           onClick={() => setProfileMenuOpen(false)}
                           className={`mt-1.5 flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 transition ${
                             isFree

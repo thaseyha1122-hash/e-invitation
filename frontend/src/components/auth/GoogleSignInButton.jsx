@@ -53,7 +53,17 @@ function GoogleIcon() {
 function GoogleSignInButton({ onCredential, onError, label = "Continue with Google", orLabel = "OR", disabled = false }) {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
   const containerRef = useRef(null);
+  const onCredentialRef = useRef(onCredential);
+  const onErrorRef = useRef(onError);
   const [sdkReady, setSdkReady] = useState(false);
+
+  useEffect(() => {
+    onCredentialRef.current = onCredential;
+  }, [onCredential]);
+
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
 
   useEffect(() => {
     if (!clientId) return undefined;
@@ -66,9 +76,9 @@ function GoogleSignInButton({ onCredential, onError, label = "Continue with Goog
           client_id: clientId,
           callback: (response) => {
             if (response?.credential) {
-              onCredential?.(response.credential);
+              onCredentialRef.current?.(response.credential);
             } else {
-              onError?.("Google sign-in did not return a credential.");
+              onErrorRef.current?.("Google sign-in did not return a credential.");
             }
           },
         });
@@ -89,7 +99,7 @@ function GoogleSignInButton({ onCredential, onError, label = "Continue with Goog
     return () => {
       active = false;
     };
-  }, [clientId, onCredential, onError]);
+  }, [clientId]);
 
   return (
     <div className="space-y-3 pt-1">

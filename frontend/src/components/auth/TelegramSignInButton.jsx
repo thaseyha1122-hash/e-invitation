@@ -21,10 +21,15 @@ function TelegramSignInButton({
     .replace(/^@/, "");
   const containerRef = useRef(null);
   const onAuthRef = useRef(onAuth);
+  const onErrorRef = useRef(onError);
 
   useEffect(() => {
     onAuthRef.current = onAuth;
   }, [onAuth]);
+
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
 
   useEffect(() => {
     if (!botUsername || !containerRef.current) return undefined;
@@ -33,7 +38,7 @@ function TelegramSignInButton({
       if (telegramUser?.id && telegramUser?.hash) {
         onAuthRef.current?.(telegramUser);
       } else {
-        onError?.("Telegram login did not return valid authorization data.");
+        onErrorRef.current?.("Telegram login did not return valid authorization data.");
       }
     };
 
@@ -49,7 +54,7 @@ function TelegramSignInButton({
     script.setAttribute("data-request-access", "write");
     script.setAttribute("data-onauth", `${TELEGRAM_CALLBACK_NAME}(user)`);
     script.onerror = () => {
-      onError?.("Unable to load Telegram Login widget. Please check your network or bot username.");
+      onErrorRef.current?.("Unable to load Telegram Login widget. Please check your network or bot username.");
     };
 
     container.appendChild(script);
@@ -60,7 +65,7 @@ function TelegramSignInButton({
         delete window[TELEGRAM_CALLBACK_NAME];
       }
     };
-  }, [botUsername, onError]);
+  }, [botUsername]);
 
   if (botUsername) {
     return (

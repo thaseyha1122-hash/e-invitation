@@ -291,7 +291,7 @@ function CheckoutPage() {
           </Link>
           <button
             type="button"
-            onClick={() => navigate("/#pricing")}
+            onClick={() => navigate("/?view=public#pricing")}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#EAECF0] bg-white px-3 py-1.5 text-xs font-semibold text-[#202124] transition hover:border-[#C6283D] hover:text-[#C6283D]"
           >
             <ArrowLeft size={14} />
@@ -312,7 +312,7 @@ function CheckoutPage() {
               {isKm ? "រកមិនឃើញកញ្ចប់ដែលអ្នកជ្រើសរើសទេ" : "Selected package not found"}
             </h1>
             <Link
-              to="/#pricing"
+              to="/?view=public#pricing"
               className="mt-5 inline-flex h-10 items-center justify-center rounded-xl bg-[#C6283D] px-5 text-sm font-semibold text-white hover:bg-[#A81E31]"
             >
               {isKm ? "មើលកញ្ចប់តម្លៃទាំងអស់" : "View All Packages"}
