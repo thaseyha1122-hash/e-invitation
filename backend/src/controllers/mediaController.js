@@ -56,7 +56,11 @@ export const uploadMedia = asyncHandler(async (req, res) => {
   }
 
   const ext = path.extname(req.file.originalname) || "";
-  const objectKey = `events/${eventId || req.user.id}/${purpose.toLowerCase()}/${crypto.randomUUID()}${ext}`;
+  const isPublicSiteUpload =
+    !eventId && req.body.folder === "public-site" && req.user.role === "ADMIN";
+  const objectKey = isPublicSiteUpload
+    ? `public-site/${crypto.randomUUID()}${ext}`
+    : `events/${eventId || req.user.id}/${purpose.toLowerCase()}/${crypto.randomUUID()}${ext}`;
   const r2 = getR2Client();
 
   await r2.send(

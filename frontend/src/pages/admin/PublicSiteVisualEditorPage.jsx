@@ -46,7 +46,8 @@ import { useLanguage } from "../../contexts/LanguageContext";
 import { PublicSitePreviewProvider } from "../../contexts/PublicSitePreviewContext";
 import { invalidatePublicSiteCache } from "../../hooks/usePublicSiteContent";
 import PublicHomePage from "../PublicHomePage";
-import { API_BASE_URL, apiRequest, getStoredToken } from "../../services/api";
+import { apiRequest } from "../../services/api";
+import { uploadPublicSiteImage } from "../../utils/uploadPublicSiteImage";
 
 const MAX_HISTORY = 30;
 
@@ -55,51 +56,6 @@ const PREVIEW_MODES = [
   { id: "tablet", label: "Tablet", icon: Tablet, width: "768px" },
   { id: "mobile", label: "Mobile", icon: Smartphone, width: "390px" },
 ];
-
-function compressImageFile(file, maxWidth = 1280) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxWidth / img.width);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
-      };
-      img.onerror = reject;
-      img.src = reader.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-async function uploadPublicSiteImage(file) {
-  const token = getStoredToken();
-  if (token) {
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("purpose", "TEMPLATE");
-      const res = await fetch(`${API_BASE_URL}/media/upload`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.data?.url) return json.data.url;
-      }
-    } catch {
-      // Fallback to client-compressed data URL if R2 is not configured
-    }
-  }
-  return compressImageFile(file);
-}
 
 function ImageInput({ label, value, onChange, onError }) {
   const [uploading, setUploading] = useState(false);

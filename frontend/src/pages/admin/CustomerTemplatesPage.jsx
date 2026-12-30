@@ -42,6 +42,7 @@ function CustomerTemplatesPage() {
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [selectedToAssign, setSelectedToAssign] = useState([]);
   const [assigning, setAssigning] = useState(false);
+  const [quickAssignId, setQuickAssignId] = useState(null);
   const [assignSearch, setAssignSearch] = useState("");
 
   const [previewTarget, setPreviewTarget] = useState(null);
@@ -122,6 +123,23 @@ function CustomerTemplatesPage() {
     );
   };
 
+  const applyAssignedIds = useCallback((assignedIds) => {
+    const assignedSet = new Set(Array.isArray(assignedIds) ? assignedIds : []);
+    setTemplates((prev) => {
+      const next = prev.map((tpl) => ({
+        ...tpl,
+        isAssigned: assignedSet.has(tpl.id),
+      }));
+      setStats({
+        totalTemplates: next.length,
+        usedCount: next.filter((t) => t.isUsed).length,
+        assignedCount: next.filter((t) => t.isAssigned).length,
+        unassignedCount: next.filter((t) => !t.isAssigned).length,
+      });
+      return next;
+    });
+  }, []);
+
   const handleAssignSubmit = async () => {
     if (selectedToAssign.length === 0) return;
     setAssigning(true);
@@ -130,11 +148,15 @@ function CustomerTemplatesPage() {
         method: "POST",
         body: JSON.stringify({ templateIds: selectedToAssign }),
       });
+      if (Array.isArray(res.data?.assignedTemplateIds)) {
+        applyAssignedIds(res.data.assignedTemplateIds);
+      } else {
+        await loadData();
+      }
       showToast?.(res.message || "Templates assigned.");
       setSelectedToAssign([]);
       setAssignModalOpen(false);
       setAssignSearch("");
-      await loadData();
     } catch (err) {
       setParentError?.(err.message || "Failed to assign templates");
     } finally {
@@ -143,15 +165,22 @@ function CustomerTemplatesPage() {
   };
 
   const handleQuickAssign = async (tpl) => {
+    setQuickAssignId(tpl.id);
     try {
       const res = await apiRequest(`/admin/customers/${customerId}/templates`, {
         method: "POST",
         body: JSON.stringify({ templateIds: [tpl.id] }),
       });
+      if (Array.isArray(res.data?.assignedTemplateIds)) {
+        applyAssignedIds(res.data.assignedTemplateIds);
+      } else {
+        await loadData();
+      }
       showToast?.(res.message || `Assigned ${tpl.name}.`);
-      await loadData();
     } catch (err) {
       setParentError?.(err.message || "Failed to assign template");
+    } finally {
+      setQuickAssignId(null);
     }
   };
 
@@ -163,9 +192,13 @@ function CustomerTemplatesPage() {
         `/admin/customers/${customerId}/templates/${removeTarget.id}`,
         { method: "DELETE" }
       );
+      if (Array.isArray(res.data?.assignedTemplateIds)) {
+        applyAssignedIds(res.data.assignedTemplateIds);
+      } else {
+        await loadData();
+      }
       showToast?.(res.message || "Template access removed.");
       setRemoveTarget(null);
-      await loadData();
     } catch (err) {
       setParentError?.(err.message || "Failed to remove template access");
     } finally {
@@ -416,10 +449,11 @@ function CustomerTemplatesPage() {
                   ) : (
                     <button
                       type="button"
+                      disabled={quickAssignId === tpl.id}
                       onClick={() => handleQuickAssign(tpl)}
-                      className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-[#E52D43] px-2.5 text-xs font-semibold text-white hover:bg-[#C91F35]"
+                      className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-[#E52D43] px-2.5 text-xs font-semibold text-white hover:bg-[#C91F35] disabled:opacity-60"
                     >
-                      <Plus size={12} /> Assign
+                      <Plus size={12} /> {quickAssignId === tpl.id ? "Assigning..." : "Assign"}
                     </button>
                   )}
                 </div>

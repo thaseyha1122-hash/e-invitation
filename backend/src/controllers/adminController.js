@@ -700,24 +700,26 @@ export const assignCustomerTemplates = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Select at least one template to assign");
   }
 
-  const customer = await prisma.user.findUnique({
-    where: { id: customerId },
-    select: { id: true, fullName: true },
-  });
+  const [customer, validTemplates, currentIds] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: customerId },
+      select: { id: true, fullName: true },
+    }),
+    prisma.template.findMany({
+      where: { id: { in: rawIds.map(String) }, isActive: true },
+      select: { id: true },
+    }),
+    getCustomerAssignedTemplateIds(customerId),
+  ]);
   if (!customer) {
     throw new ApiError(404, "Customer not found");
   }
 
-  const validTemplates = await prisma.template.findMany({
-    where: { id: { in: rawIds.map(String) }, isActive: true },
-    select: { id: true },
-  });
   const validIds = validTemplates.map((t) => t.id);
   if (validIds.length === 0) {
     throw new ApiError(400, "No valid active templates found");
   }
 
-  const currentIds = await getCustomerAssignedTemplateIds(customerId);
   const currentSet = new Set(currentIds);
   const newlyAdded = validIds.filter((id) => !currentSet.has(id));
   const mergedIds = await setCustomerAssignedTemplateIds(customerId, [...currentIds, ...validIds]);
@@ -743,15 +745,17 @@ export const assignCustomerTemplates = asyncHandler(async (req, res) => {
 
 export const removeCustomerTemplateAccess = asyncHandler(async (req, res) => {
   const { id: customerId, templateId } = req.params;
-  const customer = await prisma.user.findUnique({
-    where: { id: customerId },
-    select: { id: true, fullName: true },
-  });
+  const [customer, currentIds] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: customerId },
+      select: { id: true, fullName: true },
+    }),
+    getCustomerAssignedTemplateIds(customerId),
+  ]);
   if (!customer) {
     throw new ApiError(404, "Customer not found");
   }
 
-  const currentIds = await getCustomerAssignedTemplateIds(customerId);
   const nextIds = currentIds.filter((id) => id !== templateId);
   await setCustomerAssignedTemplateIds(customerId, nextIds);
 
