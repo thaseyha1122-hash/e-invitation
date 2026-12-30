@@ -15,12 +15,15 @@ import {
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Redo2,
   RotateCcw,
   Save,
   Send,
   Smartphone,
+  Star,
   Tablet,
+  Trash2,
   Type,
   Undo2,
   Upload,
@@ -32,6 +35,7 @@ import ToastNotification from "../../components/layout/ToastNotification";
 import {
   DEFAULT_PUBLIC_SITE_CONFIG,
   DEFAULT_PUBLIC_SITE_DESIGN,
+  DEFAULT_TESTIMONIALS,
   FONT_OPTIONS_EN,
   FONT_OPTIONS_KM,
   PUBLIC_SITE_SECTIONS,
@@ -916,6 +920,162 @@ function PublicSiteVisualEditorPage() {
                                   onChange={(v) => setField(`testimonialsAccent${langSuffix}`, v)}
                                   placeholder="say about us"
                                 />
+
+                                <div className="space-y-2.5 rounded-lg border border-[#EAECF0] bg-[#FAFAFB] p-2.5">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-bold text-[#344054]">
+                                      Customer Reviews ({(Array.isArray(draft.testimonials) ? draft.testimonials : DEFAULT_TESTIMONIALS).length})
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const current = Array.isArray(draft.testimonials)
+                                          ? draft.testimonials
+                                          : DEFAULT_TESTIMONIALS;
+                                        setField("testimonials", [
+                                          ...current,
+                                          {
+                                            id: `testimonial-${Date.now()}`,
+                                            rating: 5,
+                                            author: "",
+                                            authorKm: "",
+                                            role: "",
+                                            roleKm: "",
+                                            text: "",
+                                            textKm: "",
+                                          },
+                                        ]);
+                                      }}
+                                      className="inline-flex items-center gap-1 rounded-md bg-[#E52D43] px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-[#C91F35]"
+                                    >
+                                      <Plus size={11} />
+                                      Add
+                                    </button>
+                                  </div>
+
+                                  {(Array.isArray(draft.testimonials)
+                                    ? draft.testimonials
+                                    : DEFAULT_TESTIMONIALS
+                                  ).map((item, idx, list) => {
+                                    const updateItem = (patch) => {
+                                      const next = list.map((t, i) =>
+                                        i === idx ? { ...t, ...patch } : t
+                                      );
+                                      setField("testimonials", next);
+                                    };
+                                    const moveItem = (dir) => {
+                                      const target = idx + dir;
+                                      if (target < 0 || target >= list.length) return;
+                                      const next = [...list];
+                                      [next[idx], next[target]] = [next[target], next[idx]];
+                                      setField("testimonials", next);
+                                    };
+                                    const removeItem = () => {
+                                      if (list.length <= 1) {
+                                        showToast("Keep at least 1 testimonial.", "error");
+                                        return;
+                                      }
+                                      setField(
+                                        "testimonials",
+                                        list.filter((_, i) => i !== idx)
+                                      );
+                                    };
+
+                                    return (
+                                      <div
+                                        key={item.id || `t-${idx}`}
+                                        className="space-y-2 rounded-lg border border-[#EAECF0] bg-white p-2.5"
+                                      >
+                                        <div className="flex items-center justify-between gap-1">
+                                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#667085]">
+                                            #{idx + 1} {item[`author${langSuffix}`] || item.author || "New Review"}
+                                          </span>
+                                          <div className="flex items-center gap-1">
+                                            <button
+                                              type="button"
+                                              onClick={() => moveItem(-1)}
+                                              disabled={idx === 0}
+                                              title="Move up"
+                                              className="grid size-6 place-items-center rounded border border-[#EAECF0] text-[#667085] hover:border-[#191919] hover:text-[#191919] disabled:opacity-30"
+                                            >
+                                              <ArrowUp size={11} />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => moveItem(1)}
+                                              disabled={idx === list.length - 1}
+                                              title="Move down"
+                                              className="grid size-6 place-items-center rounded border border-[#EAECF0] text-[#667085] hover:border-[#191919] hover:text-[#191919] disabled:opacity-30"
+                                            >
+                                              <ArrowDown size={11} />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={removeItem}
+                                              title="Delete testimonial"
+                                              className="grid size-6 place-items-center rounded border border-[#EAECF0] text-rose-600 hover:border-rose-300 hover:bg-rose-50"
+                                            >
+                                              <Trash2 size={11} />
+                                            </button>
+                                          </div>
+                                        </div>
+
+                                        <Field
+                                          label={`Name (${langTag})`}
+                                          value={item[`author${langSuffix}`] || ""}
+                                          onChange={(v) =>
+                                            updateItem({ [`author${langSuffix}`]: v })
+                                          }
+                                          placeholder={language === "km" ? "សុខា និង តារា" : "Sokha & Dara"}
+                                        />
+                                        <Field
+                                          label={`Event / Role (${langTag})`}
+                                          value={item[`role${langSuffix}`] || ""}
+                                          onChange={(v) =>
+                                            updateItem({ [`role${langSuffix}`]: v })
+                                          }
+                                          placeholder={language === "km" ? "ពិធីមង្គលការ ភ្នំពេញ" : "Phnom Penh Wedding"}
+                                        />
+                                        <Field
+                                          label={`Feedback (${langTag})`}
+                                          value={item[`text${langSuffix}`] || ""}
+                                          onChange={(v) =>
+                                            updateItem({ [`text${langSuffix}`]: v })
+                                          }
+                                          multiline
+                                        />
+
+                                        <div className="flex items-center justify-between pt-0.5">
+                                          <span className="text-[11px] font-medium text-[#667085]">
+                                            Rating
+                                          </span>
+                                          <div className="flex items-center gap-0.5">
+                                            {[1, 2, 3, 4, 5].map((star) => {
+                                              const active = star <= (Number(item.rating) || 5);
+                                              return (
+                                                <button
+                                                  key={star}
+                                                  type="button"
+                                                  onClick={() => updateItem({ rating: star })}
+                                                  aria-label={`Set rating to ${star}`}
+                                                  className={`p-0.5 transition ${
+                                                    active ? "text-[#E52D43]" : "text-[#D0D5DD]"
+                                                  }`}
+                                                >
+                                                  <Star
+                                                    size={13}
+                                                    className={active ? "fill-current" : ""}
+                                                  />
+                                                </button>
+                                              );
+                                            })}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+
                                 <Field
                                   label={`CTA Heading (${langTag})`}
                                   value={draft[`ctaHeading${langSuffix}`]}

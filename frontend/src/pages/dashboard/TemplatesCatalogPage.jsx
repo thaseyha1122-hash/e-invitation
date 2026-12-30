@@ -14,6 +14,8 @@ import { Link } from "react-router-dom";
 import FilterSelect from "../../components/ui/FilterSelect";
 import KpiCard from "../../components/ui/KpiCard";
 import KhqrCheckoutModal from "../../components/payments/KhqrCheckoutModal";
+import DemoEventPickerModal from "../../components/templates/DemoEventPickerModal";
+import TemplateEventTypesBadge from "../../components/templates/TemplateEventTypesBadge";
 import { useDashboard } from "../../contexts/DashboardContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { getTemplateSampleMedia } from "../../utils/templateSampleMedia";
@@ -66,6 +68,7 @@ function TemplatesCatalogPage() {
   const [sortBy, setSortBy] = useState("popular");
   const [lightboxTpl, setLightboxTpl] = useState(null);
   const [checkoutItem, setCheckoutItem] = useState(null);
+  const [demoPickerTpl, setDemoPickerTpl] = useState(null);
 
   useEffect(() => {
     if (!lightboxTpl) return undefined;
@@ -408,37 +411,13 @@ function TemplatesCatalogPage() {
 
                 <div className="flex flex-1 flex-col pt-2.5">
                   {tpl.eventTypes.length > 0 ? (
-                    <div className="flex min-w-0 items-center gap-1">
-                      {(() => {
-                        const ordered =
-                          selectedCategory === "all"
-                            ? tpl.eventTypes
-                            : [
-                                ...tpl.eventTypes.filter((et) => et.id === selectedCategory),
-                                ...tpl.eventTypes.filter((et) => et.id !== selectedCategory),
-                              ];
-                        const first = ordered[0];
-                        const isMatch = selectedCategory !== "all" && first.id === selectedCategory;
-                        return (
-                          <>
-                            <span
-                              className={`min-w-0 truncate rounded-full px-2 py-0.5 font-semibold ${
-                                isMatch
-                                  ? "bg-[#C6283D] text-white"
-                                  : "bg-[#FFF0F1] text-[#C6283D]"
-                              } ${isKm ? "text-[12px]" : "text-[10px]"}`}
-                            >
-                              {isKm && first.nameKm ? first.nameKm : first.nameEn}
-                            </span>
-                            {ordered.length > 1 && (
-                              <span className="shrink-0 rounded-full bg-[#334155] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                +{ordered.length - 1}
-                              </span>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </div>
+                    <TemplateEventTypesBadge
+                      eventTypes={tpl.eventTypes}
+                      selectedCategory={selectedCategory}
+                      isKm={isKm}
+                      pillClassName={isKm ? "text-[12px]" : "text-[10px]"}
+                      onSelectEventType={(et) => setSelectedCategory(et.id)}
+                    />
                   ) : (
                     <p
                       className={`truncate font-semibold text-[#E52D43] ${
@@ -464,18 +443,30 @@ function TemplatesCatalogPage() {
                   </p>
 
                   <div className="mt-auto flex items-center gap-1.5 pt-2.5">
-                    {demoRoute && (
-                      <Link
-                        to={demoRoute}
-                        target="_blank"
-                        className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-lg border border-[#EAECF0] bg-white px-2 font-semibold text-[#344054] transition hover:border-[#191919] ${
-                          isKm ? "text-[13px]" : "text-[11px]"
-                        }`}
-                      >
-                        <span>{isKm ? "មើលគំរូ" : "Demo"}</span>
-                        <ArrowUpRight size={12} />
-                      </Link>
-                    )}
+                    {demoRoute &&
+                      (tpl.eventTypes.length > 1 ? (
+                        <button
+                          type="button"
+                          onClick={() => setDemoPickerTpl(tpl)}
+                          className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-lg border border-[#EAECF0] bg-white px-2 font-semibold text-[#344054] transition hover:border-[#191919] ${
+                            isKm ? "text-[13px]" : "text-[11px]"
+                          }`}
+                        >
+                          <span>{isKm ? "មើលគំរូ" : "Demo"}</span>
+                          <ArrowUpRight size={12} />
+                        </button>
+                      ) : (
+                        <Link
+                          to={demoRoute}
+                          target="_blank"
+                          className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-lg border border-[#EAECF0] bg-white px-2 font-semibold text-[#344054] transition hover:border-[#191919] ${
+                            isKm ? "text-[13px]" : "text-[11px]"
+                          }`}
+                        >
+                          <span>{isKm ? "មើលគំរូ" : "Demo"}</span>
+                          <ArrowUpRight size={12} />
+                        </Link>
+                      ))}
                     {tpl.isLocked ? (
                       <button
                         type="button"
@@ -561,21 +552,34 @@ function TemplatesCatalogPage() {
                   </span>
                   {lightboxTpl.eventTypes.map((et, idx) => {
                     const colors = [
-                      "bg-[#BE123C]",
-                      "bg-[#047857]",
-                      "bg-[#1D4ED8]",
-                      "bg-[#7E22CE]",
-                      "bg-[#C2410C]",
-                      "bg-[#334155]",
+                      "bg-[#BE123C] hover:bg-[#9F1239]",
+                      "bg-[#047857] hover:bg-[#065F46]",
+                      "bg-[#1D4ED8] hover:bg-[#1E40AF]",
+                      "bg-[#7E22CE] hover:bg-[#6B21A8]",
+                      "bg-[#C2410C] hover:bg-[#9A3412]",
+                      "bg-[#334155] hover:bg-[#1E293B]",
                     ];
-                    return (
-                      <span
+                    const route = DEMO_ROUTES[lightboxTpl.slug];
+                    const cls = `inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold text-white shadow-sm transition ${
+                      colors[idx % colors.length]
+                    } ${isKm ? "text-[12.5px]" : "text-xs"}`;
+                    const label = isKm && et.nameKm ? et.nameKm : et.nameEn;
+
+                    return route ? (
+                      <a
                         key={et.id}
-                        className={`rounded-full px-2.5 py-0.5 font-semibold text-white shadow-sm ${
-                          colors[idx % colors.length]
-                        } ${isKm ? "text-[12.5px]" : "text-xs"}`}
+                        href={`${route}?event=${encodeURIComponent(et.slug || et.nameEn || "")}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={cls}
+                        title={`${isKm ? "មើលគំរូ" : "Demo"} — ${label}`}
                       >
-                        {isKm && et.nameKm ? et.nameKm : et.nameEn}
+                        <span>{label}</span>
+                        <ArrowUpRight size={11} className="opacity-85" />
+                      </a>
+                    ) : (
+                      <span key={et.id} className={cls}>
+                        {label}
                       </span>
                     );
                   })}
@@ -589,6 +593,12 @@ function TemplatesCatalogPage() {
         open={Boolean(checkoutItem)}
         onClose={() => setCheckoutItem(null)}
         item={checkoutItem}
+      />
+      <DemoEventPickerModal
+        template={demoPickerTpl}
+        demoRoute={demoPickerTpl ? DEMO_ROUTES[demoPickerTpl.slug] : ""}
+        onClose={() => setDemoPickerTpl(null)}
+        openInNewTab
       />
     </div>
   );

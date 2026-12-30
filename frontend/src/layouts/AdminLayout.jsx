@@ -490,7 +490,7 @@ function AdminLayout() {
               </div>
 
               <Link
-                to="/"
+                to="/?view=public"
                 className="hidden h-10 items-center gap-2 rounded-lg border border-[#EAECF0] bg-white px-4 text-[13px] font-semibold text-[#191919] transition hover:border-[#191919] md:inline-flex"
               >
                 <ExternalLink size={15} className="text-[#667085]" />

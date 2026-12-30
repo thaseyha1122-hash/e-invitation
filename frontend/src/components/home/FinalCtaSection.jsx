@@ -1,7 +1,9 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Star } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import showcaseCelebration from "../../assets/showcase-celebration.jpg";
+import { DEFAULT_TESTIMONIALS } from "../../config/publicSiteConfig";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { usePublicSiteContent } from "../../hooks/usePublicSiteContent";
@@ -11,53 +13,23 @@ const copy = {
     eyebrow: "Testimonials",
     testimonialsHeading: "What couples",
     testimonialsAccent: "say about us",
-    quotes: [
-      {
-        text: "So easy to share our Khmer and English wedding invitation. Our guests loved the Google Map button and RSVP form.",
-        author: "Sokha & Dara",
-        role: "Phnom Penh Wedding",
-      },
-      {
-        text: "Keeping track of guests and seats in one place saved us so much stress before our ceremony.",
-        author: "Vanna & Pisey",
-        role: "Siem Reap Ceremony",
-      },
-      {
-        text: "Clean, fast, and looks sharp when shared on Telegram and Messenger.",
-        author: "Rithy & Sreymom",
-        role: "Koh Pich Reception",
-      },
-    ],
     ctaEyebrow: "Get Started",
     ctaHeading: "Ready to create your invitation?",
     ctaSub: "Set up your event and customize your invitation in just a few minutes.",
     ctaBtn: "Create Invitation",
+    prevLabel: "Previous testimonial",
+    nextLabel: "Next testimonial",
   },
   km: {
     eyebrow: "មតិអតិថិជន",
     testimonialsHeading: "មតិយោបល់ពី",
     testimonialsAccent: "អតិថិជនរបស់យើង",
-    quotes: [
-      {
-        text: "Likhit Digital ធ្វើឱ្យការផ្ញើលិខិតអញ្ជើញជាភាសាខ្មែរ និងអង់គ្លេសមានភាពងាយស្រួល។ ភ្ញៀវចូលចិត្តផែនទី និង RSVP ខ្លាំងណាស់!",
-        author: "សុខា និង តារា",
-        role: "ពិធីមង្គលការ ភ្នំពេញ",
-      },
-      {
-        text: "ការគ្រប់គ្រងបញ្ជីភ្ញៀវក្នុងផ្ទាំងគ្រប់គ្រងតែមួយជួយសន្សំពេលវេលារបស់យើងបានច្រើនណាស់។",
-        author: "វណ្ណា និង ពិសី",
-        role: "ពិធីមង្គលការ សៀមរាប",
-      },
-      {
-        text: "ស្អាត ទំនើប និងងាយស្រួលផ្ញើតាម Telegram និង Messenger។",
-        author: "រិទ្ធី និង ស្រីមុំ",
-        role: "ពិធីជប់លៀង កោះពេជ្រ",
-      },
-    ],
     ctaEyebrow: "ចាប់ផ្តើម",
     ctaHeading: "តោះចាប់ផ្តើមបង្កើតថ្ងៃពិសេសជាមួយគ្នា",
     ctaSub: "ចាប់ផ្តើមរចនាលិខិតអញ្ជើញឌីជីថលរបស់អ្នកក្នុងប៉ុន្មាននាទី។",
     ctaBtn: "បង្កើតសំបុត្រអញ្ជើញ",
+    prevLabel: "មតិមុន",
+    nextLabel: "មតិបន្ទាប់",
   },
 };
 
@@ -66,24 +38,62 @@ function FinalCtaSection() {
   const { language } = useLanguage();
   const base = copy[language] || copy.en;
   const siteContent = usePublicSiteContent();
-  const t =
-    language === "km"
-      ? {
-          ...base,
-          testimonialsHeading: siteContent.testimonialsHeadingKm || base.testimonialsHeading,
-          testimonialsAccent: siteContent.testimonialsAccentKm || base.testimonialsAccent,
-          ctaHeading: siteContent.ctaHeadingKm || base.ctaHeading,
-          ctaSub: siteContent.ctaSubKm || base.ctaSub,
-          ctaBtn: siteContent.ctaBtnKm || base.ctaBtn,
-        }
-      : {
-          ...base,
-          testimonialsHeading: siteContent.testimonialsHeading || base.testimonialsHeading,
-          testimonialsAccent: siteContent.testimonialsAccent || base.testimonialsAccent,
-          ctaHeading: siteContent.ctaHeading || base.ctaHeading,
-          ctaSub: siteContent.ctaSub || base.ctaSub,
-          ctaBtn: siteContent.ctaBtn || base.ctaBtn,
-        };
+  const isKm = language === "km";
+
+  const scrollRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const rawTestimonials =
+    Array.isArray(siteContent.testimonials) && siteContent.testimonials.length > 0
+      ? siteContent.testimonials
+      : DEFAULT_TESTIMONIALS;
+
+  const quotes = rawTestimonials.map((item, idx) => ({
+    id: item.id || `testimonial-${idx}`,
+    rating: Math.max(1, Math.min(5, Number(item.rating) || 5)),
+    text: (isKm ? item.textKm || item.text : item.text || item.textKm) || "",
+    author: (isKm ? item.authorKm || item.author : item.author || item.authorKm) || "Guest",
+    role: (isKm ? item.roleKm || item.role : item.role || item.roleKm) || "",
+  }));
+
+  const t = isKm
+    ? {
+        ...base,
+        testimonialsHeading: siteContent.testimonialsHeadingKm || base.testimonialsHeading,
+        testimonialsAccent: siteContent.testimonialsAccentKm || base.testimonialsAccent,
+        ctaHeading: siteContent.ctaHeadingKm || base.ctaHeading,
+        ctaSub: siteContent.ctaSubKm || base.ctaSub,
+        ctaBtn: siteContent.ctaBtnKm || base.ctaBtn,
+      }
+    : {
+        ...base,
+        testimonialsHeading: siteContent.testimonialsHeading || base.testimonialsHeading,
+        testimonialsAccent: siteContent.testimonialsAccent || base.testimonialsAccent,
+        ctaHeading: siteContent.ctaHeading || base.ctaHeading,
+        ctaSub: siteContent.ctaSub || base.ctaSub,
+        ctaBtn: siteContent.ctaBtn || base.ctaBtn,
+      };
+
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el || quotes.length === 0) return;
+    const card = el.firstElementChild;
+    const step = card ? card.getBoundingClientRect().width + 16 : el.clientWidth;
+    if (!step) return;
+    const next = Math.round(el.scrollLeft / step);
+    setActiveIndex(Math.max(0, Math.min(quotes.length - 1, next)));
+  };
+
+  const scrollToIndex = (index) => {
+    const el = scrollRef.current;
+    if (!el || quotes.length === 0) return;
+    const clamped = Math.max(0, Math.min(quotes.length - 1, index));
+    const targetCard = el.children[clamped];
+    if (targetCard) {
+      el.scrollTo({ left: targetCard.offsetLeft - el.offsetLeft, behavior: "smooth" });
+    }
+    setActiveIndex(clamped);
+  };
 
   return (
     <section className="bg-[var(--color-surface-muted)] py-10 sm:py-12 lg:py-14">
@@ -100,20 +110,29 @@ function FinalCtaSection() {
           </h2>
         </div>
 
-        <div className="mt-8 grid gap-6 md:grid-cols-3 lg:mt-10">
-          {t.quotes.map((item, idx) => (
+        {/* Mobile: horizontal swipe carousel | Desktop (md+): 3-column grid */}
+        <div
+          ref={scrollRef}
+          onScroll={handleScroll}
+          className="-mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:mt-10"
+        >
+          {quotes.map((item, idx) => (
             <motion.article
-              key={item.author}
+              key={item.id}
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.45, delay: idx * 0.07 }}
-              className="flex flex-col justify-between rounded-lg border border-[var(--color-border)] bg-white p-7"
+              transition={{ duration: 0.45, delay: Math.min(idx * 0.07, 0.21) }}
+              className="flex w-[86%] shrink-0 snap-center flex-col justify-between rounded-lg border border-[var(--color-border)] bg-white p-6 sm:w-[70%] md:w-auto md:p-7"
             >
               <div>
                 <div className="flex items-center gap-1 text-[var(--color-primary)]">
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <Star key={n} size={13} className="fill-current" />
+                    <Star
+                      key={n}
+                      size={13}
+                      className={n <= item.rating ? "fill-current" : "opacity-25"}
+                    />
                   ))}
                 </div>
                 <p className="type-body mt-5 text-[15px] leading-relaxed text-[var(--color-text)]">
@@ -125,14 +144,62 @@ function FinalCtaSection() {
                 <span className="grid size-9 shrink-0 place-items-center rounded-md bg-[#191919] text-xs font-bold text-white">
                   {item.author.charAt(0)}
                 </span>
-                <div>
-                  <p className="text-sm font-bold text-[var(--color-text)]">{item.author}</p>
-                  <p className="text-xs text-[var(--color-text-muted)]">{item.role}</p>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-[var(--color-text)]">{item.author}</p>
+                  {item.role && (
+                    <p className="truncate text-xs text-[var(--color-text-muted)]">{item.role}</p>
+                  )}
                 </div>
               </div>
             </motion.article>
           ))}
         </div>
+
+        {/* Mobile slide controls */}
+        {quotes.length > 1 && (
+          <div className="mt-4 flex items-center justify-center gap-3 md:hidden">
+            <button
+              type="button"
+              onClick={() => scrollToIndex(activeIndex - 1)}
+              disabled={activeIndex === 0}
+              aria-label={t.prevLabel}
+              className="grid size-9 place-items-center rounded-full border border-[var(--color-border)] bg-white text-[var(--color-text)] shadow-xs transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] disabled:opacity-40"
+            >
+              <ChevronLeft size={16} />
+            </button>
+
+            <div className="flex items-center gap-1.5" role="tablist" aria-label="Testimonials">
+              {quotes.map((item, idx) => {
+                const isActive = idx === activeIndex;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`${idx + 1} / ${quotes.length}`}
+                    onClick={() => scrollToIndex(idx)}
+                    className={`h-2 rounded-full transition-all ${
+                      isActive
+                        ? "w-6 bg-[var(--color-primary)]"
+                        : "w-2 bg-[var(--color-border)] hover:bg-[var(--color-primary)]/40"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => scrollToIndex(activeIndex + 1)}
+              disabled={activeIndex === quotes.length - 1}
+              aria-label={t.nextLabel}
+              className="grid size-9 place-items-center rounded-full border border-[var(--color-border)] bg-white text-[var(--color-text)] shadow-xs transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] disabled:opacity-40"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* High-Contrast CTA Banner */}

@@ -3,10 +3,12 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AdminRoute from "./components/auth/AdminRoute";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import VisitorTracker from "./components/analytics/VisitorTracker";
-import { AuthProvider } from "./contexts/AuthContext";
+import RouteSeoManager from "./components/seo/RouteSeoManager";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { DashboardProvider } from "./contexts/DashboardContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import PublicHomePage from "./pages/PublicHomePage";
+import { getStoredToken } from "./services/api";
 
 const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
 const DashboardLayout = lazy(() => import("./layouts/DashboardLayout"));
@@ -55,17 +57,77 @@ function ScrollToTop() {
   return null;
 }
 
+function HomeRoute() {
+  const { user, loading } = useAuth();
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  const viewPublic = params.get("view") === "public";
+
+  if (viewPublic) {
+    return <PublicHomePage />;
+  }
+
+  if (loading && getStoredToken()) {
+    return <PageFallback />;
+  }
+
+  if (user) {
+    return (
+      <Navigate
+        to={user.role === "ADMIN" ? "/admin/dashboard" : "/dashboard"}
+        replace
+      />
+    );
+  }
+
+  return <PublicHomePage />;
+}
+
+function GuestOnlyRoute({ children }) {
+  const { user, loading } = useAuth();
+
+  if (loading && getStoredToken()) {
+    return <PageFallback />;
+  }
+
+  if (user) {
+    return (
+      <Navigate
+        to={user.role === "ADMIN" ? "/admin/dashboard" : "/dashboard"}
+        replace
+      />
+    );
+  }
+
+  return children;
+}
+
 function App() {
   return (
     <LanguageProvider>
       <AuthProvider>
         <ScrollToTop />
+        <RouteSeoManager />
         <VisitorTracker />
         <Suspense fallback={<PageFallback />}>
           <Routes>
-            <Route path="/" element={<PublicHomePage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/" element={<HomeRoute />} />
+            <Route
+              path="/login"
+              element={
+                <GuestOnlyRoute>
+                  <LoginPage />
+                </GuestOnlyRoute>
+              }
+            />
+            <Route
+              path="/register"
+              element={
+                <GuestOnlyRoute>
+                  <RegisterPage />
+                </GuestOnlyRoute>
+              }
+            />
             <Route path="/templates" element={<TemplatesPage />} />
             <Route path="/templates/royal-lavender" element={<RoyalLavenderDemoPage />} />
             <Route path="/templates/emerald-palace" element={<EmeraldPalaceDemoPage />} />

@@ -423,7 +423,7 @@ function DashboardLayout() {
 
               {/* Public Website Link Icon */}
               <Link
-                to="/"
+                to="/?view=public"
                 title={language === "km" ? "ទៅកាន់គេហទំព័រ" : "Public Website"}
                 aria-label={language === "km" ? "ទៅកាន់គេហទំព័រ" : "Public Website"}
                 className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43]"
@@ -511,7 +511,7 @@ function DashboardLayout() {
 
               {/* Public Site Button */}
               <Link
-                to="/"
+                to="/?view=public"
                 className="hidden h-10 items-center gap-2 rounded-lg border border-[#EAECF0] bg-white px-4 text-[13px] font-semibold text-[#191919] transition hover:border-[#191919] md:inline-flex"
               >
                 <ExternalLink size={15} className="text-[#667085]" />

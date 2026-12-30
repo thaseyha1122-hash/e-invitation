@@ -5,6 +5,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import heroBg from "../assets/hero-editorial.jpg";
 import InvitationRenderer from "../components/invitation/InvitationRenderer";
 import PublicFooter from "../components/layout/PublicFooter";
+import DemoEventPickerModal from "../components/templates/DemoEventPickerModal";
+import TemplateEventTypesBadge from "../components/templates/TemplateEventTypesBadge";
 import PublicNavbar from "../components/layout/PublicNavbar";
 import FilterSelect from "../components/ui/FilterSelect";
 import EmeraldPalaceTemplate from "../components/templates/emerald-palace/EmeraldPalaceTemplate";
@@ -231,6 +233,7 @@ function TemplatesPage() {
   const [sortBy, setSortBy] = useState("popular");
   const [previewTemplate, setPreviewTemplate] = useState(null);
   const [lightboxTemplate, setLightboxTemplate] = useState(null);
+  const [demoPickerTemplate, setDemoPickerTemplate] = useState(null);
 
   useEffect(() => {
     if (!lightboxTemplate) return undefined;
@@ -817,37 +820,15 @@ function TemplatesPage() {
                 {/* Body */}
                 <div className="flex flex-1 flex-col pt-3.5">
                   {Array.isArray(tpl.eventTypes) && tpl.eventTypes.length > 0 ? (
-                    <div className="flex min-w-0 items-center gap-1">
-                      {(() => {
-                        const ordered =
-                          selectedCategory === "all"
-                            ? tpl.eventTypes
-                            : [
-                                ...tpl.eventTypes.filter((et) => et.id === selectedCategory),
-                                ...tpl.eventTypes.filter((et) => et.id !== selectedCategory),
-                              ];
-                        const first = ordered[0];
-                        const isMatch = selectedCategory !== "all" && first.id === selectedCategory;
-                        return (
-                          <>
-                            <span
-                              className={`min-w-0 truncate rounded-full px-2 py-0.5 font-semibold ${
-                                isMatch
-                                  ? "bg-[#C6283D] text-white"
-                                  : "bg-[#FFF0F1] text-[var(--color-primary)]"
-                              } ${isKm ? "text-[12px]" : "text-[10px] uppercase tracking-[0.06em]"}`}
-                            >
-                              {isKm && first.nameKm ? first.nameKm : first.nameEn}
-                            </span>
-                            {ordered.length > 1 && (
-                              <span className="shrink-0 rounded-full bg-[#334155] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                +{ordered.length - 1}
-                              </span>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </div>
+                    <TemplateEventTypesBadge
+                      eventTypes={tpl.eventTypes}
+                      selectedCategory={selectedCategory}
+                      isKm={isKm}
+                      pillClassName={
+                        isKm ? "text-[12px]" : "text-[10px] uppercase tracking-[0.06em]"
+                      }
+                      onSelectEventType={(et) => setSelectedCategory(et.id)}
+                    />
                   ) : (
                     <p
                       className={`truncate font-semibold text-[var(--color-primary)] ${
@@ -877,7 +858,18 @@ function TemplatesPage() {
 
                   {/* Two Buttons Pinned to Bottom: Demo + Use Template */}
                   <div className="mt-auto flex items-center gap-1.5 pt-2.5 sm:gap-2 sm:pt-4">
-                    {INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
+                    {Array.isArray(tpl.eventTypes) && tpl.eventTypes.length > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => setDemoPickerTemplate(tpl)}
+                        className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2 py-1.5 font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[40px] sm:px-2.5 ${
+                          isKm ? "text-[13px]" : "text-[11px]"
+                        }`}
+                      >
+                        <span>{t.interactiveDemo}</span>
+                        <ArrowUpRight size={12} className="sm:size-[13px]" />
+                      </button>
+                    ) : INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
                       <Link
                         to={INTERACTIVE_DEMO_ROUTES[tpl.slug]}
                         className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-md border border-[var(--color-border)] bg-white px-2 py-1.5 font-semibold text-[var(--color-text)] transition hover:border-[var(--color-text)] sm:min-h-[40px] sm:px-2.5 ${
@@ -1091,22 +1083,43 @@ function TemplatesPage() {
                   </span>
                   {lightboxTemplate.eventTypes.map((et, idx) => {
                     const colors = [
-                      "bg-[#BE123C]",
-                      "bg-[#047857]",
-                      "bg-[#1D4ED8]",
-                      "bg-[#7E22CE]",
-                      "bg-[#C2410C]",
-                      "bg-[#334155]",
+                      "bg-[#BE123C] hover:bg-[#9F1239]",
+                      "bg-[#047857] hover:bg-[#065F46]",
+                      "bg-[#1D4ED8] hover:bg-[#1E40AF]",
+                      "bg-[#7E22CE] hover:bg-[#6B21A8]",
+                      "bg-[#C2410C] hover:bg-[#9A3412]",
+                      "bg-[#334155] hover:bg-[#1E293B]",
                     ];
-                    return (
-                      <span
+                    const route = INTERACTIVE_DEMO_ROUTES[lightboxTemplate.slug];
+                    const cls = `inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold text-white shadow-sm transition ${
+                      colors[idx % colors.length]
+                    } ${isKm ? "text-[12.5px]" : "text-xs"}`;
+                    const label = isKm && et.nameKm ? et.nameKm : et.nameEn;
+
+                    return route ? (
+                      <a
                         key={et.id}
-                        className={`rounded-full px-2.5 py-0.5 font-semibold text-white shadow-sm ${
-                          colors[idx % colors.length]
-                        } ${isKm ? "text-[12.5px]" : "text-xs"}`}
+                        href={`${route}?event=${encodeURIComponent(et.slug || et.nameEn || "")}`}
+                        className={cls}
+                        title={`${isKm ? "មើលគំរូ" : "Demo"} — ${label}`}
                       >
-                        {isKm && et.nameKm ? et.nameKm : et.nameEn}
-                      </span>
+                        <span>{label}</span>
+                        <ArrowUpRight size={11} className="opacity-85" />
+                      </a>
+                    ) : (
+                      <button
+                        key={et.id}
+                        type="button"
+                        onClick={() => {
+                          const target = lightboxTemplate;
+                          setLightboxTemplate(null);
+                          setPreviewTemplate(target);
+                        }}
+                        className={cls}
+                      >
+                        <span>{label}</span>
+                        <ArrowUpRight size={11} className="opacity-85" />
+                      </button>
                     );
                   })}
                 </div>
@@ -1320,6 +1333,13 @@ function TemplatesPage() {
           </div>
         </div>
       )}
+
+      <DemoEventPickerModal
+        template={demoPickerTemplate}
+        demoRoute={demoPickerTemplate ? INTERACTIVE_DEMO_ROUTES[demoPickerTemplate.slug] : ""}
+        onClose={() => setDemoPickerTemplate(null)}
+        onSelectFallback={(tpl) => setPreviewTemplate(tpl)}
+      />
 
       <PublicFooter />
     </div>

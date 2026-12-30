@@ -70,6 +70,39 @@ export const DEFAULT_PUBLIC_SITE_DESIGN = {
   sectionPaddingY: 48,
 };
 
+export const DEFAULT_TESTIMONIALS = [
+  {
+    id: "testimonial-1",
+    rating: 5,
+    author: "Sokha & Dara",
+    authorKm: "សុខា និង តារា",
+    role: "Phnom Penh Wedding",
+    roleKm: "ពិធីមង្គលការ ភ្នំពេញ",
+    text: "So easy to share our Khmer and English wedding invitation. Our guests loved the Google Map button and RSVP form.",
+    textKm: "Likhit Digital ធ្វើឱ្យការផ្ញើលិខិតអញ្ជើញជាភាសាខ្មែរ និងអង់គ្លេសមានភាពងាយស្រួល។ ភ្ញៀវចូលចិត្តផែនទី និង RSVP ខ្លាំងណាស់!",
+  },
+  {
+    id: "testimonial-2",
+    rating: 5,
+    author: "Vanna & Pisey",
+    authorKm: "វណ្ណា និង ពិសី",
+    role: "Siem Reap Ceremony",
+    roleKm: "ពិធីមង្គលការ សៀមរាប",
+    text: "Keeping track of guests and seats in one place saved us so much stress before our ceremony.",
+    textKm: "ការគ្រប់គ្រងបញ្ជីភ្ញៀវក្នុងផ្ទាំងគ្រប់គ្រងតែមួយជួយសន្សំពេលវេលារបស់យើងបានច្រើនណាស់។",
+  },
+  {
+    id: "testimonial-3",
+    rating: 5,
+    author: "Rithy & Sreymom",
+    authorKm: "រិទ្ធី និង ស្រីមុំ",
+    role: "Koh Pich Reception",
+    roleKm: "ពិធីជប់លៀង កោះពេជ្រ",
+    text: "Clean, fast, and looks sharp when shared on Telegram and Messenger.",
+    textKm: "ស្អាត ទំនើប និងងាយស្រួលផ្ញើតាម Telegram និង Messenger។",
+  },
+];
+
 export const DEFAULT_PUBLIC_SITE_CONFIG = {
   // Ordering & visibility
   sectionOrder: DEFAULT_SECTION_ORDER,
@@ -168,6 +201,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG = {
   testimonialsHeadingKm: "",
   testimonialsAccent: "",
   testimonialsAccentKm: "",
+  testimonials: DEFAULT_TESTIMONIALS,
 };
 
 export const FONT_OPTIONS_EN = [
@@ -209,6 +243,10 @@ export function mergePublicSiteConfig(raw = {}) {
         ? safeRaw.sectionLayouts
         : {}),
     },
+    testimonials:
+      Array.isArray(safeRaw.testimonials) && safeRaw.testimonials.length > 0
+        ? safeRaw.testimonials
+        : DEFAULT_TESTIMONIALS,
     design: {
       ...DEFAULT_PUBLIC_SITE_DESIGN,
       ...(safeRaw.design && typeof safeRaw.design === "object" ? safeRaw.design : {}),
@@ -282,6 +320,7 @@ export function getSectionDefaultKeys(sectionId) {
         "testimonialsHeadingKm",
         "testimonialsAccent",
         "testimonialsAccentKm",
+        "testimonials",
         "ctaHeading",
         "ctaHeadingKm",
         "ctaSub",
