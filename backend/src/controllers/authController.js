@@ -10,6 +10,11 @@ import { logActivity } from "../utils/activityLog.js";
 import { sendVerificationOtpEmail } from "../utils/mailer.js";
 import { getAllPricingPackages } from "../utils/pricingPackages.js";
 import { getCustomerAllowedTemplateSet } from "../utils/templateAccess.js";
+import {
+  generateUniqueUsername,
+  isValidUsername,
+  normalizeUsername,
+} from "../utils/username.js";
 
 const OTP_TTL_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
@@ -115,14 +120,22 @@ async function issueEmailOtp(user) {
 
 export const register = asyncHandler(async (req, res) => {
   const { email, username, password, fullName, phone } = req.body;
-  const normalizedUsername = username ? String(username).trim().toLowerCase() : null;
+  const rawUsername = username !== undefined && username !== null ? String(username).trim() : "";
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing && existing.isEmailVerified) {
     throw new ApiError(409, "An account with this email already exists");
   }
 
-  if (normalizedUsername) {
+  let normalizedUsername = null;
+  if (rawUsername) {
+    normalizedUsername = normalizeUsername(rawUsername);
+    if (!isValidUsername(normalizedUsername)) {
+      throw new ApiError(
+        400,
+        "Username must be 3–30 characters using lowercase letters, numbers, dots, underscores, or hyphens."
+      );
+    }
     const usernameOwner = await prisma.user.findFirst({
       where: {
         username: { equals: normalizedUsername, mode: "insensitive" },
@@ -132,30 +145,47 @@ export const register = asyncHandler(async (req, res) => {
     if (usernameOwner) {
       throw new ApiError(409, "This username is already taken");
     }
+  } else if (existing?.username) {
+    normalizedUsername = existing.username;
+  } else {
+    normalizedUsername = await generateUniqueUsername(
+      prisma,
+      fullName,
+      email.split("@")[0],
+      existing?.id || null
+    );
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
-  const user = existing
-    ? await prisma.user.update({
-        where: { id: existing.id },
-        data: {
-          fullName,
-          phone: phone || null,
-          ...(normalizedUsername !== null ? { username: normalizedUsername } : {}),
-          passwordHash,
-        },
-      })
-    : await prisma.user.create({
-        data: {
-          email,
-          username: normalizedUsername,
-          passwordHash,
-          fullName,
-          phone: phone || null,
-          role: "CUSTOMER",
-          isEmailVerified: false,
-        },
-      });
+  let user;
+  try {
+    user = existing
+      ? await prisma.user.update({
+          where: { id: existing.id },
+          data: {
+            fullName,
+            phone: phone || null,
+            username: normalizedUsername,
+            passwordHash,
+          },
+        })
+      : await prisma.user.create({
+          data: {
+            email,
+            username: normalizedUsername,
+            passwordHash,
+            fullName,
+            phone: phone || null,
+            role: "CUSTOMER",
+            isEmailVerified: false,
+          },
+        });
+  } catch (err) {
+    if (err?.code === "P2002" && err?.meta?.target?.includes?.("username")) {
+      throw new ApiError(409, "This username is already taken");
+    }
+    throw err;
+  }
 
   const otpInfo = await issueEmailOtp(user);
 
@@ -328,10 +358,14 @@ export const googleAuth = asyncHandler(async (req, res) => {
     if (!user.isActive) {
       throw new ApiError(403, "This account has been deactivated");
     }
+    const generatedUsername = !user.username
+      ? await generateUniqueUsername(prisma, user.fullName || fullName, email.split("@")[0], user.id)
+      : undefined;
     user = await prisma.user.update({
       where: { id: user.id },
       data: {
         googleId: user.googleId || googleId,
+        ...(generatedUsername ? { username: generatedUsername } : {}),
         isEmailVerified: true,
         emailVerifiedAt: user.emailVerifiedAt || new Date(),
         avatarUrl: user.avatarUrl || avatarUrl,
@@ -340,9 +374,11 @@ export const googleAuth = asyncHandler(async (req, res) => {
   } else {
     const randomPassword = crypto.randomBytes(32).toString("hex");
     const passwordHash = await bcrypt.hash(randomPassword, 12);
+    const username = await generateUniqueUsername(prisma, fullName, email.split("@")[0]);
     user = await prisma.user.create({
       data: {
         email,
+        username,
         passwordHash,
         fullName,
         googleId,
@@ -406,19 +442,35 @@ export const telegramAuth = asyncHandler(async (req, res) => {
       throw new ApiError(403, "This account has been deactivated");
     }
 
+    const generatedUsername = !user.username
+      ? await generateUniqueUsername(
+          prisma,
+          telegramUsername || user.fullName || fullName,
+          `tg${telegramId}`,
+          user.id
+        )
+      : undefined;
+
     user = await prisma.user.update({
       where: { id: user.id },
       data: {
         telegramUsername,
+        ...(generatedUsername ? { username: generatedUsername } : {}),
         avatarUrl: user.avatarUrl || avatarUrl,
       },
     });
   } else {
     action = "USER_TELEGRAM_REGISTERED";
+    const username = await generateUniqueUsername(
+      prisma,
+      telegramUsername || fullName,
+      `tg${telegramId}`
+    );
     user = await prisma.user.create({
       data: {
         telegramId,
         telegramUsername,
+        username,
         fullName,
         avatarUrl,
         email: null,

@@ -306,6 +306,11 @@ function CustomerAccountViews({ mode, payments = [], onToast, onError }) {
                 isKm ? "text-[13.5px] leading-relaxed" : "text-xs"
               }`}
             >
+              {user?.username && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-semibold text-[#344054] ring-1 ring-[#EAECF0]">
+                  @{user.username}
+                </span>
+              )}
               <span className="inline-flex items-center gap-1.5 truncate">
                 <Mail size={13} className="shrink-0 text-[#98A2B3]" />
                 {user?.email || "—"}
@@ -381,31 +386,60 @@ function CustomerAccountViews({ mode, payments = [], onToast, onError }) {
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <label className={labelCls}>
-                  {isKm ? "អ៊ីមែល" : "Email Address"}
-                </label>
-                <span
-                  className={`inline-flex items-center gap-1 font-medium text-[#667085] ${
-                    isKm ? "text-[12.5px]" : "text-[11px]"
-                  }`}
-                >
-                  <Lock size={11} />
-                  {isKm ? "មិនអាចកែប្រែបាន" : "Read-only"}
-                </span>
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label className={labelCls}>
+                    {isKm ? "ឈ្មោះអ្នកប្រើ" : "Username"}
+                  </label>
+                  <span
+                    className={`inline-flex items-center gap-1 font-medium text-[#667085] ${
+                      isKm ? "text-[12.5px]" : "text-[11px]"
+                    }`}
+                  >
+                    <Lock size={11} />
+                    {isKm ? "មិនអាចកែប្រែបាន" : "Read-only"}
+                  </span>
+                </div>
+                <div className="relative mt-1.5">
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#98A2B3]">
+                    @
+                  </span>
+                  <input
+                    type="text"
+                    disabled
+                    value={user?.username || "—"}
+                    className="w-full cursor-not-allowed rounded-xl border border-[#EAECF0] bg-[#F7F8FA] py-2.5 pl-8 pr-3.5 text-sm text-[#667085]"
+                  />
+                </div>
               </div>
-              <div className="relative mt-1.5">
-                <Mail
-                  size={15}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#98A2B3]"
-                />
-                <input
-                  type="email"
-                  disabled
-                  value={user?.email || ""}
-                  className="w-full cursor-not-allowed rounded-xl border border-[#EAECF0] bg-[#F7F8FA] py-2.5 pl-10 pr-3.5 text-sm text-[#667085]"
-                />
+
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label className={labelCls}>
+                    {isKm ? "អ៊ីមែល" : "Email Address"}
+                  </label>
+                  <span
+                    className={`inline-flex items-center gap-1 font-medium text-[#667085] ${
+                      isKm ? "text-[12.5px]" : "text-[11px]"
+                    }`}
+                  >
+                    <Lock size={11} />
+                    {isKm ? "មិនអាចកែប្រែបាន" : "Read-only"}
+                  </span>
+                </div>
+                <div className="relative mt-1.5">
+                  <Mail
+                    size={15}
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#98A2B3]"
+                  />
+                  <input
+                    type="email"
+                    disabled
+                    value={user?.email || ""}
+                    className="w-full cursor-not-allowed rounded-xl border border-[#EAECF0] bg-[#F7F8FA] py-2.5 pl-10 pr-3.5 text-sm text-[#667085]"
+                  />
+                </div>
               </div>
             </div>
 

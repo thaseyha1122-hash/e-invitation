@@ -9,6 +9,11 @@ import {
   getTemplateAccessMap,
   setCustomerAssignedTemplateIds,
 } from "../utils/templateAccess.js";
+import {
+  generateUniqueUsername,
+  isValidUsername,
+  normalizeUsername,
+} from "../utils/username.js";
 
 export const getPlatformStats = asyncHandler(async (req, res) => {
   const [
@@ -248,8 +253,7 @@ export const listAllUsers = asyncHandler(async (req, res) => {
 
 export const createUser = asyncHandler(async (req, res) => {
   const email = (req.body.email || "").trim().toLowerCase();
-  const rawUsername = req.body.username ? String(req.body.username).trim().toLowerCase() : "";
-  const username = rawUsername || null;
+  const rawUsername = req.body.username ? String(req.body.username).trim() : "";
   const fullName = (req.body.fullName || "").trim();
   const phone = req.body.phone ? String(req.body.phone).trim() : null;
   const password = req.body.password || "";
@@ -259,25 +263,28 @@ export const createUser = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Full name, valid email, and password (min 6 chars) are required");
   }
 
-  if (username && !/^[a-z0-9._-]{3,30}$/.test(username)) {
-    throw new ApiError(
-      400,
-      "Username must be 3–30 characters (letters, numbers, ., _, -)"
-    );
-  }
-
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    throw new ApiError(409, "An account with this email already exists");
-  }
-
-  if (username) {
+  let username = null;
+  if (rawUsername) {
+    username = normalizeUsername(rawUsername);
+    if (!isValidUsername(username)) {
+      throw new ApiError(
+        400,
+        "Username must be 3–30 characters (lowercase letters, numbers, ., _, -)"
+      );
+    }
     const existingUsername = await prisma.user.findFirst({
       where: { username: { equals: username, mode: "insensitive" } },
     });
     if (existingUsername) {
       throw new ApiError(409, "An account with this username already exists");
     }
+  } else {
+    username = await generateUniqueUsername(prisma, fullName, email.split("@")[0]);
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    throw new ApiError(409, "An account with this email already exists");
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
@@ -323,12 +330,24 @@ export const updateUser = asyncHandler(async (req, res) => {
     req.body.fullName !== undefined ? String(req.body.fullName).trim() : target.fullName;
   const email =
     req.body.email !== undefined ? String(req.body.email).trim().toLowerCase() : target.email;
-  const username =
-    req.body.username !== undefined
-      ? String(req.body.username).trim().toLowerCase() || null
-      : target.username;
   const phone =
     req.body.phone !== undefined ? String(req.body.phone).trim() || null : target.phone;
+
+  let username = target.username;
+  if (req.body.username !== undefined) {
+    const rawUsername = String(req.body.username ?? "").trim();
+    if (!rawUsername) {
+      username = null;
+    } else {
+      username = normalizeUsername(rawUsername);
+      if (!isValidUsername(username)) {
+        throw new ApiError(
+          400,
+          "Username must be 3–30 characters using lowercase letters, numbers, dots, underscores, or hyphens."
+        );
+      }
+    }
+  }
 
   if (!fullName) {
     throw new ApiError(400, "Full name is required");
@@ -344,34 +363,52 @@ export const updateUser = asyncHandler(async (req, res) => {
     }
   }
 
-  if (username && username !== target.username) {
-    const existingUsername = await prisma.user.findUnique({ where: { username } });
-    if (existingUsername && existingUsername.id !== target.id) {
+  if (username && username.toLowerCase() !== (target.username || "").toLowerCase()) {
+    const existingUsername = await prisma.user.findFirst({
+      where: {
+        username: { equals: username, mode: "insensitive" },
+        NOT: { id: target.id },
+      },
+    });
+    if (existingUsername) {
       throw new ApiError(409, "This username is already taken");
     }
   }
 
-  const updated = await prisma.user.update({
-    where: { id: target.id },
-    data: { fullName, email, username, phone },
-    select: {
-      id: true,
-      email: true,
-      username: true,
-      fullName: true,
-      phone: true,
-      role: true,
-      isActive: true,
-      createdAt: true,
-    },
-  });
+  let updated;
+  try {
+    updated = await prisma.user.update({
+      where: { id: target.id },
+      data: { fullName, email, username, phone },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        fullName: true,
+        phone: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+      },
+    });
+  } catch (err) {
+    if (err?.code === "P2002" && err?.meta?.target?.includes?.("username")) {
+      throw new ApiError(409, "This username is already taken");
+    }
+    throw err;
+  }
 
   await logActivity({
     userId: req.user.id,
     action: "ADMIN_UPDATE_USER",
     entityType: "User",
     entityId: target.id,
-    metadata: { email: updated.email, fullName: updated.fullName },
+    metadata: {
+      email: updated.email,
+      fullName: updated.fullName,
+      previousUsername: target.username,
+      username: updated.username,
+    },
     ipAddress: req.ip,
   });
 

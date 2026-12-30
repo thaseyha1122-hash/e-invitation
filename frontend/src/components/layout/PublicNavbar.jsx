@@ -188,7 +188,7 @@ function PublicNavbar() {
               </Link>
             ) : (
               <Link
-                to="/register"
+                to="/login"
                 className="type-nav group inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-md bg-[var(--color-primary)] px-5 py-2 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-dark)]"
               >
                 <span>{t.getStarted}</span>
@@ -274,7 +274,7 @@ function PublicNavbar() {
                 </Link>
               ) : (
                 <Link
-                  to="/register"
+                  to="/login"
                   className="type-nav flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[var(--color-primary)] px-4 py-2.5 font-semibold text-white transition hover:bg-[var(--color-primary-dark)]"
                   onClick={() => setIsOpen(false)}
                 >

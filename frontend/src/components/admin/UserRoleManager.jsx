@@ -25,6 +25,7 @@ import {
 import { useMemo, useState } from "react";
 import KpiCard from "../ui/KpiCard";
 import { apiRequest } from "../../services/api";
+import { normalizeUsernameInput, validateUsername } from "../../utils/username";
 
 const PERMISSION_MATRIX = [
   { capability: "Admin Control Center (/admin)", admin: true, customer: false },
@@ -73,6 +74,7 @@ function UserRoleManager({
     email: "",
     phone: "",
   });
+  const [editUsernameError, setEditUsernameError] = useState("");
   const [resetTarget, setResetTarget] = useState(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -170,6 +172,7 @@ function UserRoleManager({
 
   const openEditModal = (u) => {
     setEditTarget(u);
+    setEditUsernameError("");
     setEditForm({
       fullName: u.fullName || "",
       username: u.username || "",
@@ -181,11 +184,32 @@ function UserRoleManager({
   const handleConfirmEditUser = async (e) => {
     e.preventDefault();
     if (!editTarget) return;
+
+    const normalizedUsername = normalizeUsernameInput(editForm.username);
+    const formatError = validateUsername(normalizedUsername);
+    if (formatError) {
+      setEditUsernameError(formatError);
+      return;
+    }
+
+    if (
+      normalizedUsername &&
+      users.some(
+        (u) =>
+          u.id !== editTarget.id &&
+          (u.username || "").toLowerCase() === normalizedUsername.toLowerCase()
+      )
+    ) {
+      setEditUsernameError("This username is already taken.");
+      return;
+    }
+
+    setEditUsernameError("");
     setSubmitting(true);
     try {
       const ok = await onUpdateUser?.(editTarget, {
         fullName: editForm.fullName.trim(),
-        username: editForm.username.trim() || null,
+        username: normalizedUsername || null,
         email: editForm.email.trim(),
         phone: editForm.phone.trim() || null,
       });
@@ -1194,14 +1218,32 @@ function UserRoleManager({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-semibold text-[#344054]">Username</label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-[#344054]">Username</label>
+                    {editTarget.username && (
+                      <span className="truncate text-[11px] font-medium text-[#667085]">
+                        Current: @{editTarget.username}
+                      </span>
+                    )}
+                  </div>
                   <input
                     type="text"
                     value={editForm.username}
-                    onChange={(e) => setEditForm((f) => ({ ...f, username: e.target.value }))}
-                    placeholder="Optional"
-                    className="mt-1 h-10 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
+                    onChange={(e) => {
+                      const next = normalizeUsernameInput(e.target.value);
+                      setEditForm((f) => ({ ...f, username: next }));
+                      if (editUsernameError) setEditUsernameError("");
+                    }}
+                    placeholder="e.g. sokha.dara"
+                    className={`mt-1 h-10 w-full rounded-lg border px-3.5 text-sm outline-none ${
+                      editUsernameError
+                        ? "border-rose-400 focus:border-rose-500"
+                        : "border-[#EAECF0] focus:border-[#E52D43]"
+                    }`}
                   />
+                  {editUsernameError && (
+                    <p className="mt-1 text-[11px] font-medium text-rose-600">{editUsernameError}</p>
+                  )}
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-[#344054]">Phone</label>

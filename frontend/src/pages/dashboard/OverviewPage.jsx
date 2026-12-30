@@ -1,5 +1,4 @@
 import {
-  Activity,
   ArrowRight,
   CalendarDays,
   Check,
@@ -8,11 +7,12 @@ import {
   Eye,
   Globe,
   Heart,
+  LayoutTemplate,
+  Lock,
   MapPin,
   Plus,
   Send,
   Sparkles,
-  UserPlus,
   Users,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -22,14 +22,14 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useDashboard } from "../../contexts/DashboardContext";
 import { getTemplateSampleMedia } from "../../utils/templateSampleMedia";
 
-function getActivityIcon(item) {
-  const text = `${item?.type || ""} ${item?.title || ""}`.toLowerCase();
-  if (text.includes("rsvp") || text.includes("heart")) return Heart;
-  if (text.includes("guest") || text.includes("invite")) return UserPlus;
-  if (text.includes("publish") || text.includes("live")) return Globe;
-  if (text.includes("event")) return CalendarDays;
-  return Activity;
-}
+const DEMO_ROUTES = {
+  "emerald-palace": "/templates/emerald-palace",
+  "royal-angkor": "/templates/royal-angkor",
+  "scratch-of-love": "/templates/scratch-of-love",
+  "wedding-trifold-card": "/templates/wedding-trifold-card",
+  "royal-lavender": "/templates/royal-lavender",
+  "lavender-promise": "/templates/royal-lavender",
+};
 
 function getEventCover(ev) {
   return (
@@ -38,6 +38,10 @@ function getEventCover(ev) {
     getTemplateSampleMedia(ev?.invitation?.template?.slug)?.cover ||
     ""
   );
+}
+
+function getTplCover(tpl) {
+  return tpl?.coverImageUrl || getTemplateSampleMedia(tpl?.slug)?.cover || "";
 }
 
 function getStatusMeta(status, t) {
@@ -56,14 +60,16 @@ function OverviewPage() {
     t,
     language,
     events,
-    activityFeed,
+    templates = [],
     loading,
     copiedSlug,
     setShowCreateEvent,
+    openCreateEventWithTemplate,
     navigateToSection,
     openEventWorkspace,
     handleCopyUrl,
   } = useDashboard();
+  const isKm = language === "km";
 
   const [countdown, setCountdown] = useState(null);
 
@@ -143,10 +149,11 @@ function OverviewPage() {
   ];
 
   const recentEvents = events.slice(0, 4);
+  const featuredTemplates = templates.slice(0, 5);
   const nextCover = nextUpcomingEvent ? getEventCover(nextUpcomingEvent) : "";
   const rawFirstName = user?.fullName?.trim().split(/\s+/)[0] || "Guest";
   const firstName = rawFirstName.charAt(0).toUpperCase() + rawFirstName.slice(1);
-  const todayLabel = new Date().toLocaleDateString(language === "km" ? "km-KH" : "en-US", {
+  const todayLabel = new Date().toLocaleDateString(isKm ? "km-KH" : "en-US", {
     weekday: "long",
     month: "short",
     day: "numeric",
@@ -154,7 +161,7 @@ function OverviewPage() {
   });
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4">
+    <div className="mx-auto max-w-7xl space-y-5">
       {/* 1. Welcome Header Card */}
       <section className="flex flex-col gap-4 rounded-xl border border-[#EAECF0] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(16,24,40,0.03)] sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3.5">
@@ -167,10 +174,10 @@ function OverviewPage() {
               {todayLabel}
             </p>
             <h1 className="mt-0.5 truncate text-xl font-bold tracking-[-0.02em] text-[#191919] sm:text-2xl">
-              {language === "km" ? `សូមស្វាគមន៍, ${firstName}` : `Hello, ${firstName}`}
+              {isKm ? `សូមស្វាគមន៍, ${firstName}` : `Hello, ${firstName}`}
             </h1>
             <p className="mt-0.5 truncate text-xs text-[#667085]">
-              {language === "km"
+              {isKm
                 ? "គ្រប់គ្រងកម្មវិធី និងពិនិត្យស្ថានភាពសំបុត្រអញ្ជើញរបស់អ្នកនៅទីនេះ។"
                 : "Here is a quick overview of your upcoming celebrations and guests."}
             </p>
@@ -211,112 +218,58 @@ function OverviewPage() {
             ))}
       </div>
 
-      {/* Main Content Layout */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Primary Column: Next Celebration + Your Celebrations */}
-        <div className="min-w-0 space-y-6 lg:col-span-8">
-          {/* 3. Next Celebration */}
-          {!loading && nextUpcomingEvent && (
-            <section className="overflow-hidden rounded-xl border border-[#EAECF0] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.04)]">
-              <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
-                {/* Thumbnail + Event Info (side-by-side even on mobile) */}
-                <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center sm:gap-4">
-                  {nextCover ? (
-                    <img
-                      src={nextCover}
-                      alt={nextUpcomingEvent.title}
-                      loading="lazy"
-                      className="size-20 shrink-0 rounded-xl border border-[#EAECF0] object-cover sm:size-24"
-                    />
-                  ) : (
-                    <div className="grid size-20 shrink-0 place-items-center rounded-xl bg-[#FFF0F1] font-display text-2xl font-bold text-[#E52D43] sm:size-24">
-                      {(nextUpcomingEvent.hostNames || nextUpcomingEvent.title || "E")
-                        .charAt(0)
-                        .toUpperCase()}
-                    </div>
-                  )}
+      {/* 3. Next Celebration */}
+      {!loading && nextUpcomingEvent && (
+        <section className="overflow-hidden rounded-xl border border-[#EAECF0] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.04)]">
+          <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+            <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center sm:gap-4">
+              {nextCover ? (
+                <img
+                  src={nextCover}
+                  alt={nextUpcomingEvent.title}
+                  loading="lazy"
+                  className="size-20 shrink-0 rounded-xl border border-[#EAECF0] object-cover sm:size-24"
+                />
+              ) : (
+                <div className="grid size-20 shrink-0 place-items-center rounded-xl bg-[#FFF0F1] font-display text-2xl font-bold text-[#E52D43] sm:size-24">
+                  {(nextUpcomingEvent.hostNames || nextUpcomingEvent.title || "E")
+                    .charAt(0)
+                    .toUpperCase()}
+                </div>
+              )}
 
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="inline-flex items-center gap-1 rounded-full bg-[#FFF0F1] px-2.5 py-0.5 text-[10px] font-semibold text-[#E52D43] sm:text-[11px]">
-                      <Clock size={11} />
-                      <span>{language === "km" ? "កម្មវិធីបន្ទាប់" : "Next Celebration"}</span>
-                    </div>
-
-                    <h2 className="truncate text-lg font-bold tracking-[-0.015em] text-[#191919] sm:text-xl">
-                      {nextUpcomingEvent.title}
-                    </h2>
-
-                    <div className="flex flex-col gap-1 text-xs text-[#667085] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3.5">
-                      <span className="inline-flex items-center gap-1.5 truncate">
-                        <CalendarDays size={13} className="shrink-0 text-[#E52D43]" />
-                        {new Date(nextUpcomingEvent.eventDate).toLocaleDateString("en-US", {
-                          weekday: "short",
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 truncate">
-                        <MapPin size={13} className="shrink-0 text-[#E52D43]" />
-                        {nextUpcomingEvent.venueName ||
-                          (language === "km" ? "មិនទាន់កំណត់ទីតាំង" : "Venue not set yet")}
-                      </span>
-                    </div>
-
-                    {/* Desktop/tablet inline actions */}
-                    <div className="hidden flex-wrap items-center gap-2 pt-1.5 sm:flex">
-                      <button
-                        type="button"
-                        onClick={() => openEventWorkspace(nextUpcomingEvent.id, "invitation")}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#E52D43] px-4 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
-                      >
-                        {t.manage}
-                        <ArrowRight size={13} />
-                      </button>
-                      {nextUpcomingEvent.invitation?.isPublished &&
-                        nextUpcomingEvent.invitation?.slug && (
-                          <Link
-                            to={`/i/${nextUpcomingEvent.invitation.slug}`}
-                            target="_blank"
-                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#EAECF0] bg-white px-4 text-xs font-semibold text-[#191919] transition hover:border-[#191919]"
-                          >
-                            <Eye size={13} />
-                            {t.preview}
-                          </Link>
-                        )}
-                    </div>
-                  </div>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="inline-flex items-center gap-1 rounded-full bg-[#FFF0F1] px-2.5 py-0.5 text-[10px] font-semibold text-[#E52D43] sm:text-[11px]">
+                  <Clock size={11} />
+                  <span>{isKm ? "កម្មវិធីបន្ទាប់" : "Next Celebration"}</span>
                 </div>
 
-                {/* Countdown (full-width 3-col grid on mobile, compact inline on desktop) */}
-                {countdown && (
-                  <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0 sm:items-center">
-                    {[
-                      { label: "Days", value: countdown.days },
-                      { label: "Hrs", value: countdown.hours },
-                      { label: "Min", value: countdown.minutes },
-                    ].map((unit) => (
-                      <div
-                        key={unit.label}
-                        className="rounded-xl border border-[#EAECF0] bg-[#F7F8FA] px-2.5 py-2 text-center sm:min-w-[56px] sm:py-2.5"
-                      >
-                        <p className="font-display text-lg font-bold leading-tight tabular-nums text-[#191919]">
-                          {String(unit.value).padStart(2, "0")}
-                        </p>
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-[#667085]">
-                          {unit.label}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <h2 className="truncate text-lg font-bold tracking-[-0.015em] text-[#191919] sm:text-xl">
+                  {nextUpcomingEvent.title}
+                </h2>
 
-                {/* Mobile full-width actions */}
-                <div className="flex items-center gap-2 sm:hidden">
+                <div className="flex flex-col gap-1 text-xs text-[#667085] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3.5">
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <CalendarDays size={13} className="shrink-0 text-[#E52D43]" />
+                    {new Date(nextUpcomingEvent.eventDate).toLocaleDateString("en-US", {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <MapPin size={13} className="shrink-0 text-[#E52D43]" />
+                    {nextUpcomingEvent.venueName ||
+                      (isKm ? "មិនទាន់កំណត់ទីតាំង" : "Venue not set yet")}
+                  </span>
+                </div>
+
+                <div className="hidden flex-wrap items-center gap-2 pt-1.5 sm:flex">
                   <button
                     type="button"
                     onClick={() => openEventWorkspace(nextUpcomingEvent.id, "invitation")}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#E52D43] px-4 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#E52D43] px-4 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
                   >
                     {t.manage}
                     <ArrowRight size={13} />
@@ -326,7 +279,7 @@ function OverviewPage() {
                       <Link
                         to={`/i/${nextUpcomingEvent.invitation.slug}`}
                         target="_blank"
-                        className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#EAECF0] bg-white px-4 text-xs font-semibold text-[#191919] transition hover:border-[#191919]"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#EAECF0] bg-white px-4 text-xs font-semibold text-[#191919] transition hover:border-[#191919]"
                       >
                         <Eye size={13} />
                         {t.preview}
@@ -334,270 +287,372 @@ function OverviewPage() {
                     )}
                 </div>
               </div>
-            </section>
-          )}
-
-          {/* 4. Your Celebrations Card Grid */}
-          <section className="overflow-hidden rounded-xl border border-[#EAECF0] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-            <div className="flex items-center justify-between gap-3 border-b border-[#EAECF0] bg-[#FAFAFB] px-4 py-3 sm:px-5">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="h-4 w-1 shrink-0 rounded-full bg-[#E52D43]" aria-hidden="true" />
-                <h2 className="truncate text-sm font-bold text-[#191919] sm:text-base">
-                  {t.celebrations}
-                </h2>
-                <span className="inline-flex shrink-0 items-center rounded-full bg-[#FFF0F1] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#E52D43]">
-                  {events.length}
-                </span>
-              </div>
-              {events.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => navigateToSection("events")}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#EAECF0] bg-white px-3 py-1.5 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43]"
-                >
-                  <span>{language === "km" ? "មើលទាំងអស់" : "View All"}</span>
-                  <ArrowRight size={13} />
-                </button>
-              )}
             </div>
 
-            <div>
-            {loading ? (
-              <div className="space-y-2.5 p-4">
-                {[1, 2, 3].map((n) => (
-                  <div key={n} className="h-14 animate-pulse rounded-xl bg-[#F7F8FA]" />
+            {countdown && (
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0 sm:items-center">
+                {[
+                  { label: "Days", value: countdown.days },
+                  { label: "Hrs", value: countdown.hours },
+                  { label: "Min", value: countdown.minutes },
+                ].map((unit) => (
+                  <div
+                    key={unit.label}
+                    className="rounded-xl border border-[#EAECF0] bg-[#F7F8FA] px-2.5 py-2 text-center sm:min-w-[56px] sm:py-2.5"
+                  >
+                    <p className="font-display text-lg font-bold leading-tight tabular-nums text-[#191919]">
+                      {String(unit.value).padStart(2, "0")}
+                    </p>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[#667085]">
+                      {unit.label}
+                    </p>
+                  </div>
                 ))}
               </div>
-            ) : events.length === 0 ? (
-              <div className="p-10 text-center">
-                <span className="mx-auto grid size-12 place-items-center rounded-xl bg-[#FFF0F1] text-[#E52D43]">
-                  <Sparkles size={22} />
-                </span>
-                <h3 className="mt-3 text-base font-bold text-[#191919]">{t.emptyTitle}</h3>
-                <p className="mx-auto mt-1 max-w-sm text-xs text-[#667085]">{t.emptySub}</p>
-                <button
-                  type="button"
-                  onClick={() => setShowCreateEvent(true)}
-                  className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#E52D43] px-5 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
-                >
-                  <Plus size={15} />
-                  {t.newEvent}
-                </button>
-              </div>
-            ) : (
-              <div className="divide-y divide-[#EAECF0]">
-                {recentEvents.map((ev) => {
-                  const invUrl = ev.invitation?.slug
-                    ? `${window.location.origin}/i/${ev.invitation.slug}`
-                    : "";
-                  const coverImg = getEventCover(ev);
-                  const statusMeta = getStatusMeta(ev.status, t);
-
-                  return (
-                    <div
-                      key={ev.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition hover:bg-[#FAFAFB] sm:px-5"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        {coverImg ? (
-                          <img
-                            src={coverImg}
-                            alt={ev.title}
-                            loading="lazy"
-                            className="size-11 shrink-0 rounded-lg border border-[#EAECF0] object-cover"
-                          />
-                        ) : (
-                          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#FFF0F1] font-display text-sm font-bold text-[#E52D43]">
-                            {(ev.hostNames || ev.title || "E").charAt(0).toUpperCase()}
-                          </span>
-                        )}
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <h3 className="truncate text-sm font-semibold text-[#191919]">
-                              {ev.title}
-                            </h3>
-                            <span
-                              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                ev.status === "PUBLISHED"
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : ev.status === "ARCHIVED"
-                                  ? "bg-slate-100 text-slate-600"
-                                  : "bg-[#FFF0F1] text-[#E52D43]"
-                              }`}
-                            >
-                              {statusMeta.label}
-                            </span>
-                          </div>
-                          <p className="mt-0.5 truncate text-xs text-[#667085]">
-                            {ev.eventDate
-                              ? new Date(ev.eventDate).toLocaleDateString("en-US", {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                })
-                              : "Date not set"}
-                            {ev.venueName ? ` · ${ev.venueName}` : ""}
-                            {` · ${ev._count?.guests || 0} guests · ${ev._count?.rsvps || 0} RSVPs`}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {invUrl && (
-                          <button
-                            type="button"
-                            onClick={() => handleCopyUrl(invUrl, ev.id)}
-                            title="Copy invitation link"
-                            aria-label={`Copy link for ${ev.title}`}
-                            className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#667085] transition hover:border-[#191919] hover:text-[#191919]"
-                          >
-                            {copiedSlug === ev.id ? (
-                              <Check size={14} className="text-emerald-600" />
-                            ) : (
-                              <Copy size={14} />
-                            )}
-                          </button>
-                        )}
-                        {ev.invitation?.isPublished && ev.invitation?.slug && (
-                          <Link
-                            to={`/i/${ev.invitation.slug}`}
-                            target="_blank"
-                            title={t.preview}
-                            aria-label={`Preview ${ev.title}`}
-                            className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#191919]"
-                          >
-                            <Eye size={14} />
-                          </Link>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => openEventWorkspace(ev.id, "invitation")}
-                          className="inline-flex h-8 items-center rounded-lg border border-[#EAECF0] bg-white px-3 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43]"
-                        >
-                          {t.manage}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
             )}
+
+            <div className="flex items-center gap-2 sm:hidden">
+              <button
+                type="button"
+                onClick={() => openEventWorkspace(nextUpcomingEvent.id, "invitation")}
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#E52D43] px-4 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
+              >
+                {t.manage}
+                <ArrowRight size={13} />
+              </button>
+              {nextUpcomingEvent.invitation?.isPublished &&
+                nextUpcomingEvent.invitation?.slug && (
+                  <Link
+                    to={`/i/${nextUpcomingEvent.invitation.slug}`}
+                    target="_blank"
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#EAECF0] bg-white px-4 text-xs font-semibold text-[#191919] transition hover:border-[#191919]"
+                  >
+                    <Eye size={13} />
+                    {t.preview}
+                  </Link>
+                )}
             </div>
-          </section>
+          </div>
+        </section>
+      )}
+
+      {/* 4. Your Celebrations */}
+      <section className="overflow-hidden rounded-xl border border-[#EAECF0] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+        <div className="flex items-center justify-between gap-3 border-b border-[#EAECF0] bg-[#FAFAFB] px-4 py-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="h-4 w-1 shrink-0 rounded-full bg-[#E52D43]" aria-hidden="true" />
+            <h2 className="truncate text-sm font-bold text-[#191919] sm:text-base">
+              {t.celebrations}
+            </h2>
+            <span className="inline-flex shrink-0 items-center rounded-full bg-[#FFF0F1] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#E52D43]">
+              {events.length}
+            </span>
+          </div>
+          {events.length > 0 && (
+            <button
+              type="button"
+              onClick={() => navigateToSection("events")}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#EAECF0] bg-white px-3 py-1.5 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43]"
+            >
+              <span>{isKm ? "មើលទាំងអស់" : "View All"}</span>
+              <ArrowRight size={13} />
+            </button>
+          )}
         </div>
 
-        {/* Secondary Column: Quick Actions + Recent Activity */}
-        <div className="min-w-0 space-y-6 lg:col-span-4">
-          {/* 5. Quick Actions */}
-          <section className="rounded-xl border border-[#EAECF0] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-            <h2 className="text-sm font-bold text-[#191919]">
-              {language === "km" ? "សកម្មភាពរហ័ស" : "Quick Actions"}
-            </h2>
-            <div className="mt-3 space-y-2">
-              {[
-                {
-                  title: language === "km" ? "បង្កើតកម្មវិធីថ្មី" : "Create New Event",
-                  desc:
-                    language === "km" ? "កំណត់ឈ្មោះ កាលបរិច្ឆេទ និងទីតាំង" : "Title, date & venue",
-                  icon: Plus,
-                  onClick: () => setShowCreateEvent(true),
-                },
-                {
-                  title: t.studio,
-                  desc:
-                    language === "km" ? "កែសម្រួលគំរូ និងផ្សព្វផ្សាយ" : "Design & publish invite",
-                  icon: Sparkles,
-                  onClick: () => navigateToSection("invitation-studio"),
-                },
-                {
-                  title: t.guestInvitations,
-                  desc: language === "km" ? "ផ្ញើតំណភ្ជាប់ និង QR កូដ" : "Share links & QR codes",
-                  icon: Send,
-                  onClick: () => navigateToSection("guests"),
-                },
-              ].map(({ title, desc, icon: Icon, onClick }) => (
-                <button
-                  key={title}
-                  type="button"
-                  onClick={onClick}
-                  className="group flex w-full items-center justify-between rounded-xl border border-[#EAECF0] bg-[#FAFAFB] px-3.5 py-3 text-left transition hover:border-[#E52D43]/40 hover:bg-[#FFF0F1]"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-[#E52D43] shadow-2xs ring-1 ring-[#EAECF0]">
-                      <Icon size={16} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-[#191919]">{title}</p>
-                      <p className="truncate text-[11px] text-[#667085]">{desc}</p>
-                    </div>
-                  </div>
-                  <ArrowRight
-                    size={14}
-                    className="shrink-0 text-[#667085] transition group-hover:translate-x-0.5 group-hover:text-[#E52D43]"
-                  />
-                </button>
+        <div>
+          {loading ? (
+            <div className="space-y-2.5 p-4">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="h-14 animate-pulse rounded-xl bg-[#F7F8FA]" />
               ))}
             </div>
-          </section>
-
-          {/* 6. Recent Activity Timeline */}
-          <section className="rounded-xl border border-[#EAECF0] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#191919]">
-                {language === "km" ? "សកម្មភាពថ្មីៗ" : "Recent Activity"}
-              </h2>
-              <span className="rounded-full bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-semibold text-[#667085]">
-                {activityFeed.length}
+          ) : events.length === 0 ? (
+            <div className="p-10 text-center">
+              <span className="mx-auto grid size-12 place-items-center rounded-xl bg-[#FFF0F1] text-[#E52D43]">
+                <Sparkles size={22} />
               </span>
+              <h3 className="mt-3 text-base font-bold text-[#191919]">{t.emptyTitle}</h3>
+              <p className="mx-auto mt-1 max-w-sm text-xs text-[#667085]">{t.emptySub}</p>
+              <button
+                type="button"
+                onClick={() => setShowCreateEvent(true)}
+                className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#E52D43] px-5 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
+              >
+                <Plus size={15} />
+                {t.newEvent}
+              </button>
             </div>
+          ) : (
+            <div className="divide-y divide-[#EAECF0]">
+              {recentEvents.map((ev) => {
+                const invUrl = ev.invitation?.slug
+                  ? `${window.location.origin}/i/${ev.invitation.slug}`
+                  : "";
+                const coverImg = getEventCover(ev);
+                const statusMeta = getStatusMeta(ev.status, t);
 
-            {loading ? (
-              <div className="mt-4 space-y-3">
-                {[1, 2, 3].map((n) => (
-                  <div key={n} className="h-10 animate-pulse rounded-lg bg-[#F7F8FA]" />
-                ))}
-              </div>
-            ) : activityFeed.length === 0 ? (
-              <p className="py-8 text-center text-xs text-[#667085]">
-                {language === "km" ? "មិនទាន់មានសកម្មភាពថ្មីៗទេ។" : "No recent activity yet."}
-              </p>
-            ) : (
-              <div className="relative mt-4 space-y-4">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-2 left-3.5 top-2 w-px bg-[#EAECF0]"
-                />
-                {activityFeed.slice(0, 6).map((item) => {
-                  const Icon = getActivityIcon(item);
-                  return (
-                    <div key={item.id} className="relative flex items-start gap-3">
-                      <span className="relative z-10 grid size-7 shrink-0 place-items-center rounded-full border border-[#EAECF0] bg-white text-[#E52D43]">
-                        <Icon size={12} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-[#191919]">
-                          {item.title}
-                        </p>
-                        <p className="truncate text-[11px] text-[#667085]">{item.subtitle}</p>
-                        <p className="mt-0.5 text-[10px] text-[#9CA3AF]">
-                          {item.createdAt
-                            ? new Date(item.createdAt).toLocaleString("en-US", {
+                return (
+                  <div
+                    key={ev.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition hover:bg-[#FAFAFB] sm:px-5"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      {coverImg ? (
+                        <img
+                          src={coverImg}
+                          alt={ev.title}
+                          loading="lazy"
+                          className="size-11 shrink-0 rounded-lg border border-[#EAECF0] object-cover"
+                        />
+                      ) : (
+                        <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#FFF0F1] font-display text-sm font-bold text-[#E52D43]">
+                          {(ev.hostNames || ev.title || "E").charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h3 className="truncate text-sm font-semibold text-[#191919]">
+                            {ev.title}
+                          </h3>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              ev.status === "PUBLISHED"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : ev.status === "ARCHIVED"
+                                  ? "bg-slate-100 text-slate-600"
+                                  : "bg-[#FFF0F1] text-[#E52D43]"
+                            }`}
+                          >
+                            {statusMeta.label}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-[#667085]">
+                          {ev.eventDate
+                            ? new Date(ev.eventDate).toLocaleDateString("en-US", {
                                 month: "short",
                                 day: "numeric",
-                                hour: "numeric",
-                                minute: "2-digit",
+                                year: "numeric",
                               })
-                            : ""}
+                            : "Date not set"}
+                          {ev.venueName ? ` · ${ev.venueName}` : ""}
+                          {` · ${ev._count?.guests || 0} guests · ${ev._count?.rsvps || 0} RSVPs`}
                         </p>
                       </div>
                     </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {invUrl && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyUrl(invUrl, ev.id)}
+                          title="Copy invitation link"
+                          aria-label={`Copy link for ${ev.title}`}
+                          className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#667085] transition hover:border-[#191919] hover:text-[#191919]"
+                        >
+                          {copiedSlug === ev.id ? (
+                            <Check size={14} className="text-emerald-600" />
+                          ) : (
+                            <Copy size={14} />
+                          )}
+                        </button>
+                      )}
+                      {ev.invitation?.isPublished && ev.invitation?.slug && (
+                        <Link
+                          to={`/i/${ev.invitation.slug}`}
+                          target="_blank"
+                          title={t.preview}
+                          aria-label={`Preview ${ev.title}`}
+                          className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#191919]"
+                        >
+                          <Eye size={14} />
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openEventWorkspace(ev.id, "invitation")}
+                        className="inline-flex h-8 items-center rounded-lg border border-[#EAECF0] bg-white px-3 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43]"
+                      >
+                        {t.manage}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 5. Compact Templates Table */}
+      <section className="overflow-hidden rounded-xl border border-[#EAECF0] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+        <div className="flex items-center justify-between gap-3 border-b border-[#EAECF0] bg-[#FAFAFB] px-4 py-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="h-4 w-1 shrink-0 rounded-full bg-[#E52D43]" aria-hidden="true" />
+            <h2 className="truncate text-sm font-bold text-[#191919] sm:text-base">
+              {isKm ? "គំរូសំបុត្រអញ្ជើញ" : "Invitation Templates"}
+            </h2>
+            <span className="inline-flex shrink-0 items-center rounded-full bg-[#FFF0F1] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#E52D43]">
+              {templates.length}
+            </span>
+          </div>
+          <Link
+            to="/dashboard/templates"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#EAECF0] bg-white px-3 py-1.5 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43]"
+          >
+            <span>{isKm ? "មើលទាំងអស់" : "View All"}</span>
+            <ArrowRight size={13} />
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="space-y-2.5 p-4">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-12 animate-pulse rounded-xl bg-[#F7F8FA]" />
+            ))}
+          </div>
+        ) : featuredTemplates.length === 0 ? (
+          <div className="p-8 text-center">
+            <LayoutTemplate size={22} className="mx-auto text-[#98A2B3]" />
+            <p className="mt-2 text-xs text-[#667085]">
+              {isKm ? "មិនទាន់មានគំរូនៅឡើយទេ។" : "No templates available yet."}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#EAECF0] bg-white text-[11px] font-semibold uppercase tracking-[0.06em] text-[#667085]">
+                  <th className="px-4 py-2.5 sm:px-5">
+                    {isKm ? "គំរូ" : "Template"}
+                  </th>
+                  <th className="px-4 py-2.5">
+                    {isKm ? "ប្រភេទ" : "Category"}
+                  </th>
+                  <th className="px-4 py-2.5">
+                    {isKm ? "តម្លៃ" : "Price"}
+                  </th>
+                  <th className="px-4 py-2.5">
+                    {isKm ? "ស្ថានភាព" : "Access"}
+                  </th>
+                  <th className="px-4 py-2.5 text-right sm:px-5">
+                    {isKm ? "សកម្មភាព" : "Action"}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EAECF0]">
+                {featuredTemplates.map((tpl) => {
+                  const cover = getTplCover(tpl);
+                  const priceVal = tpl.isPremium ? Number(tpl.price || 0) : 0;
+                  const eventTypes = Array.isArray(tpl.eventTypes) ? tpl.eventTypes : [];
+                  const primaryEvent = eventTypes[0];
+                  const categoryLabel = primaryEvent
+                    ? isKm && primaryEvent.nameKm
+                      ? primaryEvent.nameKm
+                      : primaryEvent.nameEn
+                    : tpl.templateCategory?.name || tpl.category || "Design";
+                  const demoRoute = DEMO_ROUTES[tpl.slug];
+
+                  return (
+                    <tr key={tpl.id} className="transition hover:bg-[#FAFAFB]">
+                      <td className="px-4 py-2.5 sm:px-5">
+                        <div className="flex items-center gap-3">
+                          {cover ? (
+                            <img
+                              src={cover}
+                              alt={tpl.name}
+                              loading="lazy"
+                              className="size-10 shrink-0 rounded-lg border border-[#EAECF0] object-cover"
+                            />
+                          ) : (
+                            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#FFF0F1] text-[#E52D43]">
+                              <LayoutTemplate size={16} />
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[#191919]">
+                              {tpl.name}
+                            </p>
+                            {tpl.templateCategory?.name && (
+                              <p className="truncate text-[11px] text-[#667085]">
+                                {tpl.templateCategory.name}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#C6283D]">
+                          <span>{categoryLabel}</span>
+                          {eventTypes.length > 1 && (
+                            <span className="text-[10px] opacity-75">
+                              +{eventTypes.length - 1}
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            priceVal === 0
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-rose-50 text-[#BE123C]"
+                          }`}
+                        >
+                          {priceVal === 0 ? (isKm ? "ឥតគិតថ្លៃ" : "Free") : `$${priceVal}`}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {tpl.isLocked ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+                            <Lock size={12} />
+                            {isKm ? "ជាប់សោ" : "Locked"}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                            <Check size={12} />
+                            {isKm ? "អាចប្រើបាន" : "Available"}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-right sm:px-5">
+                        <div className="inline-flex items-center gap-1.5">
+                          {demoRoute && (
+                            <Link
+                              to={demoRoute}
+                              target="_blank"
+                              title={t.preview}
+                              className="grid size-8 place-items-center rounded-lg border border-[#EAECF0] bg-white text-[#191919] transition hover:border-[#191919]"
+                            >
+                              <Eye size={14} />
+                            </Link>
+                          )}
+                          {tpl.isLocked ? (
+                            <Link
+                              to="/dashboard/templates"
+                              className="inline-flex h-8 items-center rounded-lg border border-[#EAECF0] bg-white px-3 text-xs font-semibold text-[#191919] transition hover:border-[#E52D43] hover:text-[#E52D43]"
+                            >
+                              {isKm ? "មើល" : "View"}
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openCreateEventWithTemplate?.(tpl.id)}
+                              className="inline-flex h-8 items-center rounded-lg bg-[#E52D43] px-3 text-xs font-semibold text-white transition hover:bg-[#C91F35]"
+                            >
+                              {isKm ? "ប្រើគំរូ" : "Use"}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })}
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

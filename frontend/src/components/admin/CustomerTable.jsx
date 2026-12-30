@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import KpiCard from "../ui/KpiCard";
 import { apiRequest } from "../../services/api";
+import { normalizeUsernameInput, validateUsername } from "../../utils/username";
 
 const PAGE_SIZE = 8;
 
@@ -34,10 +35,12 @@ function CustomerTable({ customers, onUpdateCustomer, onToggleStatus, onDeleteCu
     email: "",
     phone: "",
   });
+  const [usernameError, setUsernameError] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
   const openEditModal = (customer) => {
     setEditTarget(customer);
+    setUsernameError("");
     setEditForm({
       fullName: customer.fullName || "",
       username: customer.username || "",
@@ -49,11 +52,32 @@ function CustomerTable({ customers, onUpdateCustomer, onToggleStatus, onDeleteCu
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editTarget) return;
+
+    const normalizedUsername = normalizeUsernameInput(editForm.username);
+    const formatError = validateUsername(normalizedUsername);
+    if (formatError) {
+      setUsernameError(formatError);
+      return;
+    }
+
+    if (
+      normalizedUsername &&
+      customers.some(
+        (c) =>
+          c.id !== editTarget.id &&
+          (c.username || "").toLowerCase() === normalizedUsername.toLowerCase()
+      )
+    ) {
+      setUsernameError("This username is already taken.");
+      return;
+    }
+
+    setUsernameError("");
     setSavingEdit(true);
     try {
       const ok = await onUpdateCustomer?.(editTarget, {
         fullName: editForm.fullName.trim(),
-        username: editForm.username.trim() || null,
+        username: normalizedUsername || null,
         email: editForm.email.trim(),
         phone: editForm.phone.trim() || null,
       });
@@ -82,6 +106,7 @@ function CustomerTable({ customers, onUpdateCustomer, onToggleStatus, onDeleteCu
       if (q) {
         return (
           (c.fullName || "").toLowerCase().includes(q) ||
+          (c.username || "").toLowerCase().includes(q) ||
           (c.email || "").toLowerCase().includes(q) ||
           (c.phone || "").toLowerCase().includes(q)
         );
@@ -605,14 +630,32 @@ function CustomerTable({ customers, onUpdateCustomer, onToggleStatus, onDeleteCu
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-semibold text-[#344054]">Username</label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-[#344054]">Username</label>
+                    {editTarget.username && (
+                      <span className="truncate text-[11px] font-medium text-[#667085]">
+                        Current: @{editTarget.username}
+                      </span>
+                    )}
+                  </div>
                   <input
                     type="text"
                     value={editForm.username}
-                    onChange={(e) => setEditForm((f) => ({ ...f, username: e.target.value }))}
-                    placeholder="Optional"
-                    className="mt-1 h-10 w-full rounded-lg border border-[#EAECF0] px-3.5 text-sm outline-none focus:border-[#E52D43]"
+                    onChange={(e) => {
+                      const next = normalizeUsernameInput(e.target.value);
+                      setEditForm((f) => ({ ...f, username: next }));
+                      if (usernameError) setUsernameError("");
+                    }}
+                    placeholder="e.g. sokha.dara"
+                    className={`mt-1 h-10 w-full rounded-lg border px-3.5 text-sm outline-none ${
+                      usernameError
+                        ? "border-rose-400 focus:border-rose-500"
+                        : "border-[#EAECF0] focus:border-[#E52D43]"
+                    }`}
                   />
+                  {usernameError && (
+                    <p className="mt-1 text-[11px] font-medium text-rose-600">{usernameError}</p>
+                  )}
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-[#344054]">Phone</label>
