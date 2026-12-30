@@ -157,7 +157,7 @@ function AuthShell({
           </motion.div>
 
           <p className="relative z-10 text-[11px] text-[#666B75]">
-            © 2026 Likhit Digital · Simple Way Digital Solution
+            © 2026 Likhit Digital. All rights reserved. Powered by SimpleWay Digital Solutions.
           </p>
         </aside>
 
@@ -249,7 +249,7 @@ function AuthShell({
           </motion.div>
 
           <p className="text-center text-[11px] text-[#666B75] lg:invisible">
-            © 2026 Likhit Digital · Simple Way Digital Solution
+            © 2026 Likhit Digital. All rights reserved. Powered by SimpleWay Digital Solutions.
           </p>
         </main>
       </div>

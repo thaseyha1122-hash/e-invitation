@@ -120,6 +120,11 @@ export function DashboardProvider({ children }) {
   const [error, setError] = useState("");
 
   const [showCreateEvent, setShowCreateEvent] = useState(false);
+  const [preselectedTemplateId, setPreselectedTemplateId] = useState("");
+  const openCreateEventWithTemplate = (templateId = "") => {
+    setPreselectedTemplateId(templateId ? String(templateId) : "");
+    setShowCreateEvent(true);
+  };
   const [deleteConfirmEvent, setDeleteConfirmEvent] = useState(null);
   const [newEvent, setNewEvent] = useState({
     eventTypeId: "",
@@ -673,6 +678,7 @@ export function DashboardProvider({ children }) {
       setEvents((prev) => [createdEvent, ...prev]);
       openEventWorkspace(createdEvent.id, "invitation");
       setShowCreateEvent(false);
+      setPreselectedTemplateId("");
       showToast("Event created! Invitation Studio is ready.");
     } catch (err) {
       setError(err.message);
@@ -1044,6 +1050,9 @@ export function DashboardProvider({ children }) {
     setError,
     showCreateEvent,
     setShowCreateEvent,
+    preselectedTemplateId,
+    setPreselectedTemplateId,
+    openCreateEventWithTemplate,
     deleteConfirmEvent,
     setDeleteConfirmEvent,
     newEvent,

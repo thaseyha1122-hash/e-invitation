@@ -100,6 +100,10 @@ function RegisterPage() {
   const [searchParams] = useSearchParams();
   const t = copy[language] || copy.en;
 
+  const templateParam = searchParams.get("template") || "";
+  const postAuthTarget = templateParam
+    ? `/dashboard/events?template=${encodeURIComponent(templateParam)}`
+    : "/dashboard";
   const [step, setStep] = useState(() => (searchParams.get("verify") ? "otp" : "form"));
   const [pendingEmail, setPendingEmail] = useState(() => searchParams.get("verify") || "");
   const [otpDigits, setOtpDigits] = useState(["", "", "", "", "", ""]);
@@ -152,7 +156,7 @@ function RegisterPage() {
         setStep("otp");
         setTimeout(() => otpRefs.current[0]?.focus(), 80);
       } else {
-        navigate("/dashboard");
+        navigate(postAuthTarget);
       }
     } catch (err) {
       setError(err.message || "Registration failed");
@@ -209,7 +213,7 @@ function RegisterPage() {
     setSubmitting(true);
     try {
       await verifyOtp({ email: pendingEmail, code });
-      navigate("/dashboard");
+      navigate(postAuthTarget);
     } catch (err) {
       setError(err.message || "Invalid verification code");
     } finally {

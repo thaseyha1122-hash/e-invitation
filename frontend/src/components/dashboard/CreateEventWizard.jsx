@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Heart,
   Home,
+  Lock,
   PartyPopper,
   Sparkles,
   X,
@@ -76,6 +77,7 @@ function CategoryImage({ category }) {
 function CreateEventWizard({
   open,
   onClose,
+  initialTemplateId = "",
   eventTypes = [],
   templates = [],
   onSubmit,
@@ -90,39 +92,67 @@ function CreateEventWizard({
 
   useEffect(() => {
     if (!open) return;
-    setStep(1);
     setShowAllTemplates(true);
     setEventName("");
     setEventNameError("");
+
+    const matchedTpl = initialTemplateId
+      ? templates.find((t) => t.id === initialTemplateId || t.slug === initialTemplateId)
+      : null;
+
+    if (matchedTpl && !matchedTpl.isLocked) {
+      const assignedEventId = matchedTpl.eventTypes?.[0]?.id;
+      const matchingType =
+        (assignedEventId && eventTypes.find((et) => et.id === assignedEventId)) ||
+        eventTypes.find((et) =>
+          (et.recommendedTemplates || []).some((rt) => rt.id === matchedTpl.id)
+        ) ||
+        eventTypes[0];
+      setEventTypeId(matchingType?.id || "");
+      setTemplateId(matchedTpl.id);
+      setStep(1);
+      return;
+    }
+
+    setStep(1);
     const defaultType = eventTypes[0];
-    const defaultTpl = defaultType?.recommendedTemplates?.[0] || templates[0] || null;
+    const unlockedTemplates = templates.filter((t) => !t.isLocked);
+    const recUnlocked = (defaultType?.recommendedTemplates || []).filter((t) => !t.isLocked);
+    const defaultTpl = recUnlocked[0] || unlockedTemplates[0] || templates[0] || null;
     setEventTypeId(defaultType?.id || "");
     setTemplateId(defaultTpl?.id || "");
-  }, [open, eventTypes, templates]);
+  }, [open, initialTemplateId, eventTypes, templates]);
 
   const selectedCategory = useMemo(
     () => eventTypes.find((et) => et.id === eventTypeId) || eventTypes[0] || null,
     [eventTypes, eventTypeId]
   );
 
-  const recommendedTemplates = useMemo(() => {
-    const rec = selectedCategory?.recommendedTemplates || [];
-    return rec.length > 0 ? rec : templates;
-  }, [selectedCategory, templates]);
+  const usableTemplates = useMemo(
+    () => templates.filter((t) => !t.isLocked),
+    [templates]
+  );
 
-  const displayedTemplates = showAllTemplates ? templates : recommendedTemplates;
+  const recommendedTemplates = useMemo(() => {
+    const rec = (selectedCategory?.recommendedTemplates || []).filter((t) => !t.isLocked);
+    return rec.length > 0 ? rec : usableTemplates;
+  }, [selectedCategory, usableTemplates]);
+
+  const displayedTemplates = showAllTemplates ? usableTemplates : recommendedTemplates;
 
   const selectedTemplate = useMemo(
-    () => templates.find((t) => t.id === templateId) || displayedTemplates[0] || null,
-    [templates, templateId, displayedTemplates]
+    () => usableTemplates.find((t) => t.id === templateId) || displayedTemplates[0] || null,
+    [usableTemplates, templateId, displayedTemplates]
   );
 
   if (!open) return null;
 
   const handleSelectCategory = (category) => {
     setEventTypeId(category.id);
-    const recTpl = category.recommendedTemplates?.[0] || templates[0];
-    if (recTpl?.id) setTemplateId(recTpl.id);
+    if (!initialTemplateId) {
+      const recTpl = category.recommendedTemplates?.[0] || templates[0];
+      if (recTpl?.id) setTemplateId(recTpl.id);
+    }
   };
 
   const handleFinalSubmit = async () => {
@@ -333,25 +363,37 @@ function CreateEventWizard({
               <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
                 {displayedTemplates.map((tpl) => {
                   const active = (templateId || selectedTemplate?.id) === tpl.id;
+                  const isLocked = Boolean(tpl.isLocked);
                   const sampleCover = tpl.coverImageUrl || getTemplateSampleMedia(tpl.slug).cover;
                   const demoRoute = DEMO_ROUTES[tpl.slug];
                   const priceLabel = tpl.isPremium ? `$${Number(tpl.price || 0)}` : "Free";
                   return (
                     <div
                       key={tpl.id}
-                      onClick={() => setTemplateId(tpl.id)}
+                      onClick={() => {
+                        if (isLocked) {
+                          setEventNameError(
+                            "This premium template requires a package upgrade or individual purchase."
+                          );
+                          return;
+                        }
+                        setTemplateId(tpl.id);
+                      }}
                       role="button"
-                      tabIndex={0}
+                      tabIndex={isLocked ? -1 : 0}
                       onKeyDown={(e) => {
+                        if (isLocked) return;
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
                           setTemplateId(tpl.id);
                         }
                       }}
-                      className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border p-2.5 text-left transition-all duration-200 ${
-                        active
-                          ? "border-[#E52D43] bg-[#FFF0F1]/30 shadow-[0_4px_16px_rgba(229,45,67,0.12)] ring-2 ring-[#E52D43]/20"
-                          : "border-[#EAECF0] bg-white hover:-translate-y-0.5 hover:border-[#D0D5DD] hover:shadow-[0_6px_18px_rgba(16,24,40,0.06)]"
+                      className={`group flex flex-col overflow-hidden rounded-xl border p-2.5 text-left transition-all duration-200 ${
+                        isLocked
+                          ? "cursor-not-allowed border-[#EAECF0] bg-[#FAFAFB] opacity-75"
+                          : active
+                            ? "cursor-pointer border-[#E52D43] bg-[#FFF0F1]/30 shadow-[0_4px_16px_rgba(229,45,67,0.12)] ring-2 ring-[#E52D43]/20"
+                            : "cursor-pointer border-[#EAECF0] bg-white hover:-translate-y-0.5 hover:border-[#D0D5DD] hover:shadow-[0_6px_18px_rgba(16,24,40,0.06)]"
                       }`}
                     >
                       <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg bg-[#191919]">
@@ -366,18 +408,23 @@ function CreateEventWizard({
                         <span
                           className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow-xs ${
                             tpl.isPremium
-                              ? "bg-[#191919]/90 text-white"
-                              : "bg-[#E52D43] text-white"
+                              ? "bg-[#BE123C] text-white"
+                              : "bg-[#047857] text-white"
                           }`}
                         >
                           {priceLabel}
                         </span>
 
-                        {active && (
+                        {isLocked ? (
+                          <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#191919]/90 px-2 py-0.5 text-[10px] font-bold text-amber-300 shadow-sm">
+                            <Lock size={10} />
+                            Locked
+                          </span>
+                        ) : active ? (
                           <span className="absolute right-2.5 top-2.5 grid size-6 place-items-center rounded-full bg-[#E52D43] text-white shadow-sm">
                             <Check size={13} strokeWidth={2.75} />
                           </span>
-                        )}
+                        ) : null}
                       </div>
 
                       <div className="flex flex-1 flex-col px-0.5 pt-3">

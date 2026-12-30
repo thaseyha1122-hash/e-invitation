@@ -4,6 +4,7 @@ import {
   Globe,
   CalendarDays,
   CreditCard,
+  Crown,
   ExternalLink,
   Gift,
   LayoutDashboard,
@@ -53,6 +54,9 @@ function DashboardLayout() {
     setError,
     showCreateEvent,
     setShowCreateEvent,
+    preselectedTemplateId,
+    setPreselectedTemplateId,
+    openCreateEventWithTemplate,
     handleCreateEvent,
     deleteConfirmEvent,
     setDeleteConfirmEvent,
@@ -82,6 +86,14 @@ function DashboardLayout() {
       document.removeEventListener("touchstart", handleClickOutside);
     };
   }, [profileMenuOpen]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tplId = params.get("template");
+    if (tplId) {
+      openCreateEventWithTemplate(tplId);
+    }
+  }, [location.search]);
 
   const activeSection = getActiveSection(location.pathname);
   const isFullScreenStudio = activeSection === "invitation-studio";
@@ -534,13 +546,13 @@ function DashboardLayout() {
                 </button>
 
                 {profileMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-[#EAECF0] bg-white p-2 shadow-2xl">
+                  <div className="absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl border border-[#EAECF0] bg-white p-2 shadow-2xl">
                     {/* User summary */}
                     <div className="flex items-center gap-2.5 border-b border-[#EAECF0] px-2.5 pb-2.5 pt-1.5">
                       <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#E52D43] text-sm font-bold text-white">
                         {userInitial}
                       </span>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-bold text-[#191919]">
                           {user?.fullName || "Account"}
                         </p>
@@ -549,6 +561,79 @@ function DashboardLayout() {
                         </p>
                       </div>
                     </div>
+
+                    {/* Current Subscription / Plan */}
+                    {(() => {
+                      const sub = user?.subscription;
+                      const isFree = !sub || sub.isFree;
+                      const planLabel =
+                        sub?.planSlug === "free" || !sub
+                          ? language === "km"
+                            ? "គម្រោងឥតគិតថ្លៃ"
+                            : "Free Plan"
+                          : sub.planSlug === "custom"
+                            ? language === "km"
+                              ? "សិទ្ធិផ្ទាល់ខ្លួន"
+                              : "Custom Access"
+                            : sub.planName;
+
+                      return (
+                        <Link
+                          to="/#pricing"
+                          onClick={() => setProfileMenuOpen(false)}
+                          className={`mt-1.5 flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 transition ${
+                            isFree
+                              ? "border-[#EAECF0] bg-[#FAFAFB] hover:border-[#C6283D]/40 hover:bg-[#FFF5F6]"
+                              : "border-[#C6283D]/25 bg-[#FFF5F6] hover:border-[#C6283D]/50"
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span
+                              className={`grid size-7 shrink-0 place-items-center rounded-lg ${
+                                isFree ? "bg-[#EAECF0] text-[#475467]" : "bg-[#C6283D] text-white"
+                              }`}
+                            >
+                              <Crown size={14} />
+                            </span>
+                            <div className="min-w-0">
+                              <p
+                                className={`font-medium text-[#667085] ${
+                                  language === "km" ? "text-[11.5px]" : "text-[10.5px] uppercase tracking-wider"
+                                }`}
+                              >
+                                {language === "km" ? "កញ្ចប់បច្ចុប្បន្ន" : "Subscription"}
+                              </p>
+                              <p
+                                className={`truncate font-bold ${
+                                  isFree ? "text-[#191919]" : "text-[#C6283D]"
+                                } ${language === "km" ? "text-[13px]" : "text-[12.5px]"}`}
+                              >
+                                {planLabel}
+                              </p>
+                            </div>
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                              isFree
+                                ? "bg-[#C6283D] text-white"
+                                : "bg-white text-[#C6283D] ring-1 ring-[#C6283D]/25"
+                            }`}
+                          >
+                            {isFree
+                              ? language === "km"
+                                ? "ដំឡើង"
+                                : "Upgrade"
+                              : sub?.unlockedTemplateCount > 0
+                                ? language === "km"
+                                  ? `${sub.unlockedTemplateCount} គំរូ`
+                                  : `${sub.unlockedTemplateCount}`
+                                : language === "km"
+                                  ? "សកម្ម"
+                                  : "Active"}
+                          </span>
+                        </Link>
+                      );
+                    })()}
 
                     {/* View Profile */}
                     <button
@@ -636,7 +721,11 @@ function DashboardLayout() {
       {/* 6-Step Create Event Wizard */}
       <CreateEventWizard
         open={showCreateEvent}
-        onClose={() => setShowCreateEvent(false)}
+        onClose={() => {
+          setShowCreateEvent(false);
+          setPreselectedTemplateId("");
+        }}
+        initialTemplateId={preselectedTemplateId}
         eventTypes={eventTypes}
         templates={templates}
         language={language}

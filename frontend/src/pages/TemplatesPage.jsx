@@ -816,15 +816,49 @@ function TemplatesPage() {
 
                 {/* Body */}
                 <div className="flex flex-1 flex-col pt-3.5">
-                  <p
-                    className={`truncate font-semibold text-[var(--color-primary)] ${
-                      isKm
-                        ? "text-[13.5px] leading-relaxed"
-                        : "text-[10px] uppercase tracking-[0.12em] sm:text-[11px]"
-                    }`}
-                  >
-                    {tpl.category}
-                  </p>
+                  {Array.isArray(tpl.eventTypes) && tpl.eventTypes.length > 0 ? (
+                    <div className="flex min-w-0 items-center gap-1">
+                      {(() => {
+                        const ordered =
+                          selectedCategory === "all"
+                            ? tpl.eventTypes
+                            : [
+                                ...tpl.eventTypes.filter((et) => et.id === selectedCategory),
+                                ...tpl.eventTypes.filter((et) => et.id !== selectedCategory),
+                              ];
+                        const first = ordered[0];
+                        const isMatch = selectedCategory !== "all" && first.id === selectedCategory;
+                        return (
+                          <>
+                            <span
+                              className={`min-w-0 truncate rounded-full px-2 py-0.5 font-semibold ${
+                                isMatch
+                                  ? "bg-[#C6283D] text-white"
+                                  : "bg-[#FFF0F1] text-[var(--color-primary)]"
+                              } ${isKm ? "text-[12px]" : "text-[10px] uppercase tracking-[0.06em]"}`}
+                            >
+                              {isKm && first.nameKm ? first.nameKm : first.nameEn}
+                            </span>
+                            {ordered.length > 1 && (
+                              <span className="shrink-0 rounded-full bg-[#334155] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                +{ordered.length - 1}
+                              </span>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </div>
+                  ) : (
+                    <p
+                      className={`truncate font-semibold text-[var(--color-primary)] ${
+                        isKm
+                          ? "text-[13.5px] leading-relaxed"
+                          : "text-[10px] uppercase tracking-[0.12em] sm:text-[11px]"
+                      }`}
+                    >
+                      {tpl.category}
+                    </p>
+                  )}
                   <h2
                     className={`mt-0.5 truncate font-bold text-[var(--color-text)] sm:mt-1 ${
                       isKm ? "text-[15px] leading-snug sm:text-[17px]" : "text-[13px] sm:text-[17px]"
@@ -1039,15 +1073,44 @@ function TemplatesPage() {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-center gap-2 text-center text-white">
-              <p className="text-sm font-bold sm:text-base">{lightboxTemplate.name}</p>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                  lightboxTemplate.isFree ? "bg-[#047857] text-white" : "bg-[#BE123C] text-white"
-                }`}
-              >
-                {lightboxTemplate.priceLabel}
-              </span>
+            <div className="flex flex-col items-center gap-2 text-center text-white">
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <p className="text-sm font-bold sm:text-base">{lightboxTemplate.name}</p>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                    lightboxTemplate.isFree ? "bg-[#047857] text-white" : "bg-[#BE123C] text-white"
+                  }`}
+                >
+                  {lightboxTemplate.priceLabel}
+                </span>
+              </div>
+              {Array.isArray(lightboxTemplate.eventTypes) && lightboxTemplate.eventTypes.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  <span className={`text-white/70 ${isKm ? "text-[12.5px]" : "text-xs"}`}>
+                    {isKm ? "ប្រើបានសម្រាប់៖" : "Available for:"}
+                  </span>
+                  {lightboxTemplate.eventTypes.map((et, idx) => {
+                    const colors = [
+                      "bg-[#BE123C]",
+                      "bg-[#047857]",
+                      "bg-[#1D4ED8]",
+                      "bg-[#7E22CE]",
+                      "bg-[#C2410C]",
+                      "bg-[#334155]",
+                    ];
+                    return (
+                      <span
+                        key={et.id}
+                        className={`rounded-full px-2.5 py-0.5 font-semibold text-white shadow-sm ${
+                          colors[idx % colors.length]
+                        } ${isKm ? "text-[12.5px]" : "text-xs"}`}
+                      >
+                        {isKm && et.nameKm ? et.nameKm : et.nameEn}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </div>

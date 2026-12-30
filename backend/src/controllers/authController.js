@@ -8,6 +8,8 @@ import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { logActivity } from "../utils/activityLog.js";
 import { sendVerificationOtpEmail } from "../utils/mailer.js";
+import { getAllPricingPackages } from "../utils/pricingPackages.js";
+import { getCustomerAllowedTemplateSet } from "../utils/templateAccess.js";
 
 const OTP_TTL_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
@@ -532,9 +534,60 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 export const getMe = asyncHandler(async (req, res) => {
+  let subscription = {
+    planName: "Free Plan",
+    planSlug: "free",
+    isFree: true,
+    packageSlugs: [],
+    unlockedTemplateCount: 0,
+  };
+
+  if (req.user.role === "ADMIN") {
+    subscription = {
+      planName: "Admin",
+      planSlug: "admin",
+      isFree: false,
+      packageSlugs: [],
+      unlockedTemplateCount: null,
+    };
+  } else {
+    try {
+      const [{ packageSlugs, allowedSet }, allPackages] = await Promise.all([
+        getCustomerAllowedTemplateSet(req.user.id),
+        getAllPricingPackages(),
+      ]);
+
+      const matchedPackages = packageSlugs
+        .map((slug) => allPackages.find((p) => p.slug === slug && p.status !== "ARCHIVED"))
+        .filter(Boolean)
+        .sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+
+      if (matchedPackages.length > 0) {
+        const best = matchedPackages[0];
+        subscription = {
+          planName: best.name,
+          planSlug: best.slug,
+          isFree: false,
+          packageSlugs,
+          unlockedTemplateCount: allowedSet.size,
+        };
+      } else if (allowedSet.size > 0) {
+        subscription = {
+          planName: "Custom Access",
+          planSlug: "custom",
+          isFree: false,
+          packageSlugs: [],
+          unlockedTemplateCount: allowedSet.size,
+        };
+      }
+    } catch {
+      // Keep default free subscription fallback if entitlement lookup fails
+    }
+  }
+
   res.json({
     success: true,
-    data: { user: req.user },
+    data: { user: { ...req.user, subscription } },
   });
 });
 

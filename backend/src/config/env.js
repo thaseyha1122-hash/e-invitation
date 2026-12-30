@@ -58,6 +58,17 @@ const env = {
     botUsername: process.env.TELEGRAM_BOT_USERNAME || "",
     authMaxAgeSeconds: Number(process.env.TELEGRAM_AUTH_MAX_AGE_SECONDS) || 86400,
   },
+  bakong: {
+    baseUrl: (process.env.BAKONG_API_BASE_URL || "https://api-bakong.nbc.gov.kh").replace(/\/+$/, ""),
+    apiToken: process.env.BAKONG_API_TOKEN || "",
+    accountId: process.env.BAKONG_ACCOUNT_ID || "",
+    merchantName: process.env.BAKONG_MERCHANT_NAME || "Likhit Digital",
+    merchantCity: process.env.BAKONG_MERCHANT_CITY || "Phnom Penh",
+    currency: (process.env.BAKONG_CURRENCY || "USD").toUpperCase() === "KHR" ? "KHR" : "USD",
+    environment: (process.env.BAKONG_ENVIRONMENT || "sandbox").toLowerCase(),
+    qrTtlMinutes: Math.max(5, Math.min(60, Number(process.env.BAKONG_QR_TTL_MINUTES) || 15)),
+    webhookSecret: process.env.BAKONG_WEBHOOK_SECRET || "",
+  },
 };
 
 if (!process.env.DATABASE_URL && !process.env.DB_PASSWORD && env.nodeEnv === "production") {

@@ -3,7 +3,10 @@ import prisma from "../config/prisma.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { logActivity } from "../utils/activityLog.js";
-import { getCustomerAssignedTemplateIds } from "../utils/templateAccess.js";
+import {
+  canUserAccessTemplate,
+  getCustomerAllowedTemplateSet,
+} from "../utils/templateAccess.js";
 import { assertEventAccess, slugify } from "../utils/ownership.js";
 
 function buildTemplateSnapshot(template) {
@@ -190,10 +193,13 @@ export const upsertInvitation = asyncHandler(async (req, res) => {
   });
 
   const switchingTemplate = !existing || existing.templateId !== template.id;
-  if (switchingTemplate && req.user.role !== "ADMIN" && (!template.isPublished || template.isArchived)) {
-    const assignedIds = await getCustomerAssignedTemplateIds(req.user.id);
-    if (!assignedIds.includes(template.id)) {
-      throw new ApiError(403, "You do not have access to this template");
+  if (switchingTemplate && req.user.role !== "ADMIN") {
+    const { allowedSet } = await getCustomerAllowedTemplateSet(req.user.id);
+    if (!canUserAccessTemplate(req.user, template, allowedSet)) {
+      throw new ApiError(
+        403,
+        "This template requires a package upgrade or individual purchase. Please upgrade to unlock it."
+      );
     }
   }
 

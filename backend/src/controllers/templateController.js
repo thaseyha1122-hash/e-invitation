@@ -9,7 +9,10 @@ import asyncHandler from "../utils/asyncHandler.js";
 import { logActivity } from "../utils/activityLog.js";
 import { getCached, invalidateCachePrefix, setCached } from "../utils/cache.js";
 import { slugify } from "../utils/ownership.js";
-import { getCustomerAssignedTemplateIds } from "../utils/templateAccess.js";
+import {
+  canUserAccessTemplate,
+  getCustomerAllowedTemplateSet,
+} from "../utils/templateAccess.js";
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const ALLOWED_AUDIO_TYPES = new Set([
@@ -98,7 +101,17 @@ export const listTemplates = asyncHandler(async (req, res) => {
 });
 
 export const listMyAccessibleTemplates = asyncHandler(async (req, res) => {
-  const assignedIds = await getCustomerAssignedTemplateIds(req.user.id);
+  const allEligible = await prisma.template.findMany({
+    where: { isActive: true, isArchived: false },
+    select: { id: true, isPublished: true, isArchived: true, isActive: true },
+  });
+
+  const { assignedIds, allowedSet } = await getCustomerAllowedTemplateSet(
+    req.user.id,
+    allEligible
+  );
+  const assignedSet = new Set(assignedIds);
+  const extraIds = Array.from(allowedSet);
 
   const templates = await prisma.template.findMany({
     where: {
@@ -106,7 +119,7 @@ export const listMyAccessibleTemplates = asyncHandler(async (req, res) => {
       isArchived: false,
       OR: [
         { isPublished: true },
-        ...(assignedIds.length > 0 ? [{ id: { in: assignedIds } }] : []),
+        ...(extraIds.length > 0 ? [{ id: { in: extraIds } }] : []),
       ],
     },
     include: {
@@ -117,11 +130,15 @@ export const listMyAccessibleTemplates = asyncHandler(async (req, res) => {
     orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
   });
 
-  const assignedSet = new Set(assignedIds);
-  const annotated = templates.map((tpl) => ({
-    ...tpl,
-    isAssignedToMe: assignedSet.has(tpl.id),
-  }));
+  const annotated = templates.map((tpl) => {
+    const hasAccess = canUserAccessTemplate(req.user, tpl, allowedSet);
+    return {
+      ...tpl,
+      isAssignedToMe: assignedSet.has(tpl.id),
+      hasAccess,
+      isLocked: !hasAccess,
+    };
+  });
 
   res.json({ success: true, data: annotated });
 });

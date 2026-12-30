@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Crown,
   LayoutTemplate,
+  Lock,
   Search,
   Sparkles,
   X,
@@ -12,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import FilterSelect from "../../components/ui/FilterSelect";
 import KpiCard from "../../components/ui/KpiCard";
+import KhqrCheckoutModal from "../../components/payments/KhqrCheckoutModal";
 import { useDashboard } from "../../contexts/DashboardContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { getTemplateSampleMedia } from "../../utils/templateSampleMedia";
@@ -49,7 +51,12 @@ function getTplCover(tpl) {
 }
 
 function TemplatesCatalogPage() {
-  const { templates = [], eventTypes = [], setShowCreateEvent } = useDashboard();
+  const {
+    templates = [],
+    eventTypes = [],
+    setShowCreateEvent,
+    openCreateEventWithTemplate,
+  } = useDashboard();
   const { language } = useLanguage();
   const isKm = language === "km";
 
@@ -58,6 +65,7 @@ function TemplatesCatalogPage() {
   const [tierFilter, setTierFilter] = useState("all");
   const [sortBy, setSortBy] = useState("popular");
   const [lightboxTpl, setLightboxTpl] = useState(null);
+  const [checkoutItem, setCheckoutItem] = useState(null);
 
   useEffect(() => {
     if (!lightboxTpl) return undefined;
@@ -99,7 +107,8 @@ function TemplatesCatalogPage() {
   const stats = useMemo(() => {
     const free = normalizedTemplates.filter((t) => t.isFree).length;
     const premium = normalizedTemplates.length - free;
-    return { total: normalizedTemplates.length, free, premium };
+    const owned = normalizedTemplates.filter((t) => !t.isLocked).length;
+    return { total: normalizedTemplates.length, free, premium, owned };
   }, [normalizedTemplates]);
 
   const categoryCounts = useMemo(() => {
@@ -125,6 +134,7 @@ function TemplatesCatalogPage() {
     const list = normalizedTemplates.filter((tpl) => {
       if (tierFilter === "free" && !tpl.isFree) return false;
       if (tierFilter === "premium" && tpl.isFree) return false;
+      if (tierFilter === "owned" && tpl.isLocked) return false;
       if (selectedCategory !== "all") {
         const hit = tpl.eventTypes.some((item) => item.id === selectedCategory);
         if (!hit) return false;
@@ -276,26 +286,36 @@ function TemplatesCatalogPage() {
         {/* Tier & Sort Row */}
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div
-            className={`grid w-full grid-cols-3 rounded-xl border border-[#EAECF0] bg-[#FAFAFB] p-1 font-semibold sm:inline-flex sm:w-auto ${
+            className={`grid w-full grid-cols-2 rounded-xl border border-[#EAECF0] bg-[#FAFAFB] p-1 font-semibold sm:inline-flex sm:w-auto ${
               isKm ? "text-[13.5px]" : "text-xs"
             }`}
           >
             {[
-              { id: "all", label: isKm ? "ទាំងអស់" : "All" },
-              { id: "free", label: isKm ? "ឥតគិតថ្លៃ" : "Free" },
-              { id: "premium", label: isKm ? "ពិសេស" : "Premium" },
+              { id: "all", label: isKm ? "ទាំងអស់" : "All", count: stats.total },
+              { id: "owned", label: isKm ? "គំរូរបស់ខ្ញុំ" : "My Templates", count: stats.owned },
+              { id: "free", label: isKm ? "ឥតគិតថ្លៃ" : "Free", count: stats.free },
+              { id: "premium", label: isKm ? "ពិសេស" : "Premium", count: stats.premium },
             ].map((tier) => (
               <button
                 key={tier.id}
                 type="button"
                 onClick={() => setTierFilter(tier.id)}
-                className={`rounded-lg px-3 py-1.5 text-center transition ${
+                className={`inline-flex items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-center transition ${
                   tierFilter === tier.id
                     ? "bg-[#E52D43] text-white shadow-xs"
                     : "text-[#667085] hover:text-[#191919]"
                 }`}
               >
-                {tier.label}
+                <span>{tier.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums ${
+                    tierFilter === tier.id
+                      ? "bg-white/25 text-white"
+                      : "bg-[#EAECF0] text-[#475467]"
+                  }`}
+                >
+                  {tier.count}
+                </span>
               </button>
             ))}
           </div>
@@ -378,16 +398,56 @@ function TemplatesCatalogPage() {
                   >
                     {tpl.priceLabel}
                   </span>
+                  {tpl.isLocked && (
+                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#191919]/85 px-2 py-0.5 text-[10px] font-bold text-amber-300 shadow-sm">
+                      <Lock size={10} />
+                      {isKm ? "ជាប់សោ" : "Locked"}
+                    </span>
+                  )}
                 </button>
 
                 <div className="flex flex-1 flex-col pt-2.5">
-                  <p
-                    className={`truncate font-semibold text-[#E52D43] ${
-                      isKm ? "text-[13px] leading-relaxed" : "text-[10px] uppercase tracking-[0.1em]"
-                    }`}
-                  >
-                    {tpl.categoryLabel}
-                  </p>
+                  {tpl.eventTypes.length > 0 ? (
+                    <div className="flex min-w-0 items-center gap-1">
+                      {(() => {
+                        const ordered =
+                          selectedCategory === "all"
+                            ? tpl.eventTypes
+                            : [
+                                ...tpl.eventTypes.filter((et) => et.id === selectedCategory),
+                                ...tpl.eventTypes.filter((et) => et.id !== selectedCategory),
+                              ];
+                        const first = ordered[0];
+                        const isMatch = selectedCategory !== "all" && first.id === selectedCategory;
+                        return (
+                          <>
+                            <span
+                              className={`min-w-0 truncate rounded-full px-2 py-0.5 font-semibold ${
+                                isMatch
+                                  ? "bg-[#C6283D] text-white"
+                                  : "bg-[#FFF0F1] text-[#C6283D]"
+                              } ${isKm ? "text-[12px]" : "text-[10px]"}`}
+                            >
+                              {isKm && first.nameKm ? first.nameKm : first.nameEn}
+                            </span>
+                            {ordered.length > 1 && (
+                              <span className="shrink-0 rounded-full bg-[#334155] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                +{ordered.length - 1}
+                              </span>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </div>
+                  ) : (
+                    <p
+                      className={`truncate font-semibold text-[#E52D43] ${
+                        isKm ? "text-[13px] leading-relaxed" : "text-[10px] uppercase tracking-[0.1em]"
+                      }`}
+                    >
+                      {tpl.categoryLabel}
+                    </p>
+                  )}
                   <h2
                     className={`mt-0.5 truncate font-bold text-[#191919] ${
                       isKm ? "text-[15px] leading-snug" : "text-sm sm:text-[15px]"
@@ -416,16 +476,37 @@ function TemplatesCatalogPage() {
                         <ArrowUpRight size={12} />
                       </Link>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => setShowCreateEvent(true)}
-                      className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-lg bg-[#E52D43] px-2 font-semibold text-white transition hover:bg-[#C91F35] ${
-                        isKm ? "text-[13px]" : "text-[11px]"
-                      }`}
-                    >
-                      <span>{isKm ? "ប្រើគំរូ" : "Use"}</span>
-                      <ArrowRight size={12} />
-                    </button>
+                    {tpl.isLocked ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCheckoutItem({
+                            type: "TEMPLATE",
+                            templateId: tpl.id,
+                            slug: tpl.slug,
+                            name: tpl.name,
+                            price: tpl.priceVal,
+                          })
+                        }
+                        className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-lg bg-[#C6283D] px-2 font-semibold text-white shadow-xs transition hover:bg-[#A81E31] ${
+                          isKm ? "text-[13px]" : "text-[11px]"
+                        }`}
+                      >
+                        <Lock size={12} />
+                        <span>{isKm ? `ទិញ $${tpl.priceVal}` : `Buy $${tpl.priceVal}`}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openCreateEventWithTemplate(tpl.id)}
+                        className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-lg bg-[#E52D43] px-2 font-semibold text-white transition hover:bg-[#C91F35] ${
+                          isKm ? "text-[13px]" : "text-[11px]"
+                        }`}
+                      >
+                        <span>{isKm ? "ប្រើគំរូ" : "Use"}</span>
+                        <ArrowRight size={12} />
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>
@@ -462,19 +543,53 @@ function TemplatesCatalogPage() {
                 className="max-h-[80vh] w-auto max-w-full rounded-xl object-contain shadow-2xl"
               />
             )}
-            <div className="flex flex-wrap items-center justify-center gap-2 text-white">
-              <p className="text-sm font-bold sm:text-base">{lightboxTpl.name}</p>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                  lightboxTpl.isFree ? "bg-[#047857]" : "bg-[#BE123C]"
-                }`}
-              >
-                {lightboxTpl.priceLabel}
-              </span>
+            <div className="flex flex-col items-center gap-2 text-center text-white">
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <p className="text-sm font-bold sm:text-base">{lightboxTpl.name}</p>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                    lightboxTpl.isFree ? "bg-[#047857]" : "bg-[#BE123C]"
+                  }`}
+                >
+                  {lightboxTpl.priceLabel}
+                </span>
+              </div>
+              {lightboxTpl.eventTypes?.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  <span className={`text-white/70 ${isKm ? "text-[12.5px]" : "text-xs"}`}>
+                    {isKm ? "ប្រើបានសម្រាប់៖" : "Available for:"}
+                  </span>
+                  {lightboxTpl.eventTypes.map((et, idx) => {
+                    const colors = [
+                      "bg-[#BE123C]",
+                      "bg-[#047857]",
+                      "bg-[#1D4ED8]",
+                      "bg-[#7E22CE]",
+                      "bg-[#C2410C]",
+                      "bg-[#334155]",
+                    ];
+                    return (
+                      <span
+                        key={et.id}
+                        className={`rounded-full px-2.5 py-0.5 font-semibold text-white shadow-sm ${
+                          colors[idx % colors.length]
+                        } ${isKm ? "text-[12.5px]" : "text-xs"}`}
+                      >
+                        {isKm && et.nameKm ? et.nameKm : et.nameEn}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
+      <KhqrCheckoutModal
+        open={Boolean(checkoutItem)}
+        onClose={() => setCheckoutItem(null)}
+        item={checkoutItem}
+      />
     </div>
   );
 }

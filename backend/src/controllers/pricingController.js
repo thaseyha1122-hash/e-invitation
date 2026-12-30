@@ -40,7 +40,7 @@ function enrichPackage(pkg, allPackages, templates) {
 }
 
 export const listPublicPricingPackages = asyncHandler(async (req, res) => {
-  const cacheKey = "public_pricing_packages";
+  const cacheKey = "public_pricing_packages_v2";
   const cached = getCached(cacheKey);
   res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
   if (cached !== undefined) {
@@ -51,22 +51,41 @@ export const listPublicPricingPackages = asyncHandler(async (req, res) => {
     getAllPricingPackages(),
     prisma.template.findMany({
       where: { isActive: true, isArchived: false },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
       select: {
         id: true,
         name: true,
         slug: true,
+        category: true,
+        coverImageUrl: true,
         isPublished: true,
         isArchived: true,
         isActive: true,
+        isPremium: true,
+        price: true,
       },
     }),
   ]);
+
+  const templateMap = new Map(templates.map((tpl) => [tpl.id, tpl]));
 
   const published = packages
     .filter((p) => p.status === "PUBLISHED")
     .sort((a, b) => Number(a.displayOrder || 0) - Number(b.displayOrder || 0))
     .map((pkg) => {
       const resolvedIds = resolvePackageTemplateIds(pkg, packages, templates);
+      const includedTemplates = Array.from(resolvedIds)
+        .map((id) => templateMap.get(id))
+        .filter(Boolean)
+        .map((tpl) => ({
+          id: tpl.id,
+          name: tpl.name,
+          slug: tpl.slug,
+          category: tpl.category || "",
+          coverImageUrl: tpl.coverImageUrl || "",
+          isPremium: Boolean(tpl.isPremium),
+          price: Number(tpl.price || 0),
+        }));
       return {
         id: pkg.id,
         name: pkg.name,
@@ -80,7 +99,8 @@ export const listPublicPricingPackages = asyncHandler(async (req, res) => {
         featured: Boolean(pkg.featured || (pkg.badge && pkg.badge.toLowerCase().includes("popular"))),
         accessMode: pkg.accessMode || "SPECIFIC",
         includeFutureTemplates: Boolean(pkg.includeFutureTemplates),
-        templateCount: resolvedIds.size,
+        templateCount: includedTemplates.length,
+        includedTemplates,
         features: Array.isArray(pkg.features) ? pkg.features : [],
         displayOrder: Number(pkg.displayOrder || 0),
       };

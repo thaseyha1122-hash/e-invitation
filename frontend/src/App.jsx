@@ -36,6 +36,7 @@ const RoyalLavenderDemoPage = lazy(() => import("./pages/RoyalLavenderDemoPage")
 const ScratchOfLoveDemoPage = lazy(() => import("./pages/ScratchOfLoveDemoPage"));
 const TemplatesPage = lazy(() => import("./pages/TemplatesPage"));
 const TrifoldCardDemoPage = lazy(() => import("./pages/TrifoldCardDemoPage"));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
 
 function PageFallback() {
   return (
@@ -73,6 +74,14 @@ function App() {
             <Route path="/templates/wedding-trifold-card" element={<TrifoldCardDemoPage />} />
             <Route path="/i/:slug" element={<PublicInvitationPage />} />
             <Route path="/invite/:token" element={<PublicInvitationPage />} />
+            <Route
+              path="/checkout"
+              element={
+                <ProtectedRoute>
+                  <CheckoutPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/dashboard/preview/:eventId"
               element={
