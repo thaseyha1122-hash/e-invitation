@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from "react";
 
 const GOOGLE_SCRIPT_ID = "google-identity-services-sdk";
 
+// Module-level guard so google.accounts.id.initialize() runs only once per client ID
+let initializedClientId = "";
+const activeCallbacks = {
+  onCredential: null,
+  onError: null,
+};
+
 function loadGoogleScript() {
   return new Promise((resolve, reject) => {
     if (window.google?.accounts?.id) {
@@ -69,19 +76,25 @@ function GoogleSignInButton({ onCredential, onError, label = "Continue with Goog
     if (!clientId) return undefined;
     let active = true;
 
+    activeCallbacks.onCredential = (cred) => onCredentialRef.current?.(cred);
+    activeCallbacks.onError = (msg) => onErrorRef.current?.(msg);
+
     loadGoogleScript()
       .then((google) => {
         if (!active || !google?.accounts?.id || !containerRef.current) return;
-        google.accounts.id.initialize({
-          client_id: clientId,
-          callback: (response) => {
-            if (response?.credential) {
-              onCredentialRef.current?.(response.credential);
-            } else {
-              onErrorRef.current?.("Google sign-in did not return a credential.");
-            }
-          },
-        });
+        if (initializedClientId !== clientId) {
+          google.accounts.id.initialize({
+            client_id: clientId,
+            callback: (response) => {
+              if (response?.credential) {
+                activeCallbacks.onCredential?.(response.credential);
+              } else {
+                activeCallbacks.onError?.("Google sign-in did not return a credential.");
+              }
+            },
+          });
+          initializedClientId = clientId;
+        }
         containerRef.current.innerHTML = "";
         google.accounts.id.renderButton(containerRef.current, {
           theme: "outline",

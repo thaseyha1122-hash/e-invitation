@@ -352,6 +352,11 @@ function TemplateManager({ onSuccess, onError }) {
     e.preventDefault();
     setFormError("");
     setFormNotice("");
+    if (!String(form.name || "").trim() || String(form.name || "").trim().length < 2) {
+      setEditorTab("info");
+      notifyEditorError("Template name is required (at least 2 characters).");
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -851,15 +856,39 @@ function TemplateManager({ onSuccess, onError }) {
                   {!tpl.isArchived ? (
                     <button
                       type="button"
+                      role="switch"
+                      aria-checked={Boolean(tpl.isPublished)}
+                      aria-label={tpl.isPublished ? `Unpublish ${tpl.name}` : `Publish ${tpl.name}`}
+                      title={tpl.isPublished ? "ON — Published (click to turn OFF)" : "OFF — Draft (click to turn ON)"}
                       onClick={() => handleTogglePublish(tpl)}
-                      className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition ${
-                        tpl.isPublished
-                          ? "border border-[#D0D5DD] bg-[#F9FAFB] text-[#344054] hover:border-[#191919]"
-                          : "bg-emerald-600 text-white hover:bg-emerald-700"
+                      className={`relative inline-flex h-8 w-[64px] shrink-0 cursor-pointer items-center rounded-full p-1 shadow-inner transition-colors duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00C853]/50 ${
+                        tpl.isPublished ? "bg-[#00C853]" : "bg-[#E5E7EB]"
                       }`}
                     >
-                      <Globe size={11} />
-                      {tpl.isPublished ? "Unpublish" : "Publish"}
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none select-none text-[10px] font-extrabold tracking-wide transition-opacity duration-200 ${
+                          tpl.isPublished
+                            ? "ml-1.5 text-[#007B32] opacity-100"
+                            : "ml-1.5 opacity-0"
+                        }`}
+                      >
+                        ON
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute right-2 select-none text-[10px] font-extrabold tracking-wide text-[#9CA3AF] transition-opacity duration-200 ${
+                          tpl.isPublished ? "opacity-0" : "opacity-100"
+                        }`}
+                      >
+                        OFF
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute left-1 top-1 size-6 rounded-full bg-white shadow-[0_2px_5px_rgba(0,0,0,0.2)] transition-transform duration-200 ease-out ${
+                          tpl.isPublished ? "translate-x-[32px]" : "translate-x-0"
+                        }`}
+                      />
                     </button>
                   ) : (
                     <span className="text-[11px] font-medium text-[#667085]">Archived</span>
@@ -932,6 +961,7 @@ function TemplateManager({ onSuccess, onError }) {
             <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[minmax(420px,44%)_1fr]">
               <form
                 onSubmit={handleSaveTemplate}
+                noValidate
                 className="flex min-h-0 flex-col overflow-hidden border-r border-[var(--color-border)] bg-[var(--color-background)]/40"
               >
                 {/* Clean 4-Tab Switcher */}
