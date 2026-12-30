@@ -16,6 +16,8 @@ import KpiCard from "../../components/ui/KpiCard";
 import KhqrCheckoutModal from "../../components/payments/KhqrCheckoutModal";
 import DemoEventPickerModal from "../../components/templates/DemoEventPickerModal";
 import TemplateEventTypesBadge from "../../components/templates/TemplateEventTypesBadge";
+import GreetingCardPreview from "../../components/newyear/GreetingCardPreview";
+import { NEW_YEAR_TEMPLATES } from "../../config/newYear2027";
 import { useDashboard } from "../../contexts/DashboardContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { getTemplateSampleMedia } from "../../utils/templateSampleMedia";
@@ -79,8 +81,24 @@ function TemplatesCatalogPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [lightboxTpl]);
 
+  const effectiveEventTypes = useMemo(() => {
+    const hasWish = eventTypes.some(
+      (et) => String(et.slug || "").toLowerCase() === "new-year-wish"
+    );
+    if (hasWish) return eventTypes;
+    return [
+      ...eventTypes,
+      {
+        id: "new-year-wish",
+        slug: "new-year-wish",
+        nameEn: "New Year / Wishes",
+        nameKm: "ឆ្នាំថ្មី / សារជូនពរ",
+      },
+    ];
+  }, [eventTypes]);
+
   const normalizedTemplates = useMemo(() => {
-    return templates.map((tpl) => {
+    const baseTemplates = templates.map((tpl) => {
       const assignedEvents = Array.isArray(tpl.eventTypes) ? tpl.eventTypes : [];
       const primaryEventLabel = assignedEvents[0]
         ? isKm && assignedEvents[0].nameKm
@@ -105,6 +123,34 @@ function TemplatesCatalogPage() {
             "Thoughtfully crafted digital invitation with Khmer and English support.",
       };
     });
+
+    const wishEventType = {
+      id: "new-year-wish",
+      slug: "new-year-wish",
+      nameEn: "New Year / Wishes",
+      nameKm: "ឆ្នាំថ្មី / សារជូនពរ",
+    };
+
+    const existingSlugs = new Set(baseTemplates.map((t) => t.slug));
+    const greetingTemplates = NEW_YEAR_TEMPLATES.filter(
+      (tpl) => !existingSlugs.has(`ny2027-${tpl.id}`)
+    ).map((tpl) => ({
+      id: `ny2027-${tpl.id}`,
+      slug: `ny2027-${tpl.id}`,
+      greetingId: tpl.id,
+      isGreetingTemplate: true,
+      isLocked: false,
+      name: isKm ? tpl.nameKm : tpl.name,
+      cover: "",
+      eventTypes: [wishEventType],
+      categoryLabel: isKm ? wishEventType.nameKm : wishEventType.nameEn,
+      priceVal: 0,
+      isFree: true,
+      priceLabel: isKm ? "ឥតគិតថ្លៃ" : "Free",
+      displayDescription: isKm ? tpl.descriptionKm : tpl.description,
+    }));
+
+    return [...baseTemplates, ...greetingTemplates];
   }, [templates, isKm]);
 
   const stats = useMemo(() => {
@@ -116,7 +162,7 @@ function TemplatesCatalogPage() {
 
   const categoryCounts = useMemo(() => {
     const counts = new Map();
-    for (const et of eventTypes) {
+    for (const et of effectiveEventTypes) {
       const targetSlug = String(et.slug || "").toLowerCase();
       const targetName = String(et.nameEn || "").toLowerCase();
       const count = normalizedTemplates.filter((tpl) =>
@@ -130,7 +176,7 @@ function TemplatesCatalogPage() {
       counts.set(et.id, count);
     }
     return counts;
-  }, [eventTypes, normalizedTemplates]);
+  }, [effectiveEventTypes, normalizedTemplates]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -234,7 +280,7 @@ function TemplatesCatalogPage() {
         </div>
 
         {/* Event Categories Horizontal Tabs */}
-        {eventTypes.length > 0 && (
+        {effectiveEventTypes.length > 0 && (
           <div className="-mx-3.5 flex items-center gap-2 overflow-x-auto px-3.5 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
@@ -256,7 +302,7 @@ function TemplatesCatalogPage() {
                 {stats.total}
               </span>
             </button>
-            {eventTypes.map((et) => {
+            {effectiveEventTypes.map((et) => {
               const active = selectedCategory === et.id;
               const count = categoryCounts.get(et.id) ?? 0;
               return (
@@ -380,6 +426,21 @@ function TemplatesCatalogPage() {
                 className="group flex flex-col rounded-xl border border-[#EAECF0] bg-white p-2 transition hover:border-[#E52D43]/40 hover:shadow-[0_10px_24px_rgba(25,25,25,0.06)] sm:p-2.5"
               >
                 {/* Click image to view full photo */}
+                {tpl.isGreetingTemplate ? (
+                  <Link
+                    to={`/new-year-2027/create/${encodeURIComponent(tpl.greetingId)}`}
+                    className="relative block w-full"
+                  >
+                    <GreetingCardPreview
+                      templateId={tpl.greetingId}
+                      language={isKm ? "km" : "en"}
+                      mode="compact"
+                    />
+                    <span className="absolute right-2 top-2 rounded-full bg-[#047857] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm sm:text-xs">
+                      {tpl.priceLabel}
+                    </span>
+                  </Link>
+                ) : (
                 <button
                   type="button"
                   onClick={() => setLightboxTpl(tpl)}
@@ -408,6 +469,7 @@ function TemplatesCatalogPage() {
                     </span>
                   )}
                 </button>
+                )}
 
                 <div className="flex flex-1 flex-col pt-2.5">
                   {tpl.eventTypes.length > 0 ? (
@@ -467,7 +529,17 @@ function TemplatesCatalogPage() {
                           <ArrowUpRight size={12} />
                         </Link>
                       ))}
-                    {tpl.isLocked ? (
+                    {tpl.isGreetingTemplate ? (
+                      <Link
+                        to={`/new-year-2027/create/${encodeURIComponent(tpl.greetingId)}`}
+                        className={`inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-lg bg-[#E52D43] px-2 font-semibold text-white transition hover:bg-[#C91F35] ${
+                          isKm ? "text-[13px]" : "text-[11px]"
+                        }`}
+                      >
+                        <span>{isKm ? "ប្រើគំរូ" : "Use"}</span>
+                        <ArrowRight size={12} />
+                      </Link>
+                    ) : tpl.isLocked ? (
                       <button
                         type="button"
                         onClick={() =>

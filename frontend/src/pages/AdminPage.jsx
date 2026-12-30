@@ -17,6 +17,7 @@ import AdminAnalytics from "../components/admin/AdminAnalytics";
 import CustomerTable from "../components/admin/CustomerTable";
 import EventCategoryManager from "../components/admin/EventCategoryManager";
 import PublicSiteEditor from "../components/admin/PublicSiteEditor";
+import MusicLibraryManager from "../components/admin/MusicLibraryManager";
 import TemplateManager from "../components/admin/TemplateManager";
 import UserRoleManager from "../components/admin/UserRoleManager";
 import CustomerAccountViews from "../components/dashboard/CustomerAccountViews";
@@ -595,8 +596,13 @@ function AdminPage({ section = "dashboard" }) {
       )}
 
       {section === "templates" && (
-        <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
-          <TemplateManager onSuccess={showToast} onError={setError} />
+        <div className="space-y-6">
+          <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
+            <TemplateManager onSuccess={showToast} onError={setError} />
+          </div>
+          <div className="rounded-[12px] border border-[#EAECF0] bg-white p-6">
+            <MusicLibraryManager onSuccess={showToast} onError={setError} />
+          </div>
         </div>
       )}
 

@@ -39,6 +39,9 @@ const ScratchOfLoveDemoPage = lazy(() => import("./pages/ScratchOfLoveDemoPage")
 const TemplatesPage = lazy(() => import("./pages/TemplatesPage"));
 const TrifoldCardDemoPage = lazy(() => import("./pages/TrifoldCardDemoPage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
+const NewYear2027Page = lazy(() => import("./pages/NewYear2027Page"));
+const NewYear2027CreatePage = lazy(() => import("./pages/NewYear2027CreatePage"));
+const GreetingPublicPage = lazy(() => import("./pages/GreetingPublicPage"));
 
 function PageFallback() {
   return (
@@ -51,8 +54,31 @@ function PageFallback() {
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
-    if (hash) return;
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      return undefined;
+    }
+
+    const id = hash.slice(1);
+    let attempts = 0;
+    let timer = null;
+
+    const tryScroll = () => {
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      if (attempts < 15) {
+        attempts += 1;
+        timer = setTimeout(tryScroll, 80);
+      }
+    };
+
+    tryScroll();
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, [pathname, hash]);
   return null;
 }
@@ -102,6 +128,20 @@ function GuestOnlyRoute({ children }) {
   return children;
 }
 
+function AuthenticatedRoute({ children }) {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <PageFallback />;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
+}
+
 function App() {
   return (
     <LanguageProvider>
@@ -134,6 +174,17 @@ function App() {
             <Route path="/templates/royal-angkor" element={<RoyalAngkorDemoPage />} />
             <Route path="/templates/scratch-of-love" element={<ScratchOfLoveDemoPage />} />
             <Route path="/templates/wedding-trifold-card" element={<TrifoldCardDemoPage />} />
+            <Route path="/new-year-2027" element={<NewYear2027Page />} />
+            <Route
+              path="/new-year-2027/create/:templateId"
+              element={
+                <AuthenticatedRoute>
+                  <NewYear2027CreatePage />
+                </AuthenticatedRoute>
+              }
+            />
+            <Route path="/greeting/:slug" element={<GreetingPublicPage />} />
+            <Route path="/new-year/:slug" element={<GreetingPublicPage />} />
             <Route path="/i/:slug" element={<PublicInvitationPage />} />
             <Route path="/invite/:token" element={<PublicInvitationPage />} />
             <Route

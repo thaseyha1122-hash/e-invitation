@@ -13,6 +13,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import brandLogo from "../assets/logo/second-logo.png";
+import { TelegramIcon } from "../components/auth/TelegramSignInButton";
+import { BAKONG_PAYMENT_ENABLED, MANUAL_PAYMENT_TELEGRAM_URL } from "../config/payments";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { apiRequest } from "../services/api";
@@ -167,7 +169,7 @@ function CheckoutPage() {
   }, [payment?.expiresAt, payment?.displayStatus]);
 
   const handleGenerateQr = async () => {
-    if (!selectedPackage) return;
+    if (!BAKONG_PAYMENT_ENABLED || !selectedPackage) return;
     setCreating(true);
     setError("");
     setStatusMessage("");
@@ -317,6 +319,63 @@ function CheckoutPage() {
             >
               {isKm ? "មើលកញ្ចប់តម្លៃទាំងអស់" : "View All Packages"}
             </Link>
+          </div>
+        ) : !BAKONG_PAYMENT_ENABLED ? (
+          <div className="mx-auto w-full max-w-md">
+            <section className="space-y-5 rounded-2xl border border-[#EAECF0] bg-white p-6 shadow-sm sm:p-7">
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FFF0F1] text-[#C6283D]">
+                  <Clock size={20} />
+                </span>
+                <div>
+                  <h1 className="font-display text-lg font-bold text-[#191919]">
+                    {isKm ? "ការទូទាត់នឹងមកដល់ឆាប់ៗនេះ" : "Payment Coming Soon"}
+                  </h1>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#C6283D]">
+                    {isKm ? "ការទូទាត់ដោយដៃតាម Telegram" : "Manual Payment via Telegram"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#EAECF0] bg-[#FAFAFB] px-4 py-3.5">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
+                    {isKm ? "កញ្ចប់ដែលបានជ្រើសរើស" : "Selected Package"}
+                  </p>
+                  <p className="mt-0.5 truncate text-sm font-bold text-[#191919] sm:text-base">
+                    {selectedPackage.name}
+                  </p>
+                </div>
+                <p className="shrink-0 font-display text-2xl font-extrabold text-[#C6283D]">
+                  {displayAmount}
+                </p>
+              </div>
+
+              <p className="text-sm leading-relaxed text-[#475467]">
+                {isKm
+                  ? "ការទូទាត់អនឡាញតាម Bakong មិនទាន់អាចប្រើប្រាស់បាននៅឡើយទេ។ សូមទាក់ទងក្រុមការងាររបស់យើងតាម Telegram ដើម្បីរៀបចំការទូទាត់ដោយផ្ទាល់។"
+                  : "Bakong online payment is not available yet. Please contact our team on Telegram to arrange your payment manually."}
+              </p>
+
+              <div className="flex flex-col gap-2.5">
+                <a
+                  href={MANUAL_PAYMENT_TELEGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-5 text-sm font-semibold text-white shadow-[0_4px_12px_rgba(34,158,217,0.28)] transition hover:bg-[#1D8CC2]"
+                >
+                  <TelegramIcon className="h-[18px] w-[18px]" />
+                  <span>{isKm ? "ទាក់ទងមកយើងតាម Telegram" : "Contact Us on Telegram"}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => navigate("/?view=public#pricing")}
+                  className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-[#EAECF0] bg-white px-4 text-sm font-semibold text-[#344054] transition hover:border-[#191919] hover:text-[#191919]"
+                >
+                  {isKm ? "ត្រឡប់ទៅកញ្ចប់តម្លៃ" : "Close"}
+                </button>
+              </div>
+            </section>
           </div>
         ) : (
           <div className="mx-auto w-full max-w-md">

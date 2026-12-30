@@ -7,6 +7,8 @@ import InvitationRenderer from "../components/invitation/InvitationRenderer";
 import PublicFooter from "../components/layout/PublicFooter";
 import DemoEventPickerModal from "../components/templates/DemoEventPickerModal";
 import TemplateEventTypesBadge from "../components/templates/TemplateEventTypesBadge";
+import GreetingCardPreview from "../components/newyear/GreetingCardPreview";
+import { NEW_YEAR_TEMPLATES } from "../config/newYear2027";
 import PublicNavbar from "../components/layout/PublicNavbar";
 import FilterSelect from "../components/ui/FilterSelect";
 import EmeraldPalaceTemplate from "../components/templates/emerald-palace/EmeraldPalaceTemplate";
@@ -271,20 +273,32 @@ function TemplatesPage() {
 
   const useEventFilters = eventTypes.length > 0;
   const filterItems = useMemo(() => {
-    if (useEventFilters) {
-      return eventTypes.map((et) => ({
-        id: et.id,
-        slug: et.slug,
-        name: language === "km" && et.nameKm ? et.nameKm : et.nameEn,
-        rawNameEn: et.nameEn,
-      }));
-    }
-    return categories;
+    const base = useEventFilters
+      ? eventTypes.map((et) => ({
+          id: et.id,
+          slug: et.slug,
+          name: language === "km" && et.nameKm ? et.nameKm : et.nameEn,
+          rawNameEn: et.nameEn,
+        }))
+      : categories;
+    const hasWish = base.some(
+      (item) => String(item.slug || "").toLowerCase() === "new-year-wish"
+    );
+    if (hasWish) return base;
+    return [
+      ...base,
+      {
+        id: "new-year-wish",
+        slug: "new-year-wish",
+        name: language === "km" ? "ឆ្នាំថ្មី / សារជូនពរ" : "New Year / Wishes",
+        rawNameEn: "New Year / Wishes",
+      },
+    ];
   }, [useEventFilters, eventTypes, categories, language]);
 
-  // Unified normalized templates array
+  // Unified normalized templates array (+ free New Year 2027 greeting wish templates)
   const templates = useMemo(() => {
-    return rawTemplates.map((tpl) => {
+    const mappedInvitations = rawTemplates.map((tpl) => {
       const styleName = tpl.templateCategory?.name || tpl.category || "Luxury";
       const assignedEvents = Array.isArray(tpl.eventTypes) ? tpl.eventTypes : [];
       const primaryEventLabel = assignedEvents[0]
@@ -320,6 +334,41 @@ function TemplatesPage() {
         popular: Boolean(tpl.popular || tpl.slug === "emerald-palace"),
       };
     });
+
+    const wishEventType = {
+      id: "new-year-wish",
+      slug: "new-year-wish",
+      nameEn: "New Year / Wishes",
+      nameKm: "ឆ្នាំថ្មី / សារជូនពរ",
+    };
+
+    const existingSlugs = new Set(mappedInvitations.map((t) => t.slug));
+    const greetingTemplates = NEW_YEAR_TEMPLATES.filter(
+      (tpl) => !existingSlugs.has(`ny2027-${tpl.id}`)
+    ).map((tpl) => ({
+      id: `ny2027-${tpl.id}`,
+      slug: `ny2027-${tpl.id}`,
+      greetingId: tpl.id,
+      isGreetingTemplate: true,
+      name: language === "km" ? tpl.nameKm : tpl.name,
+      category: language === "km" ? wishEventType.nameKm : wishEventType.nameEn,
+      styleCategory: "Greeting Wish",
+      eventTypes: [wishEventType],
+      categoryId: "new-year-wish",
+      categorySlug: "new-year-wish",
+      price: 0,
+      isFree: true,
+      priceLabel: t.free,
+      description: language === "km" ? tpl.descriptionKm : tpl.description,
+      colors: {
+        primary: tpl.theme.accent,
+        accent: tpl.theme.accent,
+      },
+      thumbnail: "",
+      popular: tpl.id === "royal-gold",
+    }));
+
+    return [...mappedInvitations, ...greetingTemplates];
   }, [rawTemplates, t.free, language]);
 
   const categoryCounts = useMemo(() => {
@@ -389,10 +438,14 @@ function TemplatesPage() {
   const headingFont = 'var(--font-display)';
   const bodyFont = 'var(--font-sans)';
 
-  const getUseTemplateUrl = (tpl) =>
-    user
+  const getUseTemplateUrl = (tpl) => {
+    if (tpl?.isGreetingTemplate && tpl.greetingId) {
+      return `/new-year-2027/create/${encodeURIComponent(tpl.greetingId)}`;
+    }
+    return user
       ? `/dashboard/events?template=${encodeURIComponent(tpl.id)}`
       : `/register?template=${encodeURIComponent(tpl.id)}`;
+  };
 
   return (
     <div className="min-h-screen bg-white text-[var(--color-text)]" style={{ fontFamily: bodyFont }}>
@@ -663,7 +716,22 @@ function TemplatesPage() {
                 }`}
               >
                 {/* Top: Responsive Cover Area — click image to view full photo */}
-                {INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
+                {tpl.isGreetingTemplate ? (
+                  <Link
+                    to={getUseTemplateUrl(tpl)}
+                    aria-label={`${tpl.name} — ${t.free}`}
+                    className="relative block w-full text-left"
+                  >
+                    <GreetingCardPreview
+                      templateId={tpl.greetingId}
+                      language={language}
+                      mode="compact"
+                    />
+                    <span className="absolute right-2 top-2 rounded-full bg-[#047857] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm sm:right-3 sm:top-3 sm:px-3 sm:py-1 sm:text-xs">
+                      {tpl.priceLabel}
+                    </span>
+                  </Link>
+                ) : INTERACTIVE_DEMO_ROUTES[tpl.slug] ? (
                   <button
                     type="button"
                     onClick={() => setLightboxTemplate(tpl)}
@@ -1220,6 +1288,15 @@ function TemplatesPage() {
                     showGallery
                     showRsvp
                   />
+                ) : previewTemplate.isGreetingTemplate ? (
+                  <div className="p-3 sm:p-5">
+                    <GreetingCardPreview
+                      templateId={previewTemplate.greetingId}
+                      language={language}
+                      relationship="everyone"
+                      mode="studio"
+                    />
+                  </div>
                 ) : (
                   <InvitationRenderer
                     event={{

@@ -131,6 +131,50 @@ export function getRouteSeo(pathname, search = "") {
     };
   }
 
+  if (cleanPath === "/new-year-2027") {
+    const title = "Happy New Year 2027 – Create Free Digital Greetings | Likhit Digital";
+    const description =
+      "Create and share 100% free Khmer and English Happy New Year 2027 digital greeting cards for family, parents, friends, love, and colleagues.";
+    return {
+      ...BASE_SEO,
+      title,
+      description,
+      keywords:
+        "Happy New Year 2027, Free New Year Greeting Card, Khmer New Year Wishes 2027, Digital Greeting Cambodia, Likhit Digital",
+      canonical: `${SITE_URL}/new-year-2027`,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: title,
+        description,
+        url: `${SITE_URL}/new-year-2027`,
+      },
+    };
+  }
+
+  if (cleanPath.startsWith("/new-year-2027/create/")) {
+    return {
+      ...BASE_SEO,
+      title: "Create New Year 2027 Greeting | Likhit Digital",
+      description:
+        "Personalize your free Happy New Year 2027 greeting card in Khmer or English and share it instantly via Telegram or Messenger.",
+      canonical: `${SITE_URL}${cleanPath}`,
+      jsonLd: null,
+    };
+  }
+
+  if (cleanPath.startsWith("/greeting/")) {
+    return {
+      ...BASE_SEO,
+      title: "Happy New Year 2027 Greeting | Likhit Digital",
+      description:
+        "You received a special Happy New Year 2027 digital greeting card created with Likhit Digital.",
+      robots: "noindex, nofollow",
+      canonical: `${SITE_URL}${cleanPath}`,
+      jsonLd: null,
+    };
+  }
+
   if (cleanPath === "/templates") {
     const params = new URLSearchParams(search);
     const categoryParam = (params.get("category") || "").trim().toLowerCase();

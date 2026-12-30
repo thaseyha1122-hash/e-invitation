@@ -16,6 +16,9 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import GreetingCardPreview from "../newyear/GreetingCardPreview";
+import { NEW_YEAR_TEMPLATES } from "../../config/newYear2027";
 import { getTemplateSampleMedia } from "../../utils/templateSampleMedia";
 
 const STEPS = [
@@ -82,13 +85,35 @@ function CreateEventWizard({
   templates = [],
   onSubmit,
 }) {
+  const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [showAllTemplates, setShowAllTemplates] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [eventTypeId, setEventTypeId] = useState("");
   const [templateId, setTemplateId] = useState("");
+  const [greetingTemplateId, setGreetingTemplateId] = useState(NEW_YEAR_TEMPLATES[0].id);
   const [eventName, setEventName] = useState("");
   const [eventNameError, setEventNameError] = useState("");
+
+  const wizardEventTypes = useMemo(() => {
+    const hasWish = eventTypes.some(
+      (et) => String(et.slug || "").toLowerCase() === "new-year-wish"
+    );
+    if (hasWish) return eventTypes;
+    return [
+      ...eventTypes,
+      {
+        id: "new-year-wish",
+        slug: "new-year-wish",
+        nameEn: "New Year / Wishes",
+        nameKm: "ឆ្នាំថ្មី / សារជូនពរ",
+        coverImageUrl:
+          "https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=900&q=80",
+      },
+    ];
+  }, [eventTypes]);
+
+  const isWishEventSelected = eventTypeId === "new-year-wish";
 
   useEffect(() => {
     if (!open) return;
@@ -124,8 +149,8 @@ function CreateEventWizard({
   }, [open, initialTemplateId, eventTypes, templates]);
 
   const selectedCategory = useMemo(
-    () => eventTypes.find((et) => et.id === eventTypeId) || eventTypes[0] || null,
-    [eventTypes, eventTypeId]
+    () => wizardEventTypes.find((et) => et.id === eventTypeId) || wizardEventTypes[0] || null,
+    [wizardEventTypes, eventTypeId]
   );
 
   const usableTemplates = useMemo(
@@ -156,6 +181,11 @@ function CreateEventWizard({
   };
 
   const handleFinalSubmit = async () => {
+    if (isWishEventSelected) {
+      onClose?.();
+      navigate(`/new-year-2027/create/${encodeURIComponent(greetingTemplateId)}`);
+      return;
+    }
     const trimmedName = eventName.trim();
     if (!trimmedName) {
       setEventNameError("Please enter an event name.");
@@ -262,7 +292,7 @@ function CreateEventWizard({
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-7 sm:py-5">
           {step === 1 && (
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-3">
-              {eventTypes.map((cat) => {
+              {wizardEventTypes.map((cat) => {
                 const selected = cat.id === eventTypeId;
                 return (
                   <button
@@ -309,7 +339,51 @@ function CreateEventWizard({
             </div>
           )}
 
-          {step === 2 && (
+          {step === 2 && isWishEventSelected && (
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-[15px] font-bold text-[#191919]">
+                  Free New Year 2027 Greeting Cards ({NEW_YEAR_TEMPLATES.length})
+                </h3>
+                <p className="mt-0.5 text-xs text-[#667085]">
+                  Pick a design to personalize and share for free — no payment or event setup required.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
+                {NEW_YEAR_TEMPLATES.map((tpl) => {
+                  const active = greetingTemplateId === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => setGreetingTemplateId(tpl.id)}
+                      className={`group flex flex-col overflow-hidden rounded-xl border p-2.5 text-left transition ${
+                        active
+                          ? "border-[#E52D43] bg-[#FFF0F1]/30 ring-2 ring-[#E52D43]/20"
+                          : "border-[#EAECF0] bg-white hover:border-[#D0D5DD]"
+                      }`}
+                    >
+                      <div className="relative w-full">
+                        <GreetingCardPreview templateId={tpl.id} mode="compact" />
+                        <span className="absolute left-2 top-2 rounded-full bg-[#047857] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                          Free
+                        </span>
+                        {active && (
+                          <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-[#E52D43] text-white shadow-sm">
+                            <Check size={13} strokeWidth={2.75} />
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-2.5 truncate text-sm font-bold text-[#191919]">{tpl.name}</p>
+                      <p className="mt-0.5 line-clamp-2 text-xs text-[#667085]">{tpl.description}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {step === 2 && !isWishEventSelected && (
             <div className="space-y-4">
               <div className="rounded-xl border border-[#EAECF0] bg-[#FAFAFB] p-3.5">
                 <label
@@ -487,7 +561,13 @@ function CreateEventWizard({
               className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#E52D43] px-5 text-[13px] font-semibold text-white shadow-[0_2px_8px_rgba(229,45,67,0.28)] transition hover:bg-[#C91F35] disabled:opacity-60"
             >
               <Sparkles size={15} />
-              <span>{submitting ? "Opening Studio..." : "Open Invitation Studio"}</span>
+              <span>
+                {isWishEventSelected
+                  ? "Open Greeting Studio"
+                  : submitting
+                    ? "Opening Studio..."
+                    : "Open Invitation Studio"}
+              </span>
             </button>
           )}
         </div>

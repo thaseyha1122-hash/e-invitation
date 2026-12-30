@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
-import { ArrowRight, Menu, User, X } from "lucide-react";
+import { ArrowRight, Menu, Sparkles, User, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import brandLogo from "../../assets/logo/second-logo.png";
@@ -13,6 +13,7 @@ const navCopy = {
     howItWorks: "How It Works",
     templates: "Templates",
     pricing: "Pricing",
+    newYear: "New Year 2027",
     signIn: "Sign In",
     getStarted: "Get Started",
     dashboard: "Dashboard",
@@ -23,6 +24,7 @@ const navCopy = {
     howItWorks: "របៀបប្រើប្រាស់",
     templates: "គំរូលិខិតអញ្ជើញ",
     pricing: "តម្លៃ",
+    newYear: "ឆ្នាំថ្មី 2027",
     signIn: "ចូលគណនី",
     getStarted: "ចាប់ផ្តើម",
     dashboard: "ផ្ទាំងគ្រប់គ្រង",
@@ -60,6 +62,10 @@ function PublicNavbar() {
       setActiveHref("#templates");
       return undefined;
     }
+    if (location.pathname.startsWith("/new-year-2027")) {
+      setActiveHref("/new-year-2027");
+      return undefined;
+    }
 
     const sectionIds = ["home", "categories", "how-it-works", "templates", "pricing"];
     const updateActiveOnScroll = () => {
@@ -85,7 +91,7 @@ function PublicNavbar() {
     setIsOpen(false);
     if (location.pathname !== "/") {
       event.preventDefault();
-      navigate(`/${href}`);
+      navigate(user ? `/?view=public${href}` : `/${href}`);
     }
   };
 
@@ -150,6 +156,38 @@ function PublicNavbar() {
                 </a>
               );
             })}
+            <Link
+              to="/new-year-2027"
+              className={`type-nav group relative inline-flex items-center gap-1.5 whitespace-nowrap py-2 transition-colors ${
+                activeHref === "/new-year-2027"
+                  ? "font-semibold text-[var(--color-primary)]"
+                  : "text-[var(--color-primary)] hover:text-[var(--color-primary-dark)]"
+              }`}
+            >
+              <motion.span
+                aria-hidden="true"
+                animate={{ rotate: [0, 14, -10, 0], scale: [1, 1.18, 1] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                className="inline-flex text-[var(--color-primary)]"
+              >
+                <Sparkles size={14} />
+              </motion.span>
+              <span>{t.newYear}</span>
+              <motion.span
+                animate={{ opacity: [1, 0.55, 1], scale: [1, 1.06, 1] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                className="rounded-full bg-[var(--color-primary)] px-1.5 py-px text-[9px] font-bold uppercase tracking-wider text-white"
+              >
+                {language === "km" ? "ឥតគិតថ្លៃ" : "Free"}
+              </motion.span>
+              {activeHref === "/new-year-2027" && (
+                <motion.span
+                  layoutId="navActiveIndicator"
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--color-primary)]"
+                />
+              )}
+            </Link>
           </div>
 
           <div className="flex items-center gap-3 border-l border-[var(--color-border)] pl-6">
@@ -260,6 +298,34 @@ function PublicNavbar() {
                   </a>
                 );
               })}
+              <Link
+                to="/new-year-2027"
+                onClick={() => setIsOpen(false)}
+                className={`type-nav flex min-h-[48px] items-center justify-between py-2.5 transition ${
+                  activeHref === "/new-year-2027"
+                    ? "font-semibold text-[var(--color-primary)]"
+                    : "font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-dark)]"
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ rotate: [0, 14, -10, 0], scale: [1, 1.18, 1] }}
+                    transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                    className="inline-flex"
+                  >
+                    <Sparkles size={15} />
+                  </motion.span>
+                  <span>{t.newYear}</span>
+                </span>
+                <motion.span
+                  animate={{ opacity: [1, 0.55, 1], scale: [1, 1.06, 1] }}
+                  transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                  className="rounded-full bg-[var(--color-primary)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white"
+                >
+                  {language === "km" ? "ឥតគិតថ្លៃ" : "Free"}
+                </motion.span>
+              </Link>
             </div>
 
             <div className="mt-5">

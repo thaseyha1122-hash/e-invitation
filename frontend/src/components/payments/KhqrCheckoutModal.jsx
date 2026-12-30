@@ -9,10 +9,12 @@ import {
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BAKONG_PAYMENT_ENABLED, MANUAL_PAYMENT_TELEGRAM_URL } from "../../config/payments";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { apiRequest } from "../../services/api";
 import { TelegramIcon } from "../auth/TelegramSignInButton";
+import PaymentComingSoonModal from "./PaymentComingSoonModal";
 
 function formatCountdown(secondsLeft) {
   const safe = Math.max(0, Math.floor(secondsLeft));
@@ -25,7 +27,7 @@ function KhqrCheckoutModal({
   open,
   onClose,
   item, // { type: "PACKAGE" | "UPGRADE", slug, name, price, originalPrice }
-  telegramHref = "https://t.me/likhitdigital",
+  telegramHref = MANUAL_PAYMENT_TELEGRAM_URL,
 }) {
   const { refreshUser } = useAuth();
   const { language } = useLanguage();
@@ -40,7 +42,7 @@ function KhqrCheckoutModal({
   const qrWrapperRef = useRef(null);
 
   const createQrPayment = useCallback(async () => {
-    if (!item?.slug) return;
+    if (!BAKONG_PAYMENT_ENABLED || !item?.slug) return;
     setLoading(true);
     setError("");
     setPayment(null);
@@ -75,7 +77,7 @@ function KhqrCheckoutModal({
 
   // Auto-generate KHQR immediately when modal opens
   useEffect(() => {
-    if (!open || !item?.slug) return undefined;
+    if (!BAKONG_PAYMENT_ENABLED || !open || !item?.slug) return undefined;
     createQrPayment();
     const onKey = (e) => {
       if (e.key === "Escape") onClose?.();
@@ -168,6 +170,17 @@ function KhqrCheckoutModal({
   };
 
   if (!open || !item) return null;
+
+  if (!BAKONG_PAYMENT_ENABLED) {
+    return (
+      <PaymentComingSoonModal
+        open={open}
+        onClose={onClose}
+        item={item}
+        telegramHref={MANUAL_PAYMENT_TELEGRAM_URL}
+      />
+    );
+  }
 
   const numericPrice = Number(payment?.amount ?? item.price ?? 0);
   const originalPrice = item.originalPrice !== null && item.originalPrice !== undefined
