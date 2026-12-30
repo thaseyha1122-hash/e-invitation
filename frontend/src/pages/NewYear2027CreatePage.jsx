@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { TelegramIcon } from "../components/auth/TelegramSignInButton";
 import FireworksCanvas from "../components/newyear/FireworksCanvas";
 import FloatingCheersButton from "../components/newyear/FloatingCheersButton";
@@ -65,6 +65,8 @@ function NewYear2027CreatePage() {
   const { user } = useAuth();
   const { language: siteLanguage } = useLanguage();
   const { templateId: routeTemplateId } = useParams();
+  const [searchParams] = useSearchParams();
+  const editSlug = searchParams.get("edit") || "";
   const navigate = useNavigate();
   const backPath = user
     ? user.role === "ADMIN"
@@ -110,6 +112,42 @@ function NewYear2027CreatePage() {
   const demoAudioRef = useRef(null);
   const [previewMode, setPreviewMode] = useState("desktop");
   const [showFullPreview, setShowFullPreview] = useState(false);
+
+  useEffect(() => {
+    if (!editSlug) return undefined;
+    let active = true;
+    apiRequest(`/greetings/${encodeURIComponent(editSlug)}`)
+      .then((res) => {
+        if (!active || !res?.data) return;
+        const g = res.data;
+        if (g.templateId) setTemplateId(g.templateId);
+        if (g.language) setLanguage(g.language === "km" ? "km" : "en");
+        if (g.relationship) setRelationship(g.relationship);
+        setGreetingTitle(g.greetingTitle || "");
+        setWishesHeadline(g.wishesHeadline || "");
+        setRecipientName(g.recipientName || "");
+        setSenderName(g.senderName || "");
+        setMessage(g.message || "");
+        setTextAlign(g.textAlign || "center");
+        setMemoryLayoutOverride(g.memoryLayout || "");
+        setPhotoUrl(g.photoUrl || "");
+        setCustomBgUrl(g.customBgUrl || "");
+        setMemoriesEnabled(Boolean(g.memoriesEnabled));
+        setMemories(Array.isArray(g.memories) ? g.memories : []);
+        setCheersEnabled(Boolean(g.cheersEnabled));
+        setFireworksEnabled(g.fireworksEnabled !== false);
+        setSecretWishEnabled(g.secretWishEnabled !== false);
+        setSecretWishMessage(g.secretWishMessage || "");
+        setMusicEnabled(g.musicEnabled !== false);
+        setSelectedMusicUrl(g.musicUrl || "");
+      })
+      .catch(() => {
+        // leave current form state if unable to load
+      });
+    return () => {
+      active = false;
+    };
+  }, [editSlug]);
 
   useEffect(() => {
     let active = true;
@@ -324,8 +362,11 @@ function NewYear2027CreatePage() {
     const selectedTrack = musicTracks.find((t) => t.url === selectedMusicUrl);
     setSubmitting(true);
     try {
-      const res = await apiRequest("/greetings", {
-        method: "POST",
+      const endpoint = editSlug
+        ? `/greetings/${encodeURIComponent(editSlug)}`
+        : "/greetings";
+      const res = await apiRequest(endpoint, {
+        method: editSlug ? "PUT" : "POST",
         body: JSON.stringify({
           templateId,
           greetingTitle: greetingTitle.trim() || null,
@@ -351,8 +392,7 @@ function NewYear2027CreatePage() {
           musicTitle: musicEnabled && selectedTrack ? selectedTrack.title : null,
         }),
       });
-      const shareUrl = `${window.location.origin}${res.data.sharePath}`;
-      setCreatedGreeting({ ...res.data, shareUrl });
+      navigate(`/greeting/${res.data.slug}`);
     } catch (err) {
       setError(err.message || "Unable to create greeting. Please try again.");
     } finally {
@@ -482,7 +522,19 @@ function NewYear2027CreatePage() {
             className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#E52D43] px-3 text-xs font-semibold text-white transition hover:bg-[#C91F35] disabled:opacity-60 sm:px-3.5"
           >
             {submitting ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
-            <span>{submitting ? (isKm ? "កំពុងបង្កើត..." : "Saving...") : isKm ? "បង្កើត" : "Generate"}</span>
+            <span>
+              {submitting
+                ? isKm
+                  ? "កំពុងរក្សាទុក..."
+                  : "Saving..."
+                : editSlug
+                  ? isKm
+                    ? "រក្សាទុក"
+                    : "Save"
+                  : isKm
+                    ? "បង្កើត"
+                    : "Generate"}
+            </span>
           </button>
         </div>
       </header>
@@ -982,11 +1034,15 @@ function NewYear2027CreatePage() {
               <span>
                 {submitting
                   ? isKm
-                    ? "កំពុងបង្កើត..."
-                    : "Generating..."
-                  : isKm
-                    ? "បង្កើតកាតជូនពរឥតគិតថ្លៃ"
-                    : "Generate Greeting"}
+                    ? "កំពុងរក្សាទុក..."
+                    : "Saving..."
+                  : editSlug
+                    ? isKm
+                      ? "រក្សាទុកការកែប្រែ"
+                      : "Save Changes"
+                    : isKm
+                      ? "បង្កើតកាតជូនពរឥតគិតថ្លៃ"
+                      : "Generate Greeting"}
               </span>
             </button>
           </div>
@@ -1165,98 +1221,6 @@ function NewYear2027CreatePage() {
         </div>
       )}
 
-      {/* Share Modal */}
-      {createdGreeting && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191919]/65 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-[#EAECF0] bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#047857]">
-                  <Check size={12} /> {isKm ? "រួចរាល់" : "Ready to Share"}
-                </span>
-                <h2 className="mt-2 font-display text-xl font-bold text-[#191919]">
-                  {isKm ? "កាតជូនពររបស់អ្នកត្រូវបានបង្កើត!" : "Your Greeting Is Ready!"}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCreatedGreeting(null)}
-                className="grid size-8 place-items-center rounded-full bg-[#F7F8FA] text-[#191919] hover:bg-[#EAECF0]"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#EAECF0] bg-[#FAFAFB] p-2">
-              <input
-                type="text"
-                readOnly
-                value={createdGreeting.shareUrl}
-                className="min-w-0 flex-1 bg-transparent px-2 text-xs text-[#344054] outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[#E52D43] px-3 text-xs font-bold text-white"
-              >
-                {copied ? <Check size={13} /> : <Copy size={13} />}
-                <span>{copied ? (isKm ? "បានចម្លង" : "Copied") : isKm ? "ចម្លង" : "Copy"}</span>
-              </button>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <a
-                href={`https://t.me/share/url?url=${encodeURIComponent(
-                  createdGreeting.shareUrl
-                )}&text=${encodeURIComponent(
-                  `Happy New Year 2027, ${recipientName}! Open your special greeting card:`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#229ED9] text-xs font-bold text-white hover:bg-[#1D8CC2]"
-              >
-                <TelegramIcon className="h-4 w-4" />
-                <span>Telegram</span>
-              </a>
-
-              <a
-                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
-                  createdGreeting.shareUrl
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#1877F2] text-xs font-bold text-white hover:bg-[#166FE5]"
-              >
-                <Share2 size={14} />
-                <span>Messenger / FB</span>
-              </a>
-            </div>
-
-            {typeof navigator !== "undefined" && navigator.share && (
-              <button
-                type="button"
-                onClick={handleNativeShare}
-                className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#EAECF0] bg-white text-xs font-semibold text-[#191919] hover:border-[#191919]"
-              >
-                <Share2 size={14} />
-                <span>{isKm ? "ចែករំលែកតាមទូរស័ព្ទ" : "Share via Device"}</span>
-              </button>
-            )}
-
-            <Link
-              to={`/greeting/${createdGreeting.slug}`}
-              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#E52D43]/30 bg-[#FFF0F1] text-xs font-bold text-[#E52D43] hover:bg-[#E52D43] hover:text-white"
-            >
-              <ExternalLink size={14} />
-              <span>{isKm ? "បើកមើលកាតជូនពរ" : "Open Greeting Page"}</span>
-            </Link>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

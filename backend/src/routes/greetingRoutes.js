@@ -3,8 +3,11 @@ import multer from "multer";
 import {
   createGreeting,
   deleteGreetingMusic,
+  deleteMyGreeting,
   getGreetingBySlug,
   listGreetingMusic,
+  listMyGreetings,
+  updateMyGreeting,
   uploadGreetingMusic,
   uploadGreetingPhoto,
 } from "../controllers/greetingController.js";
@@ -31,11 +34,16 @@ router.post(
 );
 router.delete("/music/:id", authenticate, authorize("ADMIN"), deleteGreetingMusic);
 
+// Authenticated owner's saved wishes — must stay before /:slug
+router.get("/mine", authenticate, listMyGreetings);
+
 // Public recipient view (no login required)
 router.get("/:slug", getGreetingBySlug);
 
-// Creating/uploading greetings requires a logged-in account
+// Creating/uploading/deleting greetings requires a logged-in account
 router.post("/upload", authenticate, upload.single("file"), uploadGreetingPhoto);
 router.post("/", authenticate, createGreeting);
+router.put("/:slug", authenticate, updateMyGreeting);
+router.delete("/:slug", authenticate, deleteMyGreeting);
 
 export default router;

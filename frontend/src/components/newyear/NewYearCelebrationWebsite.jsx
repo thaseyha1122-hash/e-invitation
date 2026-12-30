@@ -104,23 +104,7 @@ function NewYearCelebrationWebsite({
     if (onTriggerFireworks) {
       onTriggerFireworks();
     }
-
-    if (prefersReduced || compact || celebratingOpen) {
-      finishCountdownAndReveal();
-      return;
-    }
-
-    let current = 5;
-    setCountdownNum(current);
-    if (countdownTimerRef.current) window.clearInterval(countdownTimerRef.current);
-    countdownTimerRef.current = window.setInterval(() => {
-      current -= 1;
-      if (current <= 0) {
-        finishCountdownAndReveal();
-      } else {
-        setCountdownNum(current);
-      }
-    }, 1000);
+    finishCountdownAndReveal();
   };
 
   return (

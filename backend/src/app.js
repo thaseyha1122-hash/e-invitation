@@ -8,6 +8,11 @@ import env from "./config/env.js";
 import prisma from "./config/prisma.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { getCached, setCached } from "./utils/cache.js";
+import {
+  buildGreetingMetadata,
+  renderGreetingOgHtml,
+  renderGreetingOgImageSvg,
+} from "./utils/greetingOg.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -312,6 +317,60 @@ app.get(["/api/og/i/:slug", "/i/:slug"], async (req, res) => {
         canonicalUrl,
       })
     );
+  }
+});
+
+// Dynamic 1200x630 themed SVG preview image for New Year 2027 greetings
+app.get("/api/og/greeting/:slug/image.svg", async (req, res) => {
+  const slug = String(req.params.slug || "").trim().toLowerCase();
+  if (!slug || !/^[a-z0-9-]{3,80}$/.test(slug)) {
+    res.set("Content-Type", "image/svg+xml; charset=utf-8");
+    return res.status(400).send(renderGreetingOgImageSvg(null));
+  }
+  try {
+    const record = await prisma.platformSetting.findUnique({
+      where: { key: `ny2027_greeting:${slug}` },
+      select: { valueJson: true },
+    });
+    const greeting = record?.valueJson || null;
+    res.set("Content-Type", "image/svg+xml; charset=utf-8");
+    res.set("Cache-Control", greeting ? "public, max-age=3600, s-maxage=86400" : "no-store");
+    return res.status(greeting ? 200 : 404).send(renderGreetingOgImageSvg(greeting));
+  } catch {
+    res.set("Content-Type", "image/svg+xml; charset=utf-8");
+    return res.status(500).send(renderGreetingOgImageSvg(null));
+  }
+});
+
+// Server-rendered SEO / Open Graph metadata for New Year 2027 greetings
+app.get(["/api/og/greeting/:slug", "/greeting/:slug", "/new-year/:slug"], async (req, res) => {
+  const slug = String(req.params.slug || "").trim().toLowerCase();
+  const primaryFrontend = String(env.frontendUrl || "https://likhitdigital.vercel.app")
+    .split(",")[0]
+    .trim()
+    .replace(/\/+$/, "");
+  const siteUrl = primaryFrontend || "https://likhitdigital.vercel.app";
+
+  if (!slug || !/^[a-z0-9-]{3,80}$/.test(slug)) {
+    const meta = buildGreetingMetadata(null, { siteUrl, slug });
+    res.set("Content-Type", "text/html; charset=utf-8");
+    return res.status(404).send(renderGreetingOgHtml(meta));
+  }
+
+  try {
+    const record = await prisma.platformSetting.findUnique({
+      where: { key: `ny2027_greeting:${slug}` },
+      select: { valueJson: true },
+    });
+    const greeting = record?.valueJson || null;
+    const meta = buildGreetingMetadata(greeting, { siteUrl, slug });
+    res.set("Content-Type", "text/html; charset=utf-8");
+    res.set("Cache-Control", greeting ? "public, max-age=300, s-maxage=600" : "no-store");
+    return res.status(greeting ? 200 : 404).send(renderGreetingOgHtml(meta));
+  } catch {
+    const meta = buildGreetingMetadata(null, { siteUrl, slug });
+    res.set("Content-Type", "text/html; charset=utf-8");
+    return res.status(500).send(renderGreetingOgHtml(meta));
   }
 });
 

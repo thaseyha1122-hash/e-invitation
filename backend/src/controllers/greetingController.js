@@ -238,6 +238,179 @@ export const createGreeting = asyncHandler(async (req, res) => {
   });
 });
 
+export const listMyGreetings = asyncHandler(async (req, res) => {
+  const rows = await prisma.platformSetting.findMany({
+    where: { key: { startsWith: GREETING_KEY_PREFIX } },
+    select: { valueJson: true },
+  });
+
+  const mine = rows
+    .map((row) => row.valueJson)
+    .filter((g) => g && g.userId === req.user.id)
+    .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+    .map((g) => ({
+      slug: g.slug,
+      templateId: g.templateId,
+      greetingTitle: g.greetingTitle || null,
+      recipientName: g.recipientName,
+      senderName: g.senderName,
+      language: g.language || "en",
+      customBgUrl: g.customBgUrl || null,
+      photoUrl: g.photoUrl || null,
+      coverMemoryUrl:
+        Array.isArray(g.memories) && g.memories[0]?.url ? g.memories[0].url : null,
+      createdAt: g.createdAt,
+      memoriesCount: Array.isArray(g.memories) && g.memoriesEnabled ? g.memories.length : 0,
+      sharePath: `/greeting/${g.slug}`,
+    }));
+
+  res.json({
+    success: true,
+    data: mine,
+  });
+});
+
+export const updateMyGreeting = asyncHandler(async (req, res) => {
+  const slug = String(req.params.slug || "").trim().toLowerCase();
+  if (!slug || !/^[a-z0-9-]{3,80}$/.test(slug)) {
+    throw new ApiError(400, "Invalid greeting slug.");
+  }
+
+  const key = `${GREETING_KEY_PREFIX}${slug}`;
+  const record = await prisma.platformSetting.findUnique({
+    where: { key },
+    select: { valueJson: true },
+  });
+
+  if (!record?.valueJson) {
+    throw new ApiError(404, "Greeting not found.");
+  }
+
+  const isOwner = record.valueJson.userId === req.user.id;
+  const isAdmin = req.user.role === "ADMIN";
+  if (!isOwner && !isAdmin) {
+    throw new ApiError(403, "You do not have permission to edit this greeting.");
+  }
+
+  const templateId = String(req.body.templateId || record.valueJson.templateId || "").trim().toLowerCase();
+  const greetingTitle = req.body.greetingTitle
+    ? String(req.body.greetingTitle).trim().slice(0, 80)
+    : null;
+  const wishesHeadline = req.body.wishesHeadline
+    ? String(req.body.wishesHeadline).trim().slice(0, 80)
+    : null;
+  const rawAlign = String(req.body.textAlign || "center").toLowerCase();
+  const textAlign = VALID_TEXT_ALIGNS.has(rawAlign) ? rawAlign : "center";
+  const rawMemoryLayout = String(req.body.memoryLayout || "").toLowerCase();
+  const memoryLayout = VALID_MEMORY_LAYOUTS.has(rawMemoryLayout) ? rawMemoryLayout : null;
+  const countdownEnabled = req.body.countdownEnabled !== false;
+  const recipientName = String(req.body.recipientName || "").trim();
+  const senderName = String(req.body.senderName || "").trim();
+  const message = String(req.body.message || "").trim();
+  const language = req.body.language === "km" ? "km" : "en";
+  const relationship = VALID_RELATIONSHIPS.has(String(req.body.relationship || "").toLowerCase())
+    ? String(req.body.relationship).toLowerCase()
+    : "everyone";
+  const musicEnabled = req.body.musicEnabled !== false;
+  const cheersEnabled = Boolean(req.body.cheersEnabled);
+  const fireworksEnabled = req.body.fireworksEnabled !== false;
+  const secretWishEnabled = req.body.secretWishEnabled !== false;
+  const secretWishMessage = req.body.secretWishMessage
+    ? String(req.body.secretWishMessage).trim().slice(0, 400)
+    : null;
+  const customBgUrl = validatePhotoUrl(req.body.customBgUrl);
+  const musicUrl = validateMusicUrl(req.body.musicUrl);
+  const musicTitle = req.body.musicTitle ? String(req.body.musicTitle).trim().slice(0, 80) : null;
+  const photoUrl = validatePhotoUrl(req.body.photoUrl);
+  const memories = validateMemories(req.body.memories);
+  const memoriesEnabled = Boolean(req.body.memoriesEnabled) && memories.length > 0;
+
+  if (!VALID_TEMPLATE_IDS.has(templateId)) {
+    throw new ApiError(400, "Invalid greeting template selected.");
+  }
+  if (!recipientName || recipientName.length > 80) {
+    throw new ApiError(400, "Recipient name is required (max 80 characters).");
+  }
+  if (!senderName || senderName.length > 80) {
+    throw new ApiError(400, "Sender name is required (max 80 characters).");
+  }
+  if (!message || message.length > 1000) {
+    throw new ApiError(400, "Greeting message is required (max 1000 characters).");
+  }
+
+  const updated = {
+    ...record.valueJson,
+    slug,
+    templateId,
+    greetingTitle,
+    wishesHeadline,
+    textAlign,
+    memoryLayout,
+    countdownEnabled,
+    recipientName,
+    senderName,
+    message,
+    language,
+    relationship,
+    photoUrl,
+    customBgUrl,
+    memoriesEnabled,
+    memories,
+    cheersEnabled,
+    fireworksEnabled,
+    secretWishEnabled,
+    secretWishMessage,
+    musicEnabled,
+    musicUrl,
+    musicTitle,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await prisma.platformSetting.update({
+    where: { key },
+    data: { valueJson: updated },
+  });
+
+  res.json({
+    success: true,
+    data: {
+      slug,
+      greeting: updated,
+      sharePath: `/greeting/${slug}`,
+    },
+  });
+});
+
+export const deleteMyGreeting = asyncHandler(async (req, res) => {
+  const slug = String(req.params.slug || "").trim().toLowerCase();
+  if (!slug || !/^[a-z0-9-]{3,80}$/.test(slug)) {
+    throw new ApiError(400, "Invalid greeting slug.");
+  }
+
+  const key = `${GREETING_KEY_PREFIX}${slug}`;
+  const record = await prisma.platformSetting.findUnique({
+    where: { key },
+    select: { valueJson: true },
+  });
+
+  if (!record?.valueJson) {
+    throw new ApiError(404, "Greeting not found.");
+  }
+
+  const isOwner = record.valueJson.userId === req.user.id;
+  const isAdmin = req.user.role === "ADMIN";
+  if (!isOwner && !isAdmin) {
+    throw new ApiError(403, "You do not have permission to delete this greeting.");
+  }
+
+  await prisma.platformSetting.delete({ where: { key } });
+
+  res.json({
+    success: true,
+    data: { slug },
+  });
+});
+
 export const getGreetingBySlug = asyncHandler(async (req, res) => {
   const slug = String(req.params.slug || "").trim().toLowerCase();
   if (!slug || !/^[a-z0-9-]{3,80}$/.test(slug)) {

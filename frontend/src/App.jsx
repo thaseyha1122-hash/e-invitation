@@ -29,6 +29,7 @@ const ProfilePage = lazy(() => import("./pages/dashboard/ProfilePage"));
 const SettingsPage = lazy(() => import("./pages/dashboard/SettingsPage"));
 const StudioPage = lazy(() => import("./pages/dashboard/StudioPage"));
 const TemplatesCatalogPage = lazy(() => import("./pages/dashboard/TemplatesCatalogPage"));
+const MyGreetingsPage = lazy(() => import("./pages/dashboard/MyGreetingsPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const OwnerInvitationPreviewPage = lazy(() => import("./pages/OwnerInvitationPreviewPage"));
 const PublicInvitationPage = lazy(() => import("./pages/PublicInvitationPage"));
@@ -216,6 +217,7 @@ function App() {
               <Route index element={<OverviewPage />} />
               <Route path="events" element={<EventsPage />} />
               <Route path="templates" element={<TemplatesCatalogPage />} />
+              <Route path="greetings" element={<MyGreetingsPage />} />
               <Route path="invitation-studio" element={<StudioPage />} />
               <Route path="invitation-studio/:eventId" element={<StudioPage />} />
               <Route path="studio" element={<StudioPage />} />
