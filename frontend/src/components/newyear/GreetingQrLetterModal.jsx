@@ -1,7 +1,8 @@
-import { Check, Copy, Download, ImagePlus, Printer, QrCode, RotateCcw, X } from "lucide-react";
+import { Check, Copy, Download, ImagePlus, Loader2, Printer, QrCode, RotateCcw, Share2, X } from "lucide-react";
 import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
 import { useRef, useState } from "react";
 import { getNewYearTemplateById } from "../../config/newYear2027";
+import { API_BASE_URL, apiRequest, getStoredToken } from "../../services/api";
 
 const QR_CARD_PALETTES = {
   "royal-gold": { bg1: "#171410", bg2: "#101014", overlay: "rgba(16,14,12,0.62)", accent: "#E3C275", text: "#FFF9EF", muted: "#D4C9B0", border: "#D6B56D" },
@@ -69,14 +70,26 @@ function loadImage(src) {
   });
 }
 
-function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
+function GreetingQrLetterModal({
+  greeting,
+  url,
+  language = "km",
+  onClose,
+  canSaveSharePreview = false,
+  onSharePreviewSaved,
+}) {
   const qrCanvasWrapRef = useRef(null);
   const fileInputRef = useRef(null);
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [savingOg, setSavingOg] = useState(false);
+  const [ogStatus, setOgStatus] = useState("");
   const [customPhoto, setCustomPhoto] = useState("");
+  const [selectedMemoryUrl, setSelectedMemoryUrl] = useState("");
   const [photoPosition, setPhotoPosition] = useState("top"); // "top" | "center" | "background"
   const [cropAlign, setCropAlign] = useState("center"); // "top" | "center" | "bottom"
+  const [includeQr, setIncludeQr] = useState(greeting?.ogIncludeQr !== false);
+  const [includeExcerpt, setIncludeExcerpt] = useState(Boolean(greeting?.ogIncludeExcerpt));
 
   if (!greeting) return null;
 
@@ -87,17 +100,25 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
   const headline = greeting.greetingTitle || (isKm ? "សួស្តីឆ្នាំថ្មី ២០២៧" : "Happy New Year 2027");
   const shareUrl = url || `${window.location.origin}/greeting/${greeting.slug}`;
 
-  // Default to the template's style background + first memory image as featured photo
+  const memoryChoices = Array.isArray(greeting.memories)
+    ? greeting.memories.filter((m) => m?.url).slice(0, 6)
+    : [];
+
   const templateBg = greeting.customBgUrl || tpl.backgroundImage || "";
   const defaultPhoto =
     greeting.coverMemoryUrl ||
-    (Array.isArray(greeting.memories) && greeting.memories[0]?.url) ||
+    memoryChoices[0]?.url ||
     greeting.photoUrl ||
     greeting.customBgUrl ||
     tpl.backgroundImage ||
     "";
-  const displayPhoto = customPhoto || defaultPhoto;
+  const displayPhoto = customPhoto || selectedMemoryUrl || defaultPhoto;
   const activeCrop = CROP_ALIGNS.find((c) => c.id === cropAlign) || CROP_ALIGNS[1];
+
+  const rawExcerpt = String(greeting.messageExcerpt || greeting.message || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const shortExcerpt = rawExcerpt ? `${rawExcerpt.slice(0, 96)}${rawExcerpt.length > 96 ? "…" : ""}` : "";
 
   const displayFont = isKm
     ? tpl.fonts?.khmerDisplay || "'Moul', 'Noto Serif Khmer', serif"
@@ -113,6 +134,8 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
     reader.onload = () => {
       if (typeof reader.result === "string") {
         setCustomPhoto(reader.result);
+        setSelectedMemoryUrl("");
+        setOgStatus("");
       }
     };
     reader.readAsDataURL(file);
@@ -138,9 +161,10 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
     link.click();
   };
 
+  // Portrait 960x1360 printable / shareable QR letter PNG
   const buildLetterDataUrl = async () => {
     const qrCanvas = qrCanvasWrapRef.current?.querySelector("canvas");
-    if (!qrCanvas) return "";
+    if (includeQr && !qrCanvas) return "";
 
     const w = 960;
     const h = 1360;
@@ -150,14 +174,12 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return "";
 
-    // Base template gradient
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, palette.bg1);
     grad.addColorStop(1, palette.bg2);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // Background image: either user's chosen photo (Background mode) or template artwork
     const bgSrc = photoPosition === "background" && displayPhoto ? displayPhoto : templateBg;
     const bgImg = await loadImage(bgSrc);
     if (bgImg) {
@@ -165,20 +187,16 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
       ctx.globalAlpha = photoPosition === "background" ? 0.88 : isLight ? 0.48 : 0.34;
       drawCoverImage(ctx, bgImg, 0, 0, w, h, activeCrop.ratioY);
       ctx.restore();
-
-      // Readable template-matched overlay
       ctx.fillStyle = palette.overlay;
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Subtle radial glow
     const glow = ctx.createRadialGradient(w / 2, 740, 40, w / 2, 740, 460);
     glow.addColorStop(0, `${palette.accent}2B`);
     glow.addColorStop(1, `${palette.accent}00`);
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
 
-    // Double ornamental frame
     ctx.strokeStyle = palette.border;
     ctx.globalAlpha = 0.65;
     ctx.lineWidth = 3;
@@ -252,17 +270,26 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
         yPos + 194,
         w - 180
       );
+
+      if (includeExcerpt && shortExcerpt) {
+        ctx.fillStyle = palette.text;
+        ctx.globalAlpha = 0.85;
+        ctx.font = isKm
+          ? "400 21px 'Battambang', 'Kantumruy Pro', sans-serif"
+          : "italic 21px 'Cormorant Garamond', Georgia, serif";
+        ctx.fillText(`“${shortExcerpt}”`, w / 2, yPos + 236, w - 180);
+        ctx.globalAlpha = 1;
+        return 268;
+      }
       return 234;
     };
 
-    // Brand label
     ctx.textAlign = "center";
     ctx.fillStyle = palette.accent;
     ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText("LIKHIT DIGITAL", w / 2, 130);
 
     let yCursor = 170;
-
     if (photoPosition === "top" && displayPhoto) {
       yCursor += await drawPhotoBanner(yCursor, 290);
       yCursor += 20;
@@ -272,49 +299,45 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
       yCursor += drawTitleBlock(yCursor);
       yCursor += await drawPhotoBanner(yCursor, 260);
     } else {
-      // Background mode gives generous editorial breathing room
       yCursor += 90;
       yCursor += drawTitleBlock(yCursor);
       yCursor += 30;
     }
 
-    // White QR plate
-    const plateSize = photoPosition === "background" ? 390 : 340;
-    const plateX = (w - plateSize) / 2;
-    const plateY = yCursor + 6;
-    ctx.fillStyle = "#FFFFFF";
-    drawRoundRect(ctx, plateX, plateY, plateSize, plateSize, 28);
-    ctx.fill();
-    ctx.strokeStyle = palette.border;
-    ctx.lineWidth = 4;
-    ctx.stroke();
+    if (includeQr && qrCanvas) {
+      const plateSize = photoPosition === "background" ? 390 : 340;
+      const plateX = (w - plateSize) / 2;
+      const plateY = yCursor + 6;
+      ctx.fillStyle = "#FFFFFF";
+      drawRoundRect(ctx, plateX, plateY, plateSize, plateSize, 28);
+      ctx.fill();
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 4;
+      ctx.stroke();
 
-    const qrDrawSize = plateSize - 56;
-    ctx.drawImage(
-      qrCanvas,
-      (w - qrDrawSize) / 2,
-      plateY + (plateSize - qrDrawSize) / 2,
-      qrDrawSize,
-      qrDrawSize
-    );
+      const qrDrawSize = plateSize - 56;
+      ctx.drawImage(
+        qrCanvas,
+        (w - qrDrawSize) / 2,
+        plateY + (plateSize - qrDrawSize) / 2,
+        qrDrawSize,
+        qrDrawSize
+      );
 
-    // Scan hint
-    ctx.fillStyle = palette.accent;
-    ctx.font = isKm
-      ? "700 25px 'Battambang', 'Kantumruy Pro', sans-serif"
-      : "700 24px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText(
-      isKm ? "ស្កេនដើម្បីបើកកាតជូនពរ" : "Scan to open your greeting",
-      w / 2,
-      plateY + plateSize + 58
-    );
+      ctx.fillStyle = palette.accent;
+      ctx.font = isKm
+        ? "700 25px 'Battambang', 'Kantumruy Pro', sans-serif"
+        : "700 24px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(
+        isKm ? "ស្កេនដើម្បីបើកកាតជូនពរ" : "Scan to open your greeting",
+        w / 2,
+        plateY + plateSize + 58
+      );
+      ctx.fillStyle = palette.muted;
+      ctx.font = "400 17px 'Plus Jakarta Sans', monospace";
+      ctx.fillText(shareUrl.replace(/^https?:\/\//i, ""), w / 2, plateY + plateSize + 96, w - 180);
+    }
 
-    // Sub caption
-    ctx.fillStyle = palette.muted;
-    ctx.font = "400 17px 'Plus Jakarta Sans', monospace";
-    ctx.fillText(shareUrl.replace(/^https?:\/\//i, ""), w / 2, plateY + plateSize + 96, w - 180);
-
-    // Footer pill
     ctx.fillStyle = isLight ? "rgba(13,92,70,0.12)" : "rgba(255,255,255,0.1)";
     drawRoundRect(ctx, w / 2 - 155, h - 140, 310, 48, 24);
     ctx.fill();
@@ -323,6 +346,195 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
     ctx.fillText("NEW YEAR 2027 · DIGITAL LETTER", w / 2, h - 110);
 
     return canvas.toDataURL("image/png");
+  };
+
+  // Landscape 1200x630 PNG tailored specifically for Telegram / Facebook / Messenger OG preview
+  const buildOgLandscapeBlob = async () => {
+    const qrCanvas = qrCanvasWrapRef.current?.querySelector("canvas");
+    const w = 1200;
+    const h = 630;
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, palette.bg1);
+    grad.addColorStop(1, palette.bg2);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    const bgSrc = photoPosition === "background" && displayPhoto ? displayPhoto : templateBg;
+    const bgImg = await loadImage(bgSrc);
+    if (bgImg) {
+      ctx.save();
+      ctx.globalAlpha = photoPosition === "background" ? 0.85 : isLight ? 0.45 : 0.3;
+      drawCoverImage(ctx, bgImg, 0, 0, w, h, activeCrop.ratioY);
+      ctx.restore();
+      ctx.fillStyle = palette.overlay;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    ctx.strokeStyle = palette.border;
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 2.5;
+    drawRoundRect(ctx, 28, 28, w - 56, h - 56, 26);
+    ctx.stroke();
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 1.5;
+    drawRoundRect(ctx, 42, 42, w - 84, h - 84, 20);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Left column: branding, headline, recipient, sender, optional excerpt
+    const leftX = 76;
+    const textMaxW = includeQr || (displayPhoto && photoPosition !== "background") ? 600 : 1040;
+    ctx.textAlign = "left";
+    ctx.fillStyle = palette.accent;
+    ctx.font = "700 18px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("LIKHIT DIGITAL  ·  NEW YEAR 2027", leftX, 118);
+
+    ctx.font = isKm
+      ? "700 44px 'Moul', 'Noto Serif Khmer', serif"
+      : "700 48px 'Cormorant Garamond', Georgia, serif";
+    ctx.fillText(headline, leftX, 205, textMaxW);
+
+    ctx.fillStyle = palette.muted;
+    ctx.font = isKm
+      ? "400 24px 'Battambang', 'Kantumruy Pro', sans-serif"
+      : "500 22px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(isKm ? "ជូនចំពោះ" : "Especially for", leftX, 278);
+
+    ctx.fillStyle = palette.text;
+    ctx.font = "700 54px 'Plus Jakarta Sans', 'Kantumruy Pro', sans-serif";
+    ctx.fillText(String(greeting.recipientName || ""), leftX, 344, textMaxW);
+
+    ctx.fillStyle = palette.muted;
+    ctx.font = isKm
+      ? "400 25px 'Battambang', 'Kantumruy Pro', sans-serif"
+      : "500 24px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(
+      isKm ? `សារពិសេសពី ${greeting.senderName}` : `From ${greeting.senderName}`,
+      leftX,
+      398,
+      textMaxW
+    );
+
+    if (includeExcerpt && shortExcerpt) {
+      ctx.fillStyle = palette.text;
+      ctx.globalAlpha = 0.88;
+      ctx.font = isKm
+        ? "400 20px 'Battambang', 'Kantumruy Pro', sans-serif"
+        : "italic 22px 'Cormorant Garamond', Georgia, serif";
+      ctx.fillText(`“${shortExcerpt}”`, leftX, 466, textMaxW);
+      ctx.globalAlpha = 1;
+    }
+
+    // Bottom pill
+    ctx.fillStyle = palette.accent;
+    drawRoundRect(ctx, leftX, 514, 240, 44, 22);
+    ctx.fill();
+    ctx.textAlign = "center";
+    ctx.fillStyle = isLight ? "#FFFFFF" : "#1D1316";
+    ctx.font = "700 18px 'Plus Jakarta Sans', 'Kantumruy Pro', sans-serif";
+    ctx.fillText(isKm ? "បើកកាតជូនពរ" : "Open Greeting", leftX + 120, 543);
+
+    // Right column: featured photo and/or QR code
+    const showSidePhoto = Boolean(displayPhoto) && photoPosition !== "background";
+    if (showSidePhoto) {
+      const photoImg = await loadImage(displayPhoto);
+      if (photoImg) {
+        const px = includeQr ? 752 : 716;
+        const py = 96;
+        const pw = includeQr ? 372 : 408;
+        const ph = includeQr ? 228 : 420;
+        ctx.save();
+        drawRoundRect(ctx, px, py, pw, ph, 22);
+        ctx.clip();
+        drawCoverImage(ctx, photoImg, px, py, pw, ph, activeCrop.ratioY);
+        ctx.restore();
+        ctx.strokeStyle = palette.border;
+        ctx.lineWidth = 3;
+        drawRoundRect(ctx, px, py, pw, ph, 22);
+        ctx.stroke();
+      }
+    }
+
+    if (includeQr && qrCanvas) {
+      const plateSize = showSidePhoto ? 196 : 290;
+      const px = showSidePhoto ? 840 : 810;
+      const py = showSidePhoto ? 344 : 158;
+      ctx.fillStyle = "#FFFFFF";
+      drawRoundRect(ctx, px, py, plateSize, plateSize, 22);
+      ctx.fill();
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      const pad = 18;
+      ctx.drawImage(qrCanvas, px + pad, py + pad, plateSize - pad * 2, plateSize - pad * 2);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = palette.accent;
+      ctx.font = isKm
+        ? "700 17px 'Battambang', 'Kantumruy Pro', sans-serif"
+        : "700 16px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(
+        isKm ? "ស្កេនដើម្បីបើកកាត" : "Scan to open",
+        px + plateSize / 2,
+        py + plateSize + 28
+      );
+    }
+
+    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), "image/png"));
+  };
+
+  const handleSaveSharePreview = async () => {
+    setSavingOg(true);
+    setOgStatus("");
+    try {
+      const blob = await buildOgLandscapeBlob();
+      if (!blob) throw new Error("Unable to render share preview image.");
+
+      const token = getStoredToken();
+      const fd = new FormData();
+      fd.append("file", blob, `${greeting.slug || "greeting"}-og-1200x630.png`);
+      const uploadRes = await fetch(`${API_BASE_URL}/greetings/upload`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: fd,
+      });
+      if (!uploadRes.ok) {
+        const errJson = await uploadRes.json().catch(() => ({}));
+        throw new Error(errJson.message || "Failed to upload share preview to storage.");
+      }
+      const uploadJson = await uploadRes.json();
+      const ogImageUrl = uploadJson?.data?.url;
+      if (!ogImageUrl) throw new Error("Upload did not return a public HTTPS image URL.");
+
+      const saveRes = await apiRequest(
+        `/greetings/${encodeURIComponent(greeting.slug)}/share-preview`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            ogImageUrl,
+            ogIncludeQr: includeQr,
+            ogIncludeExcerpt: includeExcerpt,
+          }),
+        }
+      );
+
+      setOgStatus(
+        isKm
+          ? "បានរក្សាទុកជារូបតំណាងចែករំលែក 1200×630 រួចរាល់!"
+          : "Saved as 1200×630 social share preview!"
+      );
+      onSharePreviewSaved?.(saveRes.data);
+    } catch (err) {
+      setOgStatus(err.message || (isKm ? "មិនអាចរក្សាទុកបានទេ។" : "Failed to save share preview."));
+    } finally {
+      setSavingOg(false);
+    }
   };
 
   const handleDownloadLetter = async () => {
@@ -407,6 +619,15 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
       <p className="mt-0.5 text-xs" style={{ fontFamily: bodyFont, color: tpl.theme.muted }}>
         {isKm ? `សារពិសេសពី ${greeting.senderName}` : `From ${greeting.senderName}`}
       </p>
+
+      {includeExcerpt && shortExcerpt && (
+        <p
+          className="mx-auto mt-2 max-w-[280px] text-[11px] leading-relaxed opacity-85"
+          style={{ fontFamily: bodyFont, color: tpl.theme.text }}
+        >
+          “{shortExcerpt}”
+        </p>
+      )}
     </>
   );
 
@@ -421,7 +642,7 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
       onClick={onClose}
     >
       <div
-        className="relative max-h-[92vh] w-full max-w-[430px] overflow-y-auto rounded-2xl border border-[#EAECF0] bg-white shadow-2xl"
+        className="relative max-h-[92vh] w-full max-w-[440px] overflow-y-auto rounded-2xl border border-[#EAECF0] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -524,31 +745,68 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
                 <div className="py-2">{renderTitleBlock()}</div>
               )}
 
-              {/* QR Code Plate */}
-              <div
-                className="mx-auto mt-3.5 inline-flex rounded-2xl bg-white p-3 shadow-md"
-                style={{ border: `2px solid ${tpl.theme.border}` }}
-              >
-                <QRCodeSVG
-                  value={shareUrl}
-                  size={photoPosition === "background" ? 156 : 138}
-                  fgColor="#191919"
-                  bgColor="#FFFFFF"
-                  level="M"
-                />
-              </div>
-
-              <p
-                className="mt-2.5 text-xs font-semibold"
-                style={{ fontFamily: bodyFont, color: tpl.theme.accent }}
-              >
-                {isKm ? "ស្កេនដើម្បីបើកកាតជូនពរ" : "Scan to open your greeting"}
-              </p>
+              {/* Optional QR Code Plate */}
+              {includeQr && (
+                <>
+                  <div
+                    className="mx-auto mt-3.5 inline-flex rounded-2xl bg-white p-3 shadow-md"
+                    style={{ border: `2px solid ${tpl.theme.border}` }}
+                  >
+                    <QRCodeSVG
+                      value={shareUrl}
+                      size={photoPosition === "background" ? 156 : 138}
+                      fgColor="#191919"
+                      bgColor="#FFFFFF"
+                      level="M"
+                    />
+                  </div>
+                  <p
+                    className="mt-2.5 text-xs font-semibold"
+                    style={{ fontFamily: bodyFont, color: tpl.theme.accent }}
+                  >
+                    {isKm ? "ស្កេនដើម្បីបើកកាតជូនពរ" : "Scan to open your greeting"}
+                  </p>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Photo Customization Controls */}
-          <div className="mt-3 space-y-2 rounded-xl border border-[#EAECF0] bg-[#FAFAFB] p-3">
+          {/* Photo & Privacy Customization Controls */}
+          <div className="mt-3 space-y-2.5 rounded-xl border border-[#EAECF0] bg-[#FAFAFB] p-3">
+            {/* Memory Photo Picker */}
+            {memoryChoices.length > 1 && (
+              <div className="space-y-1">
+                <span className="text-[11px] font-semibold text-[#344054]">
+                  {isKm ? "ជ្រើសរើសរូបអនុស្សាវរីយ៍" : "Choose Memory Photo"}
+                </span>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {memoryChoices.map((mem, idx) => {
+                    const active = !customPhoto && displayPhoto === mem.url;
+                    return (
+                      <button
+                        key={mem.id || idx}
+                        type="button"
+                        onClick={() => {
+                          setCustomPhoto("");
+                          setSelectedMemoryUrl(mem.url);
+                          setOgStatus("");
+                        }}
+                        className={`size-10 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+                          active ? "border-[#E52D43]" : "border-transparent opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        <img
+                          src={mem.thumbnailUrl || mem.url}
+                          alt={`Memory ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Position selector */}
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold text-[#344054]">
@@ -595,6 +853,28 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
               </div>
             </div>
 
+            {/* Privacy & QR Toggles */}
+            <div className="grid grid-cols-2 gap-2 border-t border-[#EAECF0] pt-2">
+              <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-[#344054]">
+                <input
+                  type="checkbox"
+                  checked={includeQr}
+                  onChange={(e) => setIncludeQr(e.target.checked)}
+                  className="size-3.5 accent-[#E52D43]"
+                />
+                <span>{isKm ? "បង្ហាញ QR" : "Include QR"}</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-[#344054]">
+                <input
+                  type="checkbox"
+                  checked={includeExcerpt}
+                  onChange={(e) => setIncludeExcerpt(e.target.checked)}
+                  className="size-3.5 accent-[#E52D43]"
+                />
+                <span>{isKm ? "បង្ហាញសារខ្លី" : "Short excerpt"}</span>
+              </label>
+            </div>
+
             {/* Upload / Reset photo */}
             <div className="flex items-center gap-2 pt-0.5">
               <button
@@ -613,11 +893,12 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
                       : "Customize Photo"}
                 </span>
               </button>
-              {(customPhoto || photoPosition !== "top" || cropAlign !== "center") && (
+              {(customPhoto || selectedMemoryUrl || photoPosition !== "top" || cropAlign !== "center") && (
                 <button
                   type="button"
                   onClick={() => {
                     setCustomPhoto("");
+                    setSelectedMemoryUrl("");
                     setPhotoPosition("top");
                     setCropAlign("center");
                   }}
@@ -631,8 +912,34 @@ function GreetingQrLetterModal({ greeting, url, language = "km", onClose }) {
             </div>
           </div>
 
+          {ogStatus && (
+            <p className="mt-2.5 rounded-lg border border-[#E5D2B0] bg-[#FFFBEB] px-3 py-2 text-center text-[11.5px] font-semibold text-[#8A692C]">
+              {ogStatus}
+            </p>
+          )}
+
           {/* Action Buttons */}
           <div className="mt-3 space-y-2">
+            {canSaveSharePreview && (
+              <button
+                type="button"
+                onClick={handleSaveSharePreview}
+                disabled={savingOg}
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#C6A66B] bg-[#191919] text-xs font-semibold text-[#FDE68A] transition hover:bg-black disabled:opacity-60"
+              >
+                {savingOg ? <Loader2 size={14} className="animate-spin" /> : <Share2 size={14} />}
+                <span>
+                  {savingOg
+                    ? isKm
+                      ? "កំពុងរក្សាទុក..."
+                      : "Saving 1200×630..."
+                    : isKm
+                      ? "កំណត់ជារូបតំណាងចែករំលែក (1200×630)"
+                      : "Set as Share Preview (1200×630)"}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleDownloadLetter}

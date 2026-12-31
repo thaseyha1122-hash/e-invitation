@@ -2,6 +2,23 @@ import { useEffect, useRef } from "react";
 
 const TELEGRAM_CALLBACK_NAME = "__evoraTelegramAuthCallback";
 
+// Keep callback permanently attached at module scope so React StrictMode
+// remounts or route re-renders never delete it while the user confirms in Telegram.
+const activeHandlers = {
+  onAuth: null,
+  onError: null,
+};
+
+if (typeof window !== "undefined") {
+  window[TELEGRAM_CALLBACK_NAME] = (telegramUser) => {
+    if (telegramUser?.id && telegramUser?.hash) {
+      activeHandlers.onAuth?.(telegramUser);
+    } else {
+      activeHandlers.onError?.("Telegram login did not return valid authorization data.");
+    }
+  };
+}
+
 export function TelegramIcon({ className = "h-[18px] w-[18px]" }) {
   return (
     <svg viewBox="0 0 24 24" className={`${className} shrink-0`} fill="currentColor" aria-hidden="true">
@@ -25,20 +42,23 @@ function TelegramSignInButton({
 
   useEffect(() => {
     onAuthRef.current = onAuth;
+    activeHandlers.onAuth = (user) => onAuthRef.current?.(user);
   }, [onAuth]);
 
   useEffect(() => {
     onErrorRef.current = onError;
+    activeHandlers.onError = (msg) => onErrorRef.current?.(msg);
   }, [onError]);
 
   useEffect(() => {
     if (!botUsername || !containerRef.current) return undefined;
 
+    // Ensure callback stays attached even if hot-reloaded
     window[TELEGRAM_CALLBACK_NAME] = (telegramUser) => {
       if (telegramUser?.id && telegramUser?.hash) {
-        onAuthRef.current?.(telegramUser);
+        activeHandlers.onAuth?.(telegramUser);
       } else {
-        onErrorRef.current?.("Telegram login did not return valid authorization data.");
+        activeHandlers.onError?.("Telegram login did not return valid authorization data.");
       }
     };
 
@@ -54,27 +74,35 @@ function TelegramSignInButton({
     script.setAttribute("data-request-access", "write");
     script.setAttribute("data-onauth", `${TELEGRAM_CALLBACK_NAME}(user)`);
     script.onerror = () => {
-      onErrorRef.current?.("Unable to load Telegram Login widget. Please check your network or bot username.");
+      activeHandlers.onError?.(
+        "Unable to load Telegram Login widget. Please check your network or bot username."
+      );
     };
 
     container.appendChild(script);
 
     return () => {
       container.innerHTML = "";
-      if (window[TELEGRAM_CALLBACK_NAME]) {
-        delete window[TELEGRAM_CALLBACK_NAME];
-      }
     };
   }, [botUsername]);
 
   if (botUsername) {
     return (
       <div
-        className={`flex min-h-[44px] w-full items-center justify-center ${
+        className={`group relative h-11 w-full overflow-hidden rounded-lg ${
           disabled ? "pointer-events-none opacity-60" : ""
         }`}
       >
-        <div ref={containerRef} className="flex w-full justify-center" />
+        {/* Clean full-width visual button matching Google & form CTA */}
+        <div className="pointer-events-none flex h-11 w-full items-center justify-center gap-2.5 rounded-lg bg-[#2AABEE] px-4 text-sm font-semibold text-white transition group-hover:bg-[#1E96D6]">
+          <TelegramIcon />
+          <span>{label}</span>
+        </div>
+        {/* Transparent real Telegram widget overlay so every pixel triggers native auth */}
+        <div
+          ref={containerRef}
+          className="absolute inset-0 z-10 flex origin-center scale-x-[2.2] scale-y-[1.15] cursor-pointer items-center justify-center opacity-[0.005]"
+        />
       </div>
     );
   }

@@ -121,12 +121,30 @@ export function buildGreetingMetadata(greeting, { siteUrl, slug }) {
     ? `${greetingTitle} — ជូនចំពោះ ${recipient} ពី ${sender} | Likhit Digital`
     : `${greetingTitle} for ${recipient} from ${sender} | Likhit Digital`;
 
-  const description = isKm
-    ? `មានកាតជូនពរឆ្នាំថ្មី ២០២៧ ពិសេសពី ${sender} សម្រាប់ ${recipient}។ ចុចបើកដើម្បីទទួលសារជូនពរ និងអបអរសាទរជាមួយគ្នា!`
-    : `A special New Year 2027 greeting card from ${sender} for ${recipient}. Tap to open your surprise message and celebrate together!`;
+  const excerpt =
+    greeting.ogIncludeExcerpt && greeting.message
+      ? normalizeText(greeting.message, 110)
+      : "";
+  const description = excerpt
+    ? `${excerpt}${excerpt.length >= 110 ? "…" : ""}`
+    : isKm
+      ? `មានកាតជូនពរឆ្នាំថ្មី ២០២៧ ពិសេសពី ${sender} សម្រាប់ ${recipient}។ ចុចបើកដើម្បីទទួលសារជូនពរ និងអបអរសាទរជាមួយគ្នា!`
+      : `A special New Year 2027 greeting card from ${sender} for ${recipient}. Tap to open your surprise message and celebrate together!`;
 
-  const candidateImage = toHttpsUrl(greeting.photoUrl, cleanSiteUrl) || toHttpsUrl(greeting.customBgUrl, cleanSiteUrl);
-  const imageUrl = candidateImage || defaultImage;
+  const firstMemoryUrl =
+    Array.isArray(greeting.memories) && greeting.memories[0]?.url
+      ? greeting.memories[0].url
+      : "";
+  const candidateImage =
+    toHttpsUrl(greeting.ogImageUrl, cleanSiteUrl) ||
+    toHttpsUrl(greeting.photoUrl, cleanSiteUrl) ||
+    toHttpsUrl(firstMemoryUrl, cleanSiteUrl) ||
+    toHttpsUrl(greeting.customBgUrl, cleanSiteUrl);
+  let imageUrl = candidateImage || defaultImage;
+  if (greeting.ogVersion && candidateImage && greeting.ogImageUrl) {
+    const sep = imageUrl.includes("?") ? "&" : "?";
+    imageUrl = `${imageUrl}${sep}v=${encodeURIComponent(greeting.ogVersion)}`;
+  }
 
   return {
     found: true,

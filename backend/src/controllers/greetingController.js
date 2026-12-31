@@ -257,9 +257,17 @@ export const listMyGreetings = asyncHandler(async (req, res) => {
       language: g.language || "en",
       customBgUrl: g.customBgUrl || null,
       photoUrl: g.photoUrl || null,
+      ogImageUrl: g.ogImageUrl || null,
+      ogIncludeQr: g.ogIncludeQr !== false,
+      ogIncludeExcerpt: Boolean(g.ogIncludeExcerpt),
+      messageExcerpt: g.message ? String(g.message).trim().slice(0, 120) : "",
       coverMemoryUrl:
         Array.isArray(g.memories) && g.memories[0]?.url ? g.memories[0].url : null,
+      memories: Array.isArray(g.memories)
+        ? g.memories.slice(0, 6).map((m) => ({ id: m.id, url: m.url, thumbnailUrl: m.thumbnailUrl || m.url }))
+        : [],
       createdAt: g.createdAt,
+      updatedAt: g.updatedAt || g.createdAt,
       memoriesCount: Array.isArray(g.memories) && g.memoriesEnabled ? g.memories.length : 0,
       sharePath: `/greeting/${g.slug}`,
     }));
@@ -408,6 +416,67 @@ export const deleteMyGreeting = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     data: { slug },
+  });
+});
+
+export const updateGreetingSharePreview = asyncHandler(async (req, res) => {
+  const slug = String(req.params.slug || "").trim().toLowerCase();
+  if (!slug || !/^[a-z0-9-]{3,80}$/.test(slug)) {
+    throw new ApiError(400, "Invalid greeting slug.");
+  }
+
+  const key = `${GREETING_KEY_PREFIX}${slug}`;
+  const record = await prisma.platformSetting.findUnique({
+    where: { key },
+    select: { valueJson: true },
+  });
+
+  if (!record?.valueJson) {
+    throw new ApiError(404, "Greeting not found.");
+  }
+
+  const isOwner = record.valueJson.userId === req.user.id;
+  const isAdmin = req.user.role === "ADMIN";
+  if (!isOwner && !isAdmin) {
+    throw new ApiError(403, "You do not have permission to update this greeting preview.");
+  }
+
+  const rawOgUrl = req.body.ogImageUrl ? String(req.body.ogImageUrl).trim() : "";
+  let ogImageUrl = null;
+  if (rawOgUrl) {
+    if (!/^https:\/\//i.test(rawOgUrl)) {
+      throw new ApiError(400, "Social preview image must be a public HTTPS URL.");
+    }
+    ogImageUrl = rawOgUrl.slice(0, 1000);
+  }
+
+  const ogIncludeQr = req.body.ogIncludeQr !== false;
+  const ogIncludeExcerpt = Boolean(req.body.ogIncludeExcerpt);
+  const ogVersion = Date.now().toString(36);
+
+  const updated = {
+    ...record.valueJson,
+    ogImageUrl,
+    ogIncludeQr,
+    ogIncludeExcerpt,
+    ogVersion,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await prisma.platformSetting.update({
+    where: { key },
+    data: { valueJson: updated },
+  });
+
+  res.json({
+    success: true,
+    data: {
+      slug,
+      ogImageUrl,
+      ogIncludeQr,
+      ogIncludeExcerpt,
+      ogVersion,
+    },
   });
 });
 

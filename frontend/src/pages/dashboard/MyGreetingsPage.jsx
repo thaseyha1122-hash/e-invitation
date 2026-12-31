@@ -691,6 +691,21 @@ function MyGreetingsPage() {
           greeting={qrItem}
           url={getShareUrl(qrItem)}
           language={language}
+          canSaveSharePreview
+          onSharePreviewSaved={(saved) => {
+            setWishes((prev) =>
+              prev.map((w) =>
+                w.slug === saved.slug
+                  ? {
+                      ...w,
+                      ogImageUrl: saved.ogImageUrl,
+                      ogIncludeQr: saved.ogIncludeQr,
+                      ogIncludeExcerpt: saved.ogIncludeExcerpt,
+                    }
+                  : w
+              )
+            );
+          }}
           onClose={() => setQrItem(null)}
         />
       )}

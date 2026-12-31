@@ -16,6 +16,16 @@ function GreetingPublicPage() {
 
   const [loading, setLoading] = useState(true);
   const [greeting, setGreeting] = useState(null);
+  const [cachedTemplateId, setCachedTemplateId] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = params.get("t");
+      if (fromQuery) return fromQuery;
+      return sessionStorage.getItem(`ny2027_tpl:${slug || ""}`) || "royal-gold";
+    } catch {
+      return "royal-gold";
+    }
+  });
   const [error, setError] = useState("");
   const [opened, setOpened] = useState(false);
   const [openingGift, setOpeningGift] = useState(false);
@@ -38,7 +48,17 @@ function GreetingPublicPage() {
     setError("");
     apiRequest(`/greetings/${encodeURIComponent(slug || "")}`)
       .then((res) => {
-        if (active) setGreeting(res.data);
+        if (active) {
+          setGreeting(res.data);
+          if (res.data?.templateId) {
+            setCachedTemplateId(res.data.templateId);
+            try {
+              sessionStorage.setItem(`ny2027_tpl:${slug || ""}`, res.data.templateId);
+            } catch {
+              // ignore storage errors
+            }
+          }
+        }
       })
       .catch((err) => {
         if (active) setError(err.message || "Greeting not found.");
@@ -92,9 +112,16 @@ function GreetingPublicPage() {
     const desc = isKm
       ? `មានកាតជូនពរឆ្នាំថ្មី ២០២៧ ពិសេសពី ${greeting.senderName} សម្រាប់ ${greeting.recipientName}។ ចុចបើកដើម្បីទទួលសារជូនពរ!`
       : `A special New Year 2027 greeting card from ${greeting.senderName} for ${greeting.recipientName}. Tap to open!`;
+    const firstMemoryUrl =
+      Array.isArray(greeting.memories) && greeting.memories[0]?.url
+        ? greeting.memories[0].url
+        : "";
+    const pickHttps = (val) => (val && /^https?:\/\//i.test(val) ? val : "");
     const imgUrl =
-      (greeting.photoUrl && /^https?:\/\//i.test(greeting.photoUrl) ? greeting.photoUrl : "") ||
-      (greeting.customBgUrl && /^https?:\/\//i.test(greeting.customBgUrl) ? greeting.customBgUrl : "") ||
+      pickHttps(greeting.ogImageUrl) ||
+      pickHttps(greeting.photoUrl) ||
+      pickHttps(firstMemoryUrl) ||
+      pickHttps(greeting.customBgUrl) ||
       `${window.location.origin}/og-image.jpg`;
 
     document.title = pageTitle;
@@ -293,31 +320,155 @@ function GreetingPublicPage() {
     }, 550);
   };
 
+  const fallbackTemplate = getNewYearTemplateById(cachedTemplateId);
+  const fallbackTheme = fallbackTemplate.theme;
+  const fallbackIsLight = fallbackTemplate.id === "fresh-beginning";
+
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#3A0910] text-[#FDE68A]">
-        <Loader2 size={28} className="animate-spin" />
-        <p className="mt-3 text-xs font-semibold tracking-wider text-[#FFF3E0]">
-          Loading your greeting...
-        </p>
+      <div
+        className={`relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10 ${fallbackTheme.bg}`}
+      >
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none fixed inset-0 bg-gradient-to-br ${fallbackTheme.gradient}`}
+        />
+        {fallbackTemplate.backgroundImage && (
+          <img
+            src={fallbackTemplate.backgroundImage}
+            alt=""
+            aria-hidden="true"
+            className={`pointer-events-none fixed inset-0 h-full w-full object-cover object-center ${
+              fallbackIsLight ? "opacity-45" : "opacity-30"
+            }`}
+          />
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0"
+          style={{ background: fallbackTemplate.backgroundOverlay || "rgba(10,10,14,0.65)" }}
+        />
+
+        <div className="relative z-10 flex w-full max-w-[380px] flex-col items-center">
+          <div
+            className={`relative w-full overflow-hidden rounded-3xl bg-gradient-to-br px-7 py-9 text-center shadow-[0_28px_72px_rgba(0,0,0,0.36)] backdrop-blur-md ${fallbackTheme.gradient}`}
+            style={{ border: `1px solid ${fallbackTheme.border}`, color: fallbackTheme.text }}
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-2.5 rounded-2xl"
+              style={{ border: `1px solid ${fallbackTheme.border}`, opacity: 0.45 }}
+            />
+
+            {/* Animated Emblem */}
+            <div className="relative mx-auto flex size-20 items-center justify-center">
+              {!prefersReduced && (
+                <motion.span
+                  aria-hidden="true"
+                  animate={{ scale: [0.9, 1.32, 0.9], opacity: [0.45, 0.12, 0.45] }}
+                  transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                  className="pointer-events-none absolute inset-0 rounded-full blur-md"
+                  style={{ backgroundColor: fallbackTheme.accentSoft }}
+                />
+              )}
+              <div
+                className="relative grid size-16 place-items-center rounded-2xl shadow-lg"
+                style={{
+                  backgroundColor: fallbackTheme.badgeBg,
+                  border: `1.5px solid ${fallbackTheme.border}`,
+                  color: fallbackTheme.accent,
+                }}
+              >
+                <Sparkles size={26} className={prefersReduced ? "" : "animate-pulse"} />
+              </div>
+            </div>
+
+            <p
+              className="mt-4 text-[10px] font-semibold uppercase tracking-[0.26em] opacity-85"
+              style={{ color: fallbackTheme.accent }}
+            >
+              Likhit Digital
+            </p>
+
+            {/* Subtle Card Content Skeleton */}
+            <div className="mt-4 space-y-2.5">
+              <div
+                className="mx-auto h-5 w-44 animate-pulse rounded-full"
+                style={{ backgroundColor: fallbackTheme.accentSoft }}
+              />
+              <div
+                className="mx-auto h-3.5 w-32 animate-pulse rounded-full opacity-75"
+                style={{ backgroundColor: fallbackTheme.accentSoft }}
+              />
+              <div
+                className="mx-auto h-3 w-52 animate-pulse rounded-full opacity-55"
+                style={{ backgroundColor: fallbackTheme.accentSoft }}
+              />
+            </div>
+
+            {/* Smooth Progress Bar */}
+            <div
+              className="mx-auto mt-6 h-1.5 w-48 overflow-hidden rounded-full"
+              style={{
+                backgroundColor: fallbackIsLight
+                  ? "rgba(13,92,70,0.14)"
+                  : "rgba(255,255,255,0.14)",
+              }}
+            >
+              <motion.div
+                aria-hidden="true"
+                className="h-full w-2/5 rounded-full"
+                style={{ backgroundColor: fallbackTheme.accent }}
+                animate={prefersReduced ? undefined : { x: ["-100%", "260%"] }}
+                transition={{ duration: 1.35, repeat: Infinity, ease: "easeInOut" }}
+              />
+            </div>
+
+            <p
+              className="mt-4 text-xs font-medium tracking-wide"
+              style={{ color: fallbackTheme.muted }}
+            >
+              កំពុងរៀបចំកាតជូនពររបស់អ្នក...
+            </p>
+            <p
+              className="mt-0.5 text-[11px] opacity-75"
+              style={{ color: fallbackTheme.muted }}
+            >
+              Preparing your greeting...
+            </p>
+          </div>
+        </div>
       </div>
     );
   }
 
   if (error || !greeting) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#3A0910] px-4 text-center text-white">
-        <Sparkles size={32} className="text-[#D6B56D]" />
-        <h1 className="mt-4 font-display text-2xl font-bold">Greeting Not Found</h1>
-        <p className="mt-2 max-w-sm text-sm text-[#EBD5C8]">
-          {error || "This New Year 2027 greeting link may be invalid or removed."}
-        </p>
-        <Link
-          to="/new-year-2027"
-          className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[#D6B56D] px-6 text-sm font-bold text-[#3A0910]"
-        >
-          Create Your Own Free Greeting
-        </Link>
+      <div
+        className={`relative flex min-h-screen flex-col items-center justify-center px-4 text-center ${fallbackTheme.bg}`}
+        style={{ color: fallbackTheme.text }}
+      >
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none fixed inset-0 bg-gradient-to-br ${fallbackTheme.gradient}`}
+        />
+        <div className="relative z-10 flex max-w-sm flex-col items-center">
+          <Sparkles size={32} style={{ color: fallbackTheme.accent }} />
+          <h1 className="mt-4 font-display text-2xl font-bold">Greeting Not Found</h1>
+          <p className="mt-2 text-sm" style={{ color: fallbackTheme.muted }}>
+            {error || "This New Year 2027 greeting link may be invalid or removed."}
+          </p>
+          <Link
+            to="/new-year-2027"
+            className="mt-6 inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-bold transition hover:brightness-105"
+            style={{
+              backgroundColor: fallbackTheme.accent,
+              color: fallbackIsLight ? "#FFFFFF" : "#1D1316",
+            }}
+          >
+            Create Your Own Free Greeting
+          </Link>
+        </div>
       </div>
     );
   }

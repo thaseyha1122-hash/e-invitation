@@ -125,18 +125,19 @@ function GoogleSignInButton({ onCredential, onError, label = "Continue with Goog
       </div>
 
       {clientId ? (
-        <div className="flex min-h-[44px] w-full items-center justify-center">
-          <div ref={containerRef} className={`flex w-full justify-center ${sdkReady ? "" : "hidden"}`} />
-          {!sdkReady && (
-            <button
-              type="button"
-              disabled
-              className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-[#D0D5DD] bg-white px-4 text-sm font-semibold text-[#344054] opacity-75"
-            >
-              <GoogleIcon />
-              <span>{label}</span>
-            </button>
-          )}
+        <div className="group relative h-11 w-full overflow-hidden rounded-lg">
+          {/* Clean full-width visual button matching form inputs & CTA */}
+          <div className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-[#D0D5DD] bg-white px-4 text-sm font-semibold text-[#344054] transition group-hover:border-[#B8C0CC] group-hover:bg-[#F9FAFB]">
+            <GoogleIcon />
+            <span>{label}</span>
+          </div>
+          {/* Transparent real Google SDK button overlay so clicks stay 100% native */}
+          <div
+            ref={containerRef}
+            className={`absolute inset-0 flex items-center justify-center overflow-hidden ${
+              sdkReady ? "opacity-[0.01]" : "pointer-events-none opacity-0"
+            }`}
+          />
         </div>
       ) : (
         <button

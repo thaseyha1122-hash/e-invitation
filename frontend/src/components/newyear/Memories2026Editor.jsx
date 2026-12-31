@@ -4,9 +4,12 @@ import {
   ImagePlus,
   Images,
   Loader2,
+  Maximize2,
+  RefreshCw,
   Trash2,
+  X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API_BASE_URL, getStoredToken } from "../../services/api";
 
 const MAX_MEMORIES = 6;
@@ -51,7 +54,95 @@ function Memories2026Editor({
 }) {
   const isKm = language === "km";
   const [uploading, setUploading] = useState(false);
+  const [replacingIdx, setReplacingIdx] = useState(null);
+  const [previewIdx, setPreviewIdx] = useState(null);
   const [localError, setLocalError] = useState("");
+  const replaceInputRef = useRef(null);
+  const pendingReplaceIdxRef = useRef(null);
+
+  useEffect(() => {
+    if (previewIdx === null) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setPreviewIdx(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewIdx]);
+
+  const optimizeAndUpload = async (file) => {
+    const token = getStoredToken();
+    const optimizedDataUrl = await resizeToDataUrl(file, 1080, 0.8);
+    const thumbnailDataUrl = await resizeToDataUrl(file, 420, 0.72);
+
+    let uploadedUrl = "";
+    try {
+      const optimizedBlob = await dataUrlToBlob(optimizedDataUrl);
+      const formData = new FormData();
+      formData.append(
+        "file",
+        optimizedBlob,
+        file.name.replace(/\.[^.]+$/, "") + ".jpg"
+      );
+      const res = await fetch(`${API_BASE_URL}/greetings/upload`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: formData,
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.data?.url) {
+          uploadedUrl = json.data.url;
+        }
+      }
+    } catch {
+      // Gracefully fall back to compressed local data URL
+    }
+
+    return {
+      url: uploadedUrl || (await resizeToDataUrl(file, 780, 0.72)),
+      thumbnailUrl: uploadedUrl || thumbnailDataUrl,
+    };
+  };
+
+  const triggerReplace = (idx) => {
+    pendingReplaceIdxRef.current = idx;
+    replaceInputRef.current?.click();
+  };
+
+  const handleReplaceFile = async (e) => {
+    const file = e.target.files?.[0];
+    const targetIdx = pendingReplaceIdxRef.current;
+    e.target.value = "";
+    pendingReplaceIdxRef.current = null;
+    if (!file || targetIdx === null || targetIdx < 0 || targetIdx >= memories.length) return;
+
+    setLocalError("");
+    if (!ALLOWED_TYPES.has(file.type) || file.size > MAX_FILE_BYTES) {
+      const msg = isKm
+        ? "សូមជ្រើសរើសរូបភាព JPEG, PNG, WEBP ឬ GIF តូចជាង 100 MB។"
+        : "Only JPEG, PNG, WEBP, or GIF images smaller than 100 MB are allowed.";
+      if (onError) onError(msg);
+      else setLocalError(msg);
+      return;
+    }
+
+    setReplacingIdx(targetIdx);
+    try {
+      const { url, thumbnailUrl } = await optimizeAndUpload(file);
+      const next = memories.map((m, i) =>
+        i === targetIdx ? { ...m, url, thumbnailUrl } : m
+      );
+      onChangeMemories(next);
+    } catch {
+      const msg = isKm
+        ? "មិនអាចផ្ទុករូបភាពថ្មីឡើងបានទេ។ សូមព្យាយាមម្តងទៀត។"
+        : "Could not replace this image. Please try again.";
+      if (onError) onError(msg);
+      else setLocalError(msg);
+    } finally {
+      setReplacingIdx(null);
+    }
+  };
 
   const handleFiles = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -84,40 +175,10 @@ function Memories2026Editor({
 
     setUploading(true);
     try {
-      const token = getStoredToken();
       const createdItems = [];
 
       for (const file of toProcess) {
-        // Optimize image + generate lightweight thumbnail client-side
-        const optimizedDataUrl = await resizeToDataUrl(file, 1080, 0.8);
-        const thumbnailDataUrl = await resizeToDataUrl(file, 420, 0.72);
-
-        let uploadedUrl = "";
-        try {
-          const optimizedBlob = await dataUrlToBlob(optimizedDataUrl);
-          const formData = new FormData();
-          formData.append(
-            "file",
-            optimizedBlob,
-            file.name.replace(/\.[^.]+$/, "") + ".jpg"
-          );
-          const res = await fetch(`${API_BASE_URL}/greetings/upload`, {
-            method: "POST",
-            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-            body: formData,
-          });
-          if (res.ok) {
-            const json = await res.json();
-            if (json?.data?.url) {
-              uploadedUrl = json.data.url;
-            }
-          }
-        } catch {
-          // Gracefully fall back to compressed local data URL
-        }
-
-        const finalUrl = uploadedUrl || (await resizeToDataUrl(file, 780, 0.72));
-        const finalThumb = uploadedUrl || thumbnailDataUrl;
+        const { url: finalUrl, thumbnailUrl: finalThumb } = await optimizeAndUpload(file);
 
         createdItems.push({
           id: `mem-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -240,7 +301,16 @@ function Memories2026Editor({
             </p>
           )}
 
-          {/* Editable Memory List with Reorder & Delete */}
+          {/* Hidden single-file input for replacing an existing memory photo */}
+          <input
+            ref={replaceInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={handleReplaceFile}
+            className="hidden"
+          />
+
+          {/* Editable Memory List with Full Preview, Replace, Reorder & Delete */}
           {memories.length > 0 && (
             <div className="space-y-2.5">
               {memories.map((mem, idx) => (
@@ -248,11 +318,27 @@ function Memories2026Editor({
                   key={mem.id}
                   className="flex items-start gap-2.5 rounded-lg border border-[#EAECF0] bg-white p-2.5"
                 >
-                  <img
-                    src={mem.thumbnailUrl || mem.url}
-                    alt={mem.caption || `Memory ${idx + 1}`}
-                    className="size-16 shrink-0 rounded-md border border-[#EAECF0] object-cover"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setPreviewIdx(idx)}
+                    title={isKm ? "ចុចមើលរូបពេញ" : "Click to view full photo"}
+                    className="group relative size-16 shrink-0 cursor-zoom-in overflow-hidden rounded-md border border-[#EAECF0] bg-[#F2F4F7]"
+                  >
+                    <img
+                      src={mem.thumbnailUrl || mem.url}
+                      alt={mem.caption || `Memory ${idx + 1}`}
+                      className="h-full w-full object-cover transition group-hover:scale-105"
+                    />
+                    {replacingIdx === idx ? (
+                      <span className="absolute inset-0 grid place-items-center bg-black/55 text-white">
+                        <Loader2 size={16} className="animate-spin" />
+                      </span>
+                    ) : (
+                      <span className="absolute inset-0 grid place-items-center bg-black/35 text-white opacity-0 transition group-hover:opacity-100">
+                        <Maximize2 size={14} />
+                      </span>
+                    )}
+                  </button>
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <input
                       type="text"
@@ -272,6 +358,23 @@ function Memories2026Editor({
                       placeholder={isKm ? "កាលបរិច្ឆេទ ឧ. ឧសភា ២០២៦" : "Date (e.g. Aug 2026)"}
                       className="h-8 w-full rounded-md border border-[#EAECF0] bg-[#FAFAFB] px-2.5 text-xs text-[#191919] outline-none focus:border-[#E52D43] focus:bg-white"
                     />
+                    <button
+                      type="button"
+                      disabled={replacingIdx === idx}
+                      onClick={() => triggerReplace(idx)}
+                      className="inline-flex h-6 items-center gap-1 rounded-md border border-[#EAECF0] bg-white px-2 text-[10.5px] font-semibold text-[#475467] transition hover:border-[#E52D43] hover:text-[#E52D43] disabled:opacity-50"
+                    >
+                      <RefreshCw size={10.5} className={replacingIdx === idx ? "animate-spin" : ""} />
+                      <span>
+                        {replacingIdx === idx
+                          ? isKm
+                            ? "កំពុងប្តូរ..."
+                            : "Replacing..."
+                          : isKm
+                            ? "ប្តូររូបភាព"
+                            : "Re-upload"}
+                      </span>
+                    </button>
                   </div>
                   <div className="flex shrink-0 flex-col gap-1">
                     <button
@@ -303,6 +406,63 @@ function Memories2026Editor({
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Full-Image Lightbox Modal */}
+          {previewIdx !== null && memories[previewIdx] && (
+            <div
+              className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+              role="dialog"
+              aria-modal="true"
+              aria-label={isKm ? "មើលរូបភាពពេញ" : "Full image preview"}
+              onClick={() => setPreviewIdx(null)}
+            >
+              <div
+                className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-[#111318] shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 text-white">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold">
+                      {memories[previewIdx].caption ||
+                        (isKm ? `រូបអនុស្សាវរីយ៍ទី ${previewIdx + 1}` : `Memory ${previewIdx + 1}`)}
+                    </p>
+                    {memories[previewIdx].date && (
+                      <p className="text-[10.5px] text-white/65">{memories[previewIdx].date}</p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={replacingIdx === previewIdx}
+                      onClick={() => triggerReplace(previewIdx)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#E52D43] px-3 text-xs font-semibold text-white transition hover:bg-[#C91F35] disabled:opacity-60"
+                    >
+                      <RefreshCw
+                        size={13}
+                        className={replacingIdx === previewIdx ? "animate-spin" : ""}
+                      />
+                      <span>{isKm ? "ប្តូររូបភាព" : "Re-upload"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewIdx(null)}
+                      aria-label="Close"
+                      className="grid size-8 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex min-h-[260px] flex-1 items-center justify-center overflow-auto bg-black/40 p-3">
+                  <img
+                    src={memories[previewIdx].url || memories[previewIdx].thumbnailUrl}
+                    alt={memories[previewIdx].caption || `Memory ${previewIdx + 1}`}
+                    className="max-h-[72vh] w-auto rounded-lg object-contain"
+                  />
+                </div>
+              </div>
             </div>
           )}
         </div>

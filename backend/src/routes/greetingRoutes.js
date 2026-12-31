@@ -7,6 +7,7 @@ import {
   getGreetingBySlug,
   listGreetingMusic,
   listMyGreetings,
+  updateGreetingSharePreview,
   updateMyGreeting,
   uploadGreetingMusic,
   uploadGreetingPhoto,
@@ -44,6 +45,7 @@ router.get("/:slug", getGreetingBySlug);
 router.post("/upload", authenticate, upload.single("file"), uploadGreetingPhoto);
 router.post("/", authenticate, createGreeting);
 router.put("/:slug", authenticate, updateMyGreeting);
+router.patch("/:slug/share-preview", authenticate, updateGreetingSharePreview);
 router.delete("/:slug", authenticate, deleteMyGreeting);
 
 export default router;
