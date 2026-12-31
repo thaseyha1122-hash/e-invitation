@@ -116,10 +116,10 @@ export function buildGreetingMetadata(greeting, { siteUrl, slug }) {
     70
   );
 
-  // Use only public greeting fields — never expose userId or secretWishMessage
+  // Use only public greeting fields — match the clean event invitation OG style
   const title = isKm
-    ? `${greetingTitle} — ជូនចំពោះ ${recipient} ពី ${sender} | Likhit Digital`
-    : `${greetingTitle} for ${recipient} from ${sender} | Likhit Digital`;
+    ? `សូមជូនពរ ${recipient} — ${greetingTitle} ពី ${sender}`
+    : `For ${recipient} — ${greetingTitle} from ${sender}`;
 
   const excerpt =
     greeting.ogIncludeExcerpt && greeting.message
@@ -128,8 +128,8 @@ export function buildGreetingMetadata(greeting, { siteUrl, slug }) {
   const description = excerpt
     ? `${excerpt}${excerpt.length >= 110 ? "…" : ""}`
     : isKm
-      ? `មានកាតជូនពរឆ្នាំថ្មី ២០២៧ ពិសេសពី ${sender} សម្រាប់ ${recipient}។ ចុចបើកដើម្បីទទួលសារជូនពរ និងអបអរសាទរជាមួយគ្នា!`
-      : `A special New Year 2027 greeting card from ${sender} for ${recipient}. Tap to open your surprise message and celebrate together!`;
+      ? `ឆ្នាំថ្មី ២០២៧ · សារជូនពរពី ${sender} · ចុចបើកកាតជូនពរ និងអនុស្សាវរីយ៍`
+      : `New Year 2027 · Special wish from ${sender} · Tap to open your greeting card`;
 
   const firstMemoryUrl =
     Array.isArray(greeting.memories) && greeting.memories[0]?.url
