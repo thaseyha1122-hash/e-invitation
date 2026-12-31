@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Loader2, QrCode, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import brandLogo from "../assets/logo/second-logo.png";
 import FireworksCanvas from "../components/newyear/FireworksCanvas";
 import FloatingCheersButton from "../components/newyear/FloatingCheersButton";
 import FloatingFireworksButton from "../components/newyear/FloatingFireworksButton";
@@ -372,14 +373,16 @@ function GreetingPublicPage() {
                 />
               )}
               <div
-                className="relative grid size-16 place-items-center rounded-2xl shadow-lg"
+                className="relative grid size-16 place-items-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg"
                 style={{
-                  backgroundColor: fallbackTheme.badgeBg,
                   border: `1.5px solid ${fallbackTheme.border}`,
-                  color: fallbackTheme.accent,
                 }}
               >
-                <Sparkles size={26} className={prefersReduced ? "" : "animate-pulse"} />
+                <img
+                  src={brandLogo}
+                  alt="Likhit Digital"
+                  className={`h-full w-full object-contain ${prefersReduced ? "" : "animate-pulse"}`}
+                />
               </div>
             </div>
 
