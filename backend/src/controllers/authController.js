@@ -512,13 +512,55 @@ export const telegramAuth = asyncHandler(async (req, res) => {
 const TG_OIDC_COOKIE = "evora_tg_oidc";
 const TG_LOGIN_COOKIE = "evora_tg_login";
 
+function getAllowedFrontendOrigins() {
+  const configured = String(env.frontendUrl || "http://localhost:5173")
+    .split(",")
+    .map((u) => u.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  return configured.length > 0 ? configured : ["http://localhost:5173"];
+}
+
 function getPrimaryFrontendUrl() {
-  return (
-    String(env.frontendUrl || "http://localhost:5173")
-      .split(",")[0]
-      .trim()
-      .replace(/\/+$/, "") || "http://localhost:5173"
-  );
+  return getAllowedFrontendOrigins()[0];
+}
+
+function resolveSafeReturnOrigin(req) {
+  const allowed = getAllowedFrontendOrigins();
+  const candidates = [];
+
+  if (req.query?.return_origin) {
+    candidates.push(String(req.query.return_origin).trim());
+  }
+  if (req.headers?.origin) {
+    candidates.push(String(req.headers.origin).trim());
+  }
+  if (req.headers?.referer) {
+    try {
+      candidates.push(new URL(String(req.headers.referer)).origin);
+    } catch {
+      // ignore invalid referer
+    }
+  }
+
+  for (const raw of candidates) {
+    try {
+      const origin = new URL(raw).origin.replace(/\/+$/, "");
+      if (allowed.includes(origin)) return origin;
+      if (
+        env.nodeEnv !== "production" &&
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+      ) {
+        return origin;
+      }
+      if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) {
+        return origin;
+      }
+    } catch {
+      // ignore malformed URL
+    }
+  }
+
+  return getPrimaryFrontendUrl();
 }
 
 function getCookieSecurityOptions(maxAgeMs) {
@@ -544,11 +586,11 @@ export const telegramOidcConfig = asyncHandler(async (_req, res) => {
   });
 });
 
-export const telegramOidcStart = asyncHandler(async (_req, res) => {
-  const frontendUrl = getPrimaryFrontendUrl();
+export const telegramOidcStart = asyncHandler(async (req, res) => {
+  const returnOrigin = resolveSafeReturnOrigin(req);
   if (!env.telegram.clientId || !env.telegram.clientSecret || !env.telegram.redirectUri) {
     return res.redirect(
-      `${frontendUrl}/login?telegram_error=${encodeURIComponent(
+      `${returnOrigin}/login?telegram_error=${encodeURIComponent(
         "Telegram OIDC is not configured yet. Add TELEGRAM_CLIENT_ID, TELEGRAM_CLIENT_SECRET, and TELEGRAM_REDIRECT_URI in backend/.env."
       )}`
     );
@@ -562,6 +604,7 @@ export const telegramOidcStart = asyncHandler(async (_req, res) => {
       state,
       nonce,
       codeVerifier,
+      returnOrigin,
       exp: Date.now() + 10 * 60 * 1000,
     },
     env.jwtSecret
@@ -582,10 +625,12 @@ export const telegramOidcStart = asyncHandler(async (_req, res) => {
 });
 
 export const telegramOidcCallback = asyncHandler(async (req, res) => {
-  const frontendUrl = getPrimaryFrontendUrl();
   const clearOpts = { ...getCookieSecurityOptions(0), maxAge: 0 };
   const rawOidcCookie = parseCookieHeader(req.headers.cookie, TG_OIDC_COOKIE);
   res.clearCookie(TG_OIDC_COOKIE, clearOpts);
+
+  const oidcSession = verifyCookiePayload(rawOidcCookie, env.jwtSecret);
+  const frontendUrl = oidcSession?.returnOrigin || getPrimaryFrontendUrl();
 
   if (req.query.error) {
     const desc =
@@ -606,7 +651,6 @@ export const telegramOidcCallback = asyncHandler(async (req, res) => {
     );
   }
 
-  const oidcSession = verifyCookiePayload(rawOidcCookie, env.jwtSecret);
   if (!oidcSession || !safeTimingEqual(oidcSession.state, returnedState)) {
     return res.redirect(
       `${frontendUrl}/login?telegram_error=${encodeURIComponent(

@@ -108,7 +108,8 @@ function TelegramSignInButton({
     if (disabled || redirecting) return;
     setRedirecting(true);
     try {
-      window.location.assign(`${API_BASE_URL}/auth/telegram/start`);
+      const origin = encodeURIComponent(window.location.origin);
+      window.location.assign(`${API_BASE_URL}/auth/telegram/start?return_origin=${origin}`);
     } catch {
       setRedirecting(false);
       onError?.("Unable to start Telegram login. Please try again.");
