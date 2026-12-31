@@ -56,6 +56,10 @@ const env = {
   telegram: {
     botToken: process.env.TELEGRAM_BOT_TOKEN || "",
     botUsername: process.env.TELEGRAM_BOT_USERNAME || "",
+    clientId: process.env.TELEGRAM_CLIENT_ID || "",
+    clientSecret: process.env.TELEGRAM_CLIENT_SECRET || "",
+    redirectUri: process.env.TELEGRAM_REDIRECT_URI || "",
+    issuer: process.env.TELEGRAM_OIDC_ISSUER || "https://oauth.telegram.org",
     authMaxAgeSeconds: Number(process.env.TELEGRAM_AUTH_MAX_AGE_SECONDS) || 86400,
   },
   bakong: {

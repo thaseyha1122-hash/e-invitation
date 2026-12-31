@@ -1,9 +1,9 @@
-import { useEffect, useRef } from "react";
+import { Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { API_BASE_URL } from "../../services/api";
 
 const TELEGRAM_CALLBACK_NAME = "__evoraTelegramAuthCallback";
 
-// Keep callback permanently attached at module scope so React StrictMode
-// remounts or route re-renders never delete it while the user confirms in Telegram.
 const activeHandlers = {
   onAuth: null,
   onError: null,
@@ -31,11 +31,14 @@ function TelegramSignInButton({
   onAuth,
   onError,
   label = "Continue with Telegram",
+  loadingLabel = "Connecting to Telegram...",
   disabled = false,
 }) {
   const botUsername = String(import.meta.env.VITE_TELEGRAM_BOT_USERNAME || "")
     .trim()
     .replace(/^@/, "");
+  const [oidcConfigured, setOidcConfigured] = useState(null); // null = checking
+  const [redirecting, setRedirecting] = useState(false);
   const containerRef = useRef(null);
   const onAuthRef = useRef(onAuth);
   const onErrorRef = useRef(onError);
@@ -50,10 +53,26 @@ function TelegramSignInButton({
     activeHandlers.onError = (msg) => onErrorRef.current?.(msg);
   }, [onError]);
 
+  // Check backend to prefer official OIDC redirect when configured
   useEffect(() => {
-    if (!botUsername || !containerRef.current) return undefined;
+    let active = true;
+    fetch(`${API_BASE_URL}/auth/telegram/config`)
+      .then((res) => res.json())
+      .then((json) => {
+        if (active) setOidcConfigured(Boolean(json?.data?.oidcConfigured));
+      })
+      .catch(() => {
+        if (active) setOidcConfigured(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-    // Ensure callback stays attached even if hot-reloaded
+  // Load legacy widget ONLY when OIDC is not configured and bot username exists
+  useEffect(() => {
+    if (oidcConfigured !== false || !botUsername || !containerRef.current) return undefined;
+
     window[TELEGRAM_CALLBACK_NAME] = (telegramUser) => {
       if (telegramUser?.id && telegramUser?.hash) {
         activeHandlers.onAuth?.(telegramUser);
@@ -78,27 +97,35 @@ function TelegramSignInButton({
         "Unable to load Telegram Login widget. Please check your network or bot username."
       );
     };
-
     container.appendChild(script);
 
     return () => {
       container.innerHTML = "";
     };
-  }, [botUsername]);
+  }, [oidcConfigured, botUsername]);
 
-  if (botUsername) {
+  const handleOidcRedirect = () => {
+    if (disabled || redirecting) return;
+    setRedirecting(true);
+    try {
+      window.location.assign(`${API_BASE_URL}/auth/telegram/start`);
+    } catch {
+      setRedirecting(false);
+      onError?.("Unable to start Telegram login. Please try again.");
+    }
+  };
+
+  // Fallback to legacy Telegram Login Widget (keeps working immediately with BOT_TOKEN)
+  if (oidcConfigured === false && botUsername) {
     return (
       <div
-        className={`group relative h-11 w-full overflow-hidden rounded-lg ${
-          disabled ? "pointer-events-none opacity-60" : ""
-        }`}
+        className={`group relative h-11 w-full overflow-hidden rounded-lg ${disabled ? "pointer-events-none opacity-60" : ""
+          }`}
       >
-        {/* Clean full-width visual button matching Google & form CTA */}
         <div className="pointer-events-none flex h-11 w-full items-center justify-center gap-2.5 rounded-lg bg-[#2AABEE] px-4 text-sm font-semibold text-white transition group-hover:bg-[#1E96D6]">
           <TelegramIcon />
           <span>{label}</span>
         </div>
-        {/* Transparent real Telegram widget overlay so every pixel triggers native auth */}
         <div
           ref={containerRef}
           className="absolute inset-0 z-10 flex origin-center scale-x-[2.2] scale-y-[1.15] cursor-pointer items-center justify-center opacity-[0.005]"
@@ -107,21 +134,36 @@ function TelegramSignInButton({
     );
   }
 
+  // Official Telegram OIDC redirect button (or clean unconfigured message)
   return (
     <button
       type="button"
-      disabled={disabled}
-      onClick={() =>
-        onError?.(
-          "Telegram Login is not configured yet. Add VITE_TELEGRAM_BOT_USERNAME in frontend/.env and TELEGRAM_BOT_TOKEN in backend/.env."
-        )
-      }
-      className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-lg bg-[#2AABEE] px-4 text-sm font-semibold text-white transition hover:bg-[#1E96D6] active:scale-[0.99] disabled:opacity-60"
+      onClick={() => {
+        if (oidcConfigured === true) {
+          handleOidcRedirect();
+        } else if (oidcConfigured === false) {
+          onError?.(
+            "Telegram login is not configured yet. Add TELEGRAM_CLIENT_ID, TELEGRAM_CLIENT_SECRET & TELEGRAM_REDIRECT_URI (recommended), or TELEGRAM_BOT_TOKEN & VITE_TELEGRAM_BOT_USERNAME."
+          );
+        }
+      }}
+      disabled={disabled || redirecting || oidcConfigured === null}
+      className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-lg bg-[#2AABEE] px-4 text-sm font-semibold text-white transition hover:bg-[#1E96D6] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
     >
-      <TelegramIcon />
-      <span>{label}</span>
+      {redirecting ? (
+        <>
+          <Loader2 size={17} className="animate-spin" />
+          <span>{loadingLabel}</span>
+        </>
+      ) : (
+        <>
+          <TelegramIcon />
+          <span>{label}</span>
+        </>
+      )}
     </button>
   );
 }
 
 export default TelegramSignInButton;
+

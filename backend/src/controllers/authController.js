@@ -15,6 +15,16 @@ import {
   isValidUsername,
   normalizeUsername,
 } from "../utils/username.js";
+import {
+  exchangeTelegramCode,
+  generateOidcSecrets,
+  getTelegramDiscovery,
+  parseCookieHeader,
+  safeTimingEqual,
+  signCookiePayload,
+  verifyCookiePayload,
+  verifyTelegramIdToken,
+} from "../utils/telegramOidc.js";
 
 const OTP_TTL_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
@@ -488,6 +498,246 @@ export const telegramAuth = asyncHandler(async (req, res) => {
     entityId: user.id,
     ipAddress: req.ip,
   });
+
+  const token = signToken(user);
+  res.json({
+    success: true,
+    data: {
+      token,
+      user: sanitizeUser(user),
+    },
+  });
+});
+
+const TG_OIDC_COOKIE = "evora_tg_oidc";
+const TG_LOGIN_COOKIE = "evora_tg_login";
+
+function getPrimaryFrontendUrl() {
+  return (
+    String(env.frontendUrl || "http://localhost:5173")
+      .split(",")[0]
+      .trim()
+      .replace(/\/+$/, "") || "http://localhost:5173"
+  );
+}
+
+function getCookieSecurityOptions(maxAgeMs) {
+  const isProd = env.nodeEnv === "production";
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
+    path: "/",
+    maxAge: maxAgeMs,
+  };
+}
+
+export const telegramOidcConfig = asyncHandler(async (_req, res) => {
+  res.json({
+    success: true,
+    data: {
+      oidcConfigured: Boolean(
+        env.telegram.clientId && env.telegram.clientSecret && env.telegram.redirectUri
+      ),
+      widgetConfigured: Boolean(env.telegram.botToken),
+    },
+  });
+});
+
+export const telegramOidcStart = asyncHandler(async (_req, res) => {
+  const frontendUrl = getPrimaryFrontendUrl();
+  if (!env.telegram.clientId || !env.telegram.clientSecret || !env.telegram.redirectUri) {
+    return res.redirect(
+      `${frontendUrl}/login?telegram_error=${encodeURIComponent(
+        "Telegram OIDC is not configured yet. Add TELEGRAM_CLIENT_ID, TELEGRAM_CLIENT_SECRET, and TELEGRAM_REDIRECT_URI in backend/.env."
+      )}`
+    );
+  }
+
+  const discovery = await getTelegramDiscovery(env.telegram.issuer);
+  const { state, nonce, codeVerifier, codeChallenge } = generateOidcSecrets();
+
+  const cookieValue = signCookiePayload(
+    {
+      state,
+      nonce,
+      codeVerifier,
+      exp: Date.now() + 10 * 60 * 1000,
+    },
+    env.jwtSecret
+  );
+  res.cookie(TG_OIDC_COOKIE, cookieValue, getCookieSecurityOptions(10 * 60 * 1000));
+
+  const authUrl = new URL(discovery.authorization_endpoint);
+  authUrl.searchParams.set("client_id", env.telegram.clientId);
+  authUrl.searchParams.set("redirect_uri", env.telegram.redirectUri);
+  authUrl.searchParams.set("response_type", "code");
+  authUrl.searchParams.set("scope", "openid profile");
+  authUrl.searchParams.set("state", state);
+  authUrl.searchParams.set("nonce", nonce);
+  authUrl.searchParams.set("code_challenge", codeChallenge);
+  authUrl.searchParams.set("code_challenge_method", "S256");
+
+  return res.redirect(authUrl.toString());
+});
+
+export const telegramOidcCallback = asyncHandler(async (req, res) => {
+  const frontendUrl = getPrimaryFrontendUrl();
+  const clearOpts = { ...getCookieSecurityOptions(0), maxAge: 0 };
+  const rawOidcCookie = parseCookieHeader(req.headers.cookie, TG_OIDC_COOKIE);
+  res.clearCookie(TG_OIDC_COOKIE, clearOpts);
+
+  if (req.query.error) {
+    const desc =
+      req.query.error === "access_denied"
+        ? "Telegram login was cancelled."
+        : "Telegram authentication could not be completed. Please try again.";
+    return res.redirect(`${frontendUrl}/login?telegram_error=${encodeURIComponent(desc)}`);
+  }
+
+  const code = String(req.query.code || "").trim();
+  const returnedState = String(req.query.state || "").trim();
+
+  if (!code || !returnedState) {
+    return res.redirect(
+      `${frontendUrl}/login?telegram_error=${encodeURIComponent(
+        "Missing authorization code or state from Telegram."
+      )}`
+    );
+  }
+
+  const oidcSession = verifyCookiePayload(rawOidcCookie, env.jwtSecret);
+  if (!oidcSession || !safeTimingEqual(oidcSession.state, returnedState)) {
+    return res.redirect(
+      `${frontendUrl}/login?telegram_error=${encodeURIComponent(
+        "Invalid or expired Telegram login state. Please try again."
+      )}`
+    );
+  }
+
+  try {
+    const discovery = await getTelegramDiscovery(env.telegram.issuer);
+    const tokenResponse = await exchangeTelegramCode({
+      tokenEndpoint: discovery.token_endpoint,
+      clientId: env.telegram.clientId,
+      clientSecret: env.telegram.clientSecret,
+      code,
+      redirectUri: env.telegram.redirectUri,
+      codeVerifier: oidcSession.codeVerifier,
+    });
+
+    const claims = await verifyTelegramIdToken(tokenResponse.id_token, {
+      expectedIssuer: discovery.issuer || env.telegram.issuer,
+      expectedAudience: env.telegram.clientId,
+      expectedNonce: oidcSession.nonce,
+      jwksUri: discovery.jwks_uri,
+    });
+
+    const telegramId = String(claims.id || claims.sub || "").trim();
+    if (!telegramId) {
+      throw new ApiError(401, "Telegram ID token did not include a user identifier.");
+    }
+
+    const telegramUsername = claims.preferred_username
+      ? String(claims.preferred_username).trim()
+      : null;
+    const fullName =
+      [claims.given_name, claims.family_name].filter(Boolean).join(" ").trim() ||
+      (claims.name ? String(claims.name).trim() : "") ||
+      telegramUsername ||
+      "Telegram User";
+    const avatarUrl = claims.picture ? String(claims.picture).trim() : null;
+
+    // Strictly match by unique telegramId — never merge by unverified email or username.
+    let user = await prisma.user.findUnique({ where: { telegramId } });
+    let action = "USER_TELEGRAM_OIDC_LOGIN";
+
+    if (user) {
+      if (!user.isActive) {
+        return res.redirect(
+          `${frontendUrl}/login?telegram_error=${encodeURIComponent(
+            "This account has been deactivated."
+          )}`
+        );
+      }
+
+      const generatedUsername = !user.username
+        ? await generateUniqueUsername(
+            prisma,
+            telegramUsername || user.fullName || fullName,
+            `tg${telegramId}`,
+            user.id
+          )
+        : undefined;
+
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          telegramUsername,
+          ...(generatedUsername ? { username: generatedUsername } : {}),
+          avatarUrl: user.avatarUrl || avatarUrl,
+        },
+      });
+    } else {
+      action = "USER_TELEGRAM_OIDC_REGISTERED";
+      const username = await generateUniqueUsername(
+        prisma,
+        telegramUsername || fullName,
+        `tg${telegramId}`
+      );
+      user = await prisma.user.create({
+        data: {
+          telegramId,
+          telegramUsername,
+          username,
+          fullName,
+          avatarUrl,
+          email: null,
+          passwordHash: null,
+          role: "CUSTOMER",
+          isEmailVerified: false,
+        },
+      });
+    }
+
+    await logActivity({
+      userId: user.id,
+      action,
+      entityType: "User",
+      entityId: user.id,
+      ipAddress: req.ip,
+    });
+
+    const loginCookieValue = signCookiePayload(
+      { userId: user.id, exp: Date.now() + 2 * 60 * 1000 },
+      env.jwtSecret
+    );
+    res.cookie(TG_LOGIN_COOKIE, loginCookieValue, getCookieSecurityOptions(2 * 60 * 1000));
+
+    return res.redirect(`${frontendUrl}/login?telegram_success=1`);
+  } catch (err) {
+    const safeMsg =
+      err instanceof ApiError
+        ? err.message
+        : "Telegram authentication failed. Please try again.";
+    return res.redirect(`${frontendUrl}/login?telegram_error=${encodeURIComponent(safeMsg)}`);
+  }
+});
+
+export const telegramOidcSession = asyncHandler(async (req, res) => {
+  const clearOpts = { ...getCookieSecurityOptions(0), maxAge: 0 };
+  const rawCookie = parseCookieHeader(req.headers.cookie, TG_LOGIN_COOKIE);
+  res.clearCookie(TG_LOGIN_COOKIE, clearOpts);
+
+  const payload = verifyCookiePayload(rawCookie, env.jwtSecret);
+  if (!payload?.userId) {
+    throw new ApiError(401, "Telegram login session expired or already used.");
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: payload.userId } });
+  if (!user || !user.isActive) {
+    throw new ApiError(401, "Account not found or deactivated.");
+  }
 
   const token = signToken(user);
   res.json({

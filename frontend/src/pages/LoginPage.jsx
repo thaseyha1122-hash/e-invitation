@@ -1,11 +1,12 @@
 import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AuthShell, { AuthInput } from "../components/auth/AuthShell";
 import GoogleSignInButton from "../components/auth/GoogleSignInButton";
 import TelegramSignInButton from "../components/auth/TelegramSignInButton";
 import { useAuth } from "../contexts/AuthContext";
 import { useLanguage } from "../contexts/LanguageContext";
+import { API_BASE_URL, setStoredToken } from "../services/api";
 
 const copy = {
   en: {
@@ -22,6 +23,7 @@ const copy = {
     submitting: "Signing in...",
     googleCta: "Continue with Google",
     telegramCta: "Continue with Telegram",
+    telegramLoading: "Connecting to Telegram...",
     or: "OR",
     noAccount: "Don't have an account?",
     createOne: "Create one.",
@@ -40,6 +42,7 @@ const copy = {
     submitting: "កំពុងចូល...",
     googleCta: "បន្តជាមួយ Google",
     telegramCta: "បន្តជាមួយ Telegram",
+    telegramLoading: "កំពុងភ្ជាប់ទៅ Telegram...",
     or: "ឬ",
     noAccount: "មិនទាន់មានគណនីមែនទេ?",
     createOne: "បង្កើតគណនីថ្មី។",
@@ -57,6 +60,45 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // Handle redirect back from official Telegram OIDC callback
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tgError = params.get("telegram_error");
+    const tgSuccess = params.get("telegram_success");
+
+    if (!tgError && !tgSuccess) return;
+
+    // Clean query params from the URL bar immediately
+    const cleanUrl = window.location.pathname;
+    window.history.replaceState({}, document.title, cleanUrl);
+
+    if (tgError) {
+      setError(tgError);
+      return;
+    }
+
+    if (tgSuccess === "1") {
+      setSubmitting(true);
+      fetch(`${API_BASE_URL}/auth/telegram/session`, {
+        method: "GET",
+        credentials: "include",
+      })
+        .then(async (res) => {
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || !json?.data?.token) {
+            throw new Error(json?.message || "Telegram login session expired. Please try again.");
+          }
+          setStoredToken(json.data.token);
+          const role = json.data.user?.role;
+          window.location.replace(role === "ADMIN" ? "/admin/dashboard" : "/dashboard");
+        })
+        .catch((err) => {
+          setError(err.message || "Telegram login failed. Please try again.");
+          setSubmitting(false);
+        });
+    }
+  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -173,6 +215,7 @@ function LoginPage() {
 
         <TelegramSignInButton
           label={t.telegramCta}
+          loadingLabel={t.telegramLoading}
           disabled={submitting}
           onAuth={handleTelegramAuth}
           onError={(msg) => setError(msg)}
