@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  Camera,
   CheckCircle2,
   Coins,
   CreditCard,
@@ -7,6 +8,7 @@ import {
   EyeOff,
   Globe,
   KeyRound,
+  Loader2,
   Lock,
   LogOut,
   Mail,
@@ -16,7 +18,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { apiRequest } from "../../services/api";
@@ -39,6 +41,46 @@ function CustomerAccountViews({ mode, payments = [], onToast, onError }) {
     phone: user?.phone || "",
   });
   const [savingProfile, setSavingProfile] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef(null);
+
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      onError?.(
+        isKm
+          ? "សូមជ្រើសរើសរូបភាព JPEG, PNG, WEBP ឬ GIF។"
+          : "Only JPEG, PNG, WEBP, or GIF images are allowed."
+      );
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      onError?.(
+        isKm
+          ? "ទំហំរូបភាពត្រូវតែតូចជាង 5 MB។"
+          : "Profile image must be smaller than 5 MB."
+      );
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      await apiRequest("/users/me/avatar", {
+        method: "POST",
+        body: fd,
+      });
+      await refreshUser?.();
+      onToast?.(isKm ? "បានប្តូររូបភាពគណនី។" : "Profile photo updated.");
+    } catch (err) {
+      onError?.(err.message || (isKm ? "មិនអាចប្តូររូបភាពបានទេ។" : "Failed to upload profile photo."));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const [pwForm, setPwForm] = useState({
     currentPassword: "",
@@ -274,9 +316,40 @@ function CustomerAccountViews({ mode, payments = [], onToast, onError }) {
       <div className="space-y-4">
         {/* Compact Account Summary Header */}
         <div className="flex items-center gap-3.5 rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-[0_2px_10px_rgba(16,24,40,0.03)] sm:p-5">
-          <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[#BE123C] text-xl font-bold text-white ring-4 ring-[#FFF0F1]">
-            {avatarInitial}
-          </span>
+          <div className="relative shrink-0">
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handleAvatarChange}
+              className="hidden"
+            />
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={displayName}
+                className="size-14 rounded-full object-cover ring-4 ring-[#FFF0F1]"
+              />
+            ) : (
+              <span className="grid size-14 place-items-center rounded-full bg-[#BE123C] text-xl font-bold text-white ring-4 ring-[#FFF0F1]">
+                {avatarInitial}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={uploadingAvatar}
+              onClick={() => avatarInputRef.current?.click()}
+              aria-label={isKm ? "ប្តូររូបភាពគណនី" : "Upload profile photo"}
+              title={isKm ? "ប្តូររូបភាពគណនី" : "Upload profile photo"}
+              className="absolute -bottom-0.5 -right-0.5 grid size-6 place-items-center rounded-full border-2 border-white bg-[#191919] text-white shadow-sm transition hover:bg-[#E52D43] disabled:opacity-60"
+            >
+              {uploadingAvatar ? (
+                <Loader2 size={11} className="animate-spin" />
+              ) : (
+                <Camera size={11} />
+              )}
+            </button>
+          </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1

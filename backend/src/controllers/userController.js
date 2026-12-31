@@ -1,6 +1,18 @@
+import crypto from "node:crypto";
+import path from "node:path";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import env from "../config/env.js";
 import prisma from "../config/prisma.js";
+import { getR2Client, isR2Configured } from "../config/r2.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
+
+const ALLOWED_AVATAR_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
 
 export const getProfile = asyncHandler(async (req, res) => {
   res.json({ success: true, data: req.user });
@@ -40,6 +52,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
       username: true,
       fullName: true,
       phone: true,
+      avatarUrl: true,
       role: true,
       isActive: true,
       createdAt: true,
@@ -48,6 +61,61 @@ export const updateProfile = asyncHandler(async (req, res) => {
   });
 
   res.json({ success: true, data: updated });
+});
+
+export const uploadAvatar = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new ApiError(400, "No image file uploaded.");
+  }
+  if (!ALLOWED_AVATAR_TYPES.has(req.file.mimetype)) {
+    throw new ApiError(400, "Only JPEG, PNG, WEBP, or GIF images are allowed.");
+  }
+  if (!isR2Configured()) {
+    throw new ApiError(503, "Cloudflare R2 storage is not configured.");
+  }
+
+  const ext = path.extname(req.file.originalname || "").toLowerCase() || ".jpg";
+  const objectKey = `avatars/${req.user.id}/${crypto.randomUUID()}${ext}`;
+  const r2 = getR2Client();
+
+  await r2.send(
+    new PutObjectCommand({
+      Bucket: env.r2.bucketName,
+      Key: objectKey,
+      Body: req.file.buffer,
+      ContentType: req.file.mimetype,
+    })
+  );
+
+  const baseUrl = env.r2.publicUrl
+    ? env.r2.publicUrl.replace(/\/+$/, "")
+    : `https://${env.r2.accountId}.r2.cloudflarestorage.com/${env.r2.bucketName}`;
+  const avatarUrl = `${baseUrl}/${objectKey}`;
+
+  const updated = await prisma.user.update({
+    where: { id: req.user.id },
+    data: { avatarUrl },
+    select: {
+      id: true,
+      email: true,
+      username: true,
+      fullName: true,
+      phone: true,
+      avatarUrl: true,
+      role: true,
+      isActive: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  res.json({
+    success: true,
+    data: {
+      avatarUrl,
+      user: updated,
+    },
+  });
 });
 
 export const getMyActivity = asyncHandler(async (req, res) => {

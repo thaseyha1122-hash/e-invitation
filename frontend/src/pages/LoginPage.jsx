@@ -60,6 +60,13 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [telegramCompleting, setTelegramCompleting] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get("telegram_success") === "1";
+    } catch {
+      return false;
+    }
+  });
 
   // Handle redirect back from official Telegram OIDC callback
   useEffect(() => {
@@ -79,7 +86,7 @@ function LoginPage() {
     }
 
     if (tgSuccess === "1") {
-      setSubmitting(true);
+      setTelegramCompleting(true);
       fetch(`${API_BASE_URL}/auth/telegram/session`, {
         method: "GET",
         credentials: "include",
@@ -95,7 +102,7 @@ function LoginPage() {
         })
         .catch((err) => {
           setError(err.message || "Telegram login failed. Please try again.");
-          setSubmitting(false);
+          setTelegramCompleting(false);
         });
     }
   }, []);
@@ -150,6 +157,29 @@ function LoginPage() {
     },
     [loginWithTelegram, navigate]
   );
+
+  if (telegramCompleting) {
+    return (
+      <AuthShell
+        heroTitle={t.heroTitle}
+        heroHighlight={t.heroHighlight}
+        heroSubtitle={t.heroSubtitle}
+        cardTitle={t.telegramLoading}
+        cardSubtitle={language === "km" ? "សូមរង់ចាំបន្តិច..." : "Just a moment while we sign you in."}
+        error=""
+        footerPrompt={t.noAccount}
+        footerLinkText={t.createOne}
+        footerLinkTo="/register"
+      >
+        <div className="flex flex-col items-center justify-center py-8 text-center">
+          <div className="grid size-12 place-items-center rounded-full bg-[#2AABEE]/10 text-[#2AABEE]">
+            <Loader2 size={24} className="animate-spin" />
+          </div>
+          <p className="mt-3 text-sm font-medium text-[#475467]">{t.telegramLoading}</p>
+        </div>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell

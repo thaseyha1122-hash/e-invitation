@@ -140,15 +140,15 @@ function TelegramSignInButton({
     <button
       type="button"
       onClick={() => {
-        if (oidcConfigured === true) {
-          handleOidcRedirect();
-        } else if (oidcConfigured === false) {
+        if (oidcConfigured === false) {
           onError?.(
             "Telegram login is not configured yet. Add TELEGRAM_CLIENT_ID, TELEGRAM_CLIENT_SECRET & TELEGRAM_REDIRECT_URI (recommended), or TELEGRAM_BOT_TOKEN & VITE_TELEGRAM_BOT_USERNAME."
           );
+          return;
         }
+        handleOidcRedirect();
       }}
-      disabled={disabled || redirecting || oidcConfigured === null}
+      disabled={disabled || redirecting}
       className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-lg bg-[#2AABEE] px-4 text-sm font-semibold text-white transition hover:bg-[#1E96D6] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
     >
       {redirecting ? (

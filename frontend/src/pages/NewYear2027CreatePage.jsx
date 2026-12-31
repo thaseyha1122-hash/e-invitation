@@ -27,6 +27,7 @@ import FireworksCanvas from "../components/newyear/FireworksCanvas";
 import FloatingCheersButton from "../components/newyear/FloatingCheersButton";
 import FloatingFireworksButton from "../components/newyear/FloatingFireworksButton";
 import Memories2026Editor from "../components/newyear/Memories2026Editor";
+import GreetingOpeningGate from "../components/newyear/GreetingOpeningGate";
 import NewYearCelebrationWebsite from "../components/newyear/NewYearCelebrationWebsite";
 import {
   NEW_YEAR_CATEGORIES,
@@ -89,6 +90,7 @@ function NewYear2027CreatePage() {
   const [countdownEnabled] = useState(true);
   const [previewFireworksCount, setPreviewFireworksCount] = useState(0);
   const [previewResetKey, setPreviewResetKey] = useState(0);
+  const [previewGateOpened, setPreviewGateOpened] = useState(false);
   const [message, setMessage] = useState(
     SUGGESTED_WISHES[initialCategory]?.[initialLang]?.[0] || ""
   );
@@ -1102,6 +1104,7 @@ function NewYear2027CreatePage() {
               type="button"
               onClick={() => {
                 stopDemoAudio();
+                setPreviewGateOpened(false);
                 setPreviewResetKey((k) => k + 1);
               }}
               aria-label={isKm ? "មើលពីដំបូង" : "Reset preview"}
@@ -1127,6 +1130,7 @@ function NewYear2027CreatePage() {
               type="button"
               onClick={() => {
                 stopDemoAudio();
+                setPreviewGateOpened(false);
                 setShowFullPreview(false);
               }}
               className="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-black/60 px-4 text-xs font-bold text-white backdrop-blur-md transition hover:bg-black/85"
@@ -1141,29 +1145,46 @@ function NewYear2027CreatePage() {
           </span>
 
           <div className="relative z-10 mx-auto flex w-full max-w-[580px] flex-col items-center gap-5 pt-14 pb-10 sm:pt-0">
-            <NewYearCelebrationWebsite
-              key={`preview-full-${previewResetKey}`}
-              templateId={templateId}
-              greetingTitle={greetingTitle}
-              recipientName={recipientName}
-              senderName={senderName}
-              wishesHeadline={wishesHeadline}
-              message={message}
-              language={language}
-              relationship={relationship}
-              textAlign={textAlign}
-              photoUrl={photoUrl}
-              customBackgroundUrl={customBgUrl}
-              memoriesEnabled={memoriesEnabled}
-              memories={memories}
-              memoryLayout={memoryLayoutOverride}
-              countdownEnabled={countdownEnabled}
-              secretWishEnabled={secretWishEnabled}
-              secretWishMessage={secretWishMessage}
-              onTriggerFireworks={
-                fireworksEnabled ? () => setPreviewFireworksCount((n) => n + 1) : undefined
-              }
-            />
+            {!previewGateOpened ? (
+              <GreetingOpeningGate
+                key={`preview-gate-${previewResetKey}`}
+                templateId={templateId}
+                recipientName={recipientName}
+                senderName={senderName}
+                language={language}
+                customBgUrl={customBgUrl}
+                onOpen={() => {
+                  setPreviewGateOpened(true);
+                  if (fireworksEnabled) {
+                    setPreviewFireworksCount((n) => n + 1);
+                  }
+                }}
+              />
+            ) : (
+              <NewYearCelebrationWebsite
+                key={`preview-full-${previewResetKey}`}
+                templateId={templateId}
+                greetingTitle={greetingTitle}
+                recipientName={recipientName}
+                senderName={senderName}
+                wishesHeadline={wishesHeadline}
+                message={message}
+                language={language}
+                relationship={relationship}
+                textAlign={textAlign}
+                photoUrl={photoUrl}
+                customBackgroundUrl={customBgUrl}
+                memoriesEnabled={memoriesEnabled}
+                memories={memories}
+                memoryLayout={memoryLayoutOverride}
+                countdownEnabled={countdownEnabled}
+                secretWishEnabled={secretWishEnabled}
+                secretWishMessage={secretWishMessage}
+                onTriggerFireworks={
+                  fireworksEnabled ? () => setPreviewFireworksCount((n) => n + 1) : undefined
+                }
+              />
+            )}
           </div>
           {cheersEnabled && (
             <FloatingCheersButton
